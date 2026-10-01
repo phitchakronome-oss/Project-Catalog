@@ -1,0 +1,75 @@
+export interface Major {
+  idmajor: number | string;
+  major_name: string;
+}
+
+export interface Year {
+  idyear: number | string;
+  year: number | string;
+}
+
+export interface Subject {
+  idsubject: number | string;
+  subject_name: string;
+  idyear?: number | string;
+}
+
+export interface Professor {
+  idprofessor: number | string;
+  name: string;
+  surname: string;
+  Eng_name?: string;
+  professor_email?: string;
+  img_professor?: string | null;
+  Major?: Major | null;
+}
+
+export interface ProfessorSubject {
+  idprofessor?: number | string;
+  idsubject?: number | string;
+  Subject?: Subject;
+  Professor?: Professor;
+}
+
+export interface Account {
+  idacc: string;
+  auser: string;
+  apass?: string;
+  name: string;
+  surname: string;
+  profile_img?: string | null;
+  role: 'admin' | 'Admin' | 'user' | string;
+  idmajor?: number | string;
+  idyear?: number | string;
+  Major?: Major | null;
+  Year?: Year | null;
+  Sheet?: Array<{ count?: number }>;
+}
+
+export interface Sheet {
+  idsheet?: number | string;
+  sheet_name?: string;
+  description?: string | null;
+  file_path?: string;
+  file_url: string;
+  sheet_cover?: string | null;
+  created_at?: string;
+  idsubject?: number | string;
+  idprofessor?: number | string | null;
+  idmajor?: number | string;
+  idacc?: string;
+  Account?: {
+    name: string;
+    surname: string;
+  } | null;
+  Subject?: {
+    subject_name: string;
+  } | null;
+}
+
+export interface FavSheet {
+  idfav?: number | string;
+  idacc?: string;
+  idsheet?: number | string;
+  Sheet?: Sheet;
+}
