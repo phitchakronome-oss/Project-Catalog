@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { supabase } from '~/composables/useSupabase'
-import type { Major, Year } from '~/types'
+import { ref, onMounted, computed } from 'vue'
+import { useAuth } from '~/composables/useAuth'
+import { useAcademic } from '~/composables/useAcademic'
+
+const route = useRoute()
+const { login, register, isAuthenticated, currentUser, checkAuth } = useAuth()
+const { majors, years, fetchMajorsAndYears } = useAcademic()
 
 const heroImages: string[] = ['/images/B-Sci-scaled.jpg']
 const isLogin = ref<boolean>(true)
 const loading = ref<boolean>(false)
-const error = ref<string>('')
-
-const majors = ref<Major[]>([])
-const years = ref<Year[]>([])
+const errorMessage = ref<string>('')
+const successMessage = ref<string>('')
 
 const formData = ref({
   username: '',
@@ -21,19 +23,25 @@ const formData = ref({
 })
 
 onMounted(async () => {
-  try {
-    const [{ data: majorData }, { data: yearData }] = await Promise.all([
-      supabase.from('Major').select('*'),
-      supabase.from('Year').select('*')
-    ])
-    majors.value = (majorData as Major[]) || []
-    years.value = (yearData as Year[]) || []
-
-    if (majors.value.length > 0) {
-      formData.value.idmajor = String(majors.value[0].idmajor)
+  // If already logged in, redirect directly to profile
+  const user = await checkAuth()
+  if (user) {
+    if (user.role?.toLowerCase() === 'admin') {
+      navigateTo('/admin')
+    } else {
+      navigateTo('/Allearn_profile')
     }
-    if (years.value.length > 0) {
-      formData.value.idyear = String(years.value[0].idyear)
+    return
+  }
+
+  // Load majors and years for registration
+  try {
+    const { majors: m, years: y } = await fetchMajorsAndYears()
+    if (m.length > 0) {
+      formData.value.idmajor = String(m[0].idmajor)
+    }
+    if (y.length > 0) {
+      formData.value.idyear = String(y[0].idyear)
     }
   } catch (err) {
     console.error('Error loading majors/years:', err)
@@ -41,70 +49,57 @@ onMounted(async () => {
 })
 
 const handleLogin = async () => {
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  if (!formData.value.username.trim() || !formData.value.password.trim()) {
+    errorMessage.value = 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน'
+    return
+  }
+
   loading.value = true
-  error.value = ''
-
   try {
-    const { data, error: err } = await supabase
-      .from('Account')
-      .select('idacc, role, profile_img')
-      .eq('auser', formData.value.username)
-      .eq('apass', formData.value.password)
-      .single()
-
-    if (err || !data) {
-      error.value = 'Username หรือ Password ไม่ถูกต้อง'
-    } else {
-      if (import.meta.client) {
-        sessionStorage.setItem('idacc', data.idacc)
-        sessionStorage.setItem('role', data.role)
-        if (data.profile_img) {
-          sessionStorage.setItem('profile_img', data.profile_img)
-        }
-      }
-
-      if (data.role?.toLowerCase() === 'admin') {
-        navigateTo('/admin')
-      } else {
-        navigateTo('/Allearn_profile')
-      }
+    const account = await login(formData.value.username.trim(), formData.value.password.trim())
+    if (!account) {
+      errorMessage.value = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'
+      return
     }
-  } catch (err) {
-    console.error(err)
-    error.value = 'เกิดข้อผิดพลาดในการเชื่อมต่อ'
+
+    const redirectPath = (route.query.redirect as string) || (account.role?.toLowerCase() === 'admin' ? '/admin' : '/Allearn_profile')
+    navigateTo(redirectPath)
+  } catch (err: any) {
+    errorMessage.value = err.message || 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ'
   } finally {
     loading.value = false
   }
 }
 
 const handleSignUp = async () => {
+  errorMessage.value = ''
+  successMessage.value = ''
+
   const { username, password, fname, lname, idmajor, idyear } = formData.value
-  if (!username || !password || !fname || !lname) {
-    alert('กรุณากรอกข้อมูลให้ครบ')
+  if (!username.trim() || !password.trim() || !fname.trim() || !lname.trim()) {
+    errorMessage.value = 'กรุณากรอกข้อมูลให้ครบถ้วนทุกช่อง'
     return
   }
 
   loading.value = true
   try {
-    const { error: err } = await supabase.from('Account').insert({
-      idacc: crypto.randomUUID(),
-      auser: username,
-      apass: password,
-      name: fname,
-      surname: lname,
-      idmajor: idmajor,
-      idyear: idyear,
-      role: 'user'
+    await register({
+      username: username.trim(),
+      password: password.trim(),
+      fname: fname.trim(),
+      lname: lname.trim(),
+      idmajor,
+      idyear
     })
 
-    if (err) {
-      alert(err.message)
-    } else {
-      alert('สมัครสมาชิกสำเร็จ!')
-      isLogin.value = true
-    }
+    successMessage.value = 'สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบด้วยข้อมูลที่คุณสมัคร'
+    isLogin.value = true
+    formData.value.password = ''
   } catch (err: any) {
-    alert(err.message || 'เกิดข้อผิดพลาด')
+    errorMessage.value = err.message || 'เกิดข้อผิดพลาดในการสมัครสมาชิก'
   } finally {
     loading.value = false
   }
@@ -116,143 +111,166 @@ useHead({
 </script>
 
 <template>
-  <div class="relative min-h-screen flex flex-col justify-center items-center overflow-x-hidden font-sans">
+  <div class="relative min-h-screen flex flex-col justify-center items-center overflow-x-hidden font-sans py-12 px-4">
     <!-- Background & Overlay -->
     <div class="absolute inset-0 z-0">
       <div
         class="absolute inset-0 bg-cover bg-center"
         :style="{ backgroundImage: `url(${heroImages[0]})` }"
       />
-      <div class="absolute inset-0 bg-black/70" />
+      <div class="absolute inset-0 bg-black/75 backdrop-blur-[2px]" />
     </div>
 
     <!-- Back Button -->
     <NuxtLink
       to="/"
-      class="absolute top-10 left-10 z-20 bg-yellow-500 text-black px-6 py-2.5 rounded-full font-bold hover:bg-yellow-400 transition shadow-lg text-sm"
+      class="absolute top-8 left-8 z-20 bg-yellow-400 hover:bg-yellow-300 text-slate-900 px-5 py-2.5 rounded-full font-bold transition shadow-lg text-xs flex items-center gap-2 active:scale-95"
     >
-      ← กลับไปหน้าหลัก
+      <span>←</span> กลับหน้าหลัก
     </NuxtLink>
 
     <!-- Auth Card -->
-    <div class="relative z-20 bg-white p-12 rounded-[3.5rem] shadow-[0_25px_80px_rgba(0,0,0,0.5)] w-[95%] max-w-[450px] border border-slate-100 my-20">
-      <div class="text-center mb-10">
-        <h2 class="text-slate-800 text-4xl font-black tracking-tighter uppercase italic">
-          {{ isLogin ? 'Sign In' : 'Sign Up' }}
+    <div class="relative z-20 bg-white p-8 sm:p-12 rounded-[2.5rem] shadow-2xl w-full max-w-md border border-slate-100 my-10">
+      <!-- Logo & Header -->
+      <div class="text-center mb-8">
+        <NuxtLink to="/" class="inline-block mb-3">
+          <span class="font-heading text-2xl font-black text-slate-900 tracking-tight">
+            RMUTP.<span class="text-yellow-500">SCI</span>
+          </span>
+        </NuxtLink>
+        <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-800">
+          {{ isLogin ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก' }}
         </h2>
-        <div class="h-1.5 w-12 bg-yellow-400 mx-auto mt-2 rounded-full" />
+        <p class="text-slate-400 text-xs mt-1 font-medium">
+          {{ isLogin ? 'ยินดีต้อนรับสู่ระบบ RMUTP.SCI Platform' : 'สร้างบัญชีผู้ใช้งานเพื่อเข้าถึงและแบ่งปันเอกสาร' }}
+        </p>
+        <div class="h-1 w-10 bg-yellow-400 mx-auto mt-3 rounded-full" />
       </div>
 
-      <p v-if="error" class="text-red-500 text-center text-sm mb-5 font-bold">
-        {{ error }}
-      </p>
+      <!-- Success Alert -->
+      <div v-if="successMessage" class="mb-5 p-3.5 bg-green-50 border border-green-200 text-green-700 rounded-2xl text-xs font-medium text-center">
+        {{ successMessage }}
+      </div>
+
+      <!-- Error Alert -->
+      <div v-if="errorMessage" class="mb-5 p-3.5 bg-red-50 border border-red-200 text-red-600 rounded-2xl text-xs font-medium text-center">
+        {{ errorMessage }}
+      </div>
 
       <!-- LOGIN FORM -->
-      <form v-if="isLogin" @submit.prevent="handleLogin" class="space-y-6 px-2">
-        <div class="space-y-2">
-          <label class="text-xs font-bold uppercase text-slate-400 ml-1 tracking-[0.2em]">
-            Username
+      <form v-if="isLogin" @submit.prevent="handleLogin" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5 ml-1">
+            ชื่อผู้ใช้งาน (Username)
           </label>
           <input
             v-model="formData.username"
             type="text"
             required
-            placeholder="Enter your username"
-            class="w-full px-6 py-4 text-base bg-slate-50 border border-slate-200 rounded-[1.5rem] outline-none focus:border-yellow-400 text-black transition-all shadow-sm"
+            autocomplete="username"
+            placeholder="เช่น student6401"
+            class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-yellow-400 focus:bg-white text-slate-900 transition shadow-sm"
           />
         </div>
 
-        <div class="space-y-2">
-          <label class="text-xs font-bold uppercase text-slate-400 ml-1 tracking-[0.2em]">
-            Password
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5 ml-1">
+            รหัสผ่าน (Password)
           </label>
           <input
             v-model="formData.password"
             type="password"
             required
+            autocomplete="current-password"
             placeholder="••••••••"
-            class="w-full px-6 py-4 text-base bg-slate-50 border border-slate-200 rounded-[1.5rem] outline-none focus:border-yellow-400 text-black transition-all shadow-sm"
+            class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-yellow-400 focus:bg-white text-slate-900 transition shadow-sm"
           />
         </div>
 
         <button
           type="submit"
           :disabled="loading"
-          class="w-full bg-yellow-400 text-black font-black py-4 rounded-[1.5rem] hover:bg-black hover:text-white transition-all text-sm tracking-[0.2em] uppercase mt-4 shadow-xl active:scale-95 disabled:opacity-50"
+          class="w-full bg-yellow-400 hover:bg-yellow-500 text-slate-900 font-bold py-3.5 rounded-xl transition text-sm mt-3 shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
         >
-          {{ loading ? 'Processing...' : 'Login Now' }}
+          <span v-if="loading" class="animate-spin text-base">⏳</span>
+          <span>{{ loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ' }}</span>
         </button>
 
-        <p class="text-center text-sm text-slate-400 pt-4">
-          ยังไม่มีบัญชี?
-          <span
-            @click="isLogin = false"
-            class="text-yellow-600 font-bold cursor-pointer hover:underline underline-offset-8 ml-1"
-          >
-            สมัครสมาชิก
-          </span>
-        </p>
+        <div class="text-center pt-3 border-t border-slate-100 mt-4">
+          <p class="text-xs text-slate-500">
+            ยังไม่มีบัญชีผู้ใช้งาน?
+            <button
+              type="button"
+              @click="() => { isLogin = false; errorMessage = ''; successMessage = '' }"
+              class="text-yellow-600 hover:text-yellow-700 font-bold ml-1 hover:underline cursor-pointer"
+            >
+              สมัครสมาชิกที่นี่
+            </button>
+          </p>
+        </div>
       </form>
 
       <!-- SIGN UP FORM -->
-      <form v-else @submit.prevent="handleSignUp" class="space-y-5 px-2">
-        <div class="space-y-2">
-          <label class="text-[11px] font-bold uppercase text-slate-400 ml-1 tracking-[0.15em]">
-            Account Information
-          </label>
-          <div class="grid grid-cols-1 gap-3">
-            <input
-              v-model="formData.username"
-              placeholder="Username"
-              required
-              class="w-full px-5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-black outline-none focus:border-yellow-400"
-            />
-            <input
-              v-model="formData.password"
-              type="password"
-              placeholder="Password"
-              required
-              class="w-full px-5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-black outline-none focus:border-yellow-400"
-            />
-          </div>
+      <form v-else @submit.prevent="handleSignUp" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1 ml-1">ชื่อผู้ใช้งาน (Username)</label>
+          <input
+            v-model="formData.username"
+            placeholder="ตั้งชื่อผู้ใช้ เช่น student6401"
+            required
+            class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 focus:bg-white"
+          />
         </div>
 
-        <div class="space-y-2">
-          <label class="text-[11px] font-bold uppercase text-slate-400 ml-1 tracking-[0.15em]">
-            Personal Details
-          </label>
-          <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1 ml-1">รหัสผ่าน (Password)</label>
+          <input
+            v-model="formData.password"
+            type="password"
+            placeholder="กำหนดรหัสผ่าน"
+            required
+            class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 focus:bg-white"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1 ml-1">ชื่อ</label>
             <input
               v-model="formData.fname"
-              placeholder="ชื่อ"
+              placeholder="ชื่อจริง"
               required
-              class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-black outline-none focus:border-yellow-400"
+              class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 focus:bg-white"
             />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1 ml-1">นามสกุล</label>
             <input
               v-model="formData.lname"
               placeholder="นามสกุล"
               required
-              class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-black outline-none focus:border-yellow-400"
+              class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 focus:bg-white"
             />
           </div>
         </div>
 
-        <div class="space-y-2">
-          <label class="text-[11px] font-bold uppercase text-slate-400 ml-1 tracking-[0.15em]">
-            Academic
-          </label>
-          <div class="grid grid-cols-1 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1 ml-1">สาขาวิชา</label>
             <select
               v-model="formData.idmajor"
-              class="w-full px-5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-black outline-none focus:border-yellow-400 cursor-pointer"
+              class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 cursor-pointer"
             >
               <option v-for="m in majors" :key="m.idmajor" :value="m.idmajor">
                 {{ m.major_name }}
               </option>
             </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1 ml-1">ชั้นปี</label>
             <select
               v-model="formData.idyear"
-              class="w-full px-5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl text-black outline-none focus:border-yellow-400 cursor-pointer"
+              class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 cursor-pointer"
             >
               <option v-for="y in years" :key="y.idyear" :value="y.idyear">
                 ชั้นปีที่ {{ y.year }}
@@ -264,17 +282,21 @@ useHead({
         <button
           type="submit"
           :disabled="loading"
-          class="w-full bg-yellow-400 text-black font-black py-4 rounded-xl hover:bg-black hover:text-white transition-all text-xs tracking-[0.2em] uppercase mt-4 shadow-xl active:scale-95 disabled:opacity-50"
+          class="w-full bg-yellow-400 hover:bg-yellow-500 text-slate-900 font-bold py-3.5 rounded-xl transition text-xs mt-2 shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2"
         >
-          {{ loading ? 'Saving...' : 'Create Account' }}
+          <span v-if="loading" class="animate-spin text-base">⏳</span>
+          <span>{{ loading ? 'กำลังบันทึกข้อมูล...' : 'ยืนยันการสมัครสมาชิก' }}</span>
         </button>
 
-        <p
-          @click="isLogin = true"
-          class="text-center text-xs text-slate-400 underline cursor-pointer hover:text-slate-800 pt-2 underline-offset-8"
-        >
-          กลับไปหน้าเข้าสู่ระบบ
-        </p>
+        <div class="text-center pt-2">
+          <button
+            type="button"
+            @click="() => { isLogin = true; errorMessage = ''; successMessage = '' }"
+            class="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
+          >
+            มีบัญชีอยู่แล้ว? กลับไปเข้าสู่ระบบ
+          </button>
+        </div>
       </form>
     </div>
   </div>

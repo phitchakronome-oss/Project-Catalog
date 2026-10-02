@@ -1,28 +1,15 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { supabase } from '~/composables/useSupabase'
-import type { Sheet } from '~/types'
+import { computed, onMounted } from 'vue'
+import { useSheets } from '~/composables/useSheets'
 
 const route = useRoute()
 const idsheet = computed(() => route.params.idsheet as string)
 
-const sheet = ref<Sheet | null>(null)
-const loading = ref<boolean>(true)
+const { currentSheet: sheet, loading, fetchSheetDetail } = useSheets()
 
 onMounted(async () => {
-  if (!idsheet.value) return
-  try {
-    const { data } = await supabase
-      .from('Sheet')
-      .select('*, Account(name, surname), Subject(subject_name)')
-      .eq('idsheet', idsheet.value)
-      .single()
-
-    sheet.value = data as unknown as Sheet
-  } catch (err) {
-    console.error(err)
-  } finally {
-    loading.value = false
+  if (idsheet.value) {
+    await fetchSheetDetail(idsheet.value)
   }
 })
 

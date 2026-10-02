@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
-import { supabase } from '~/composables/useSupabase'
+import { useAcademic } from '~/composables/useAcademic'
+import { useSheets } from '~/composables/useSheets'
 import type { Subject, Major } from '~/types'
 
 interface FormProf {
@@ -9,6 +10,9 @@ interface FormProf {
 }
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
+
+const { fetchSubjects, fetchMajorsAndYears, fetchProfessorsBySubject } = useAcademic()
+const { uploadAndCreateSheet } = useSheets()
 
 const subjects = ref<Subject[]>([])
 const professors = ref<FormProf[]>([])
@@ -28,12 +32,12 @@ const formData = ref({
 
 const fetchData = async () => {
   try {
-    const [{ data: subData }, { data: majData }] = await Promise.all([
-      supabase.from('Subject').select('*').order('subject_name'),
-      supabase.from('Major').select('*').order('major_name')
+    const [subData, { majors: majData }] = await Promise.all([
+      fetchSubjects(),
+      fetchMajorsAndYears()
     ])
-    subjects.value = (subData as Subject[]) || []
-    majors.value = (majData as Major[]) || []
+    subjects.value = subData
+    majors.value = majData
   } catch (err) {
     console.error('Fetch error:', err)
   }
@@ -60,24 +64,8 @@ watch(
     }
 
     try {
-      const { data, error } = await supabase
-        .from('professor_subject')
-        .select(`idprofessor, Professor ( name, surname )`)
-        .eq('idsubject', newSub)
-
-      if (error) {
-        console.error('fetch professors error:', error)
-        return
-      }
-
-      const formatted =
-        data?.map((p: any) => ({
-          id: p.idprofessor,
-          name: p.Professor
-            ? `${p.Professor.name} ${p.Professor.surname}`
-            : 'ไม่ระบุชื่อ'
-        })) || []
-      professors.value = formatted
+      const data = await fetchProfessorsBySubject(newSub)
+      professors.value = data
     } catch (err) {
       console.error(err)
     }
@@ -129,43 +117,15 @@ const handleUpload = async () => {
   isUploading.value = true
 
   try {
-    // 1. Upload ไฟล์ขึ้น Storage
-    const fileExt = selectedFile.value.name.split('.').pop()
-    const safeFileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
-
-    const { error: storageError } = await supabase.storage
-      .from('sheets')
-      .upload(safeFileName, selectedFile.value, { upsert: false })
-
-    if (storageError) {
-      throw new Error(`อัปโหลดไฟล์ไม่สำเร็จ: ${storageError.message}`)
-    }
-
-    const { data: urlData } = supabase.storage
-      .from('sheets')
-      .getPublicUrl(safeFileName)
-
-    // 2. Insert ข้อมูลลง DB
-    const insertPayload = {
+    await uploadAndCreateSheet({
       sheet_name: formData.value.sheet_name.trim(),
-      description: formData.value.description.trim() || null,
-      file_path: safeFileName,
-      file_url: urlData.publicUrl,
+      description: formData.value.description.trim() || undefined,
       idsubject: formData.value.idsubject,
       idprofessor: formData.value.idprofessor || null,
       idmajor: formData.value.idmajor,
-      idacc: idacc
-    }
-
-    const { error: dbError } = await supabase
-      .from('Sheet')
-      .insert([insertPayload])
-
-    if (dbError) {
-      // Rollback file upload
-      await supabase.storage.from('sheets').remove([safeFileName])
-      throw new Error(`บันทึกข้อมูลไม่สำเร็จ: ${dbError.message}`)
-    }
+      idacc: idacc,
+      file: selectedFile.value
+    })
 
     uploadStatus.value = 'success'
 
@@ -174,7 +134,7 @@ const handleUpload = async () => {
     }, 1500)
   } catch (err: any) {
     console.error('Upload error:', err)
-    errorMsg.value = err.message || 'เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ'
+    errorMsg.value = err.message || 'เกิดข้อผิดพลาดในการอัปโหลด'
     uploadStatus.value = 'error'
   } finally {
     isUploading.value = false

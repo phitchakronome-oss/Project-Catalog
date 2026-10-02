@@ -113,5 +113,14 @@ export const sheetService = {
     if (filePath) {
       await supabase.storage.from(BUCKET).remove([filePath])
     }
+  },
+
+  async update(idsheet: string | number, updates: Record<string, any>): Promise<void> {
+    const { error } = await supabase
+      .from('Sheet')
+      .update(updates)
+      .eq('idsheet', idsheet)
+
+    if (error) throw error
   }
 }

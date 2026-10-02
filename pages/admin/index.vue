@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { Chart, registerables } from 'chart.js'
-import { supabase } from '~/composables/useSupabase'
+import { authService, sheetService, academicService } from '~/services'
 import type { Account, Sheet, Subject } from '~/types'
 
 Chart.register(...registerables)
@@ -94,15 +94,15 @@ const filteredProjects = computed(() => {
 
 const loadAllData = async () => {
   try {
-    const [{ data: users }, { data: projects }, { data: subjects }] = await Promise.all([
-      supabase.from('Account').select('*, Sheet(count)').order('role', { ascending: true }),
-      supabase.from('Sheet').select('*, Account(name, surname), Subject(subject_name)').order('created_at', { ascending: false }),
-      supabase.from('Subject').select('*').order('subject_name')
+    const [users, projects, subjects] = await Promise.all([
+      authService.getAllUsersForAdmin(),
+      sheetService.getAllForAdmin(),
+      academicService.getSubjects()
     ])
 
-    allUsers.value = (users as unknown as Account[]) || []
-    allProjects.value = (projects as unknown as Sheet[]) || []
-    allSubjects.value = (subjects as unknown as Subject[]) || []
+    allUsers.value = users
+    allProjects.value = projects
+    allSubjects.value = subjects
 
     await nextTick()
     renderCharts()
@@ -183,8 +183,7 @@ const switchTab = async (tab: AdminPage) => {
 
 const updateRole = async (userId: string, newRole: string) => {
   try {
-    const { error } = await supabase.from('Account').update({ role: newRole }).eq('idacc', userId)
-    if (error) throw error
+    await authService.updateUserRole(userId, newRole)
     await loadAllData()
   } catch (err: any) {
     alert('อัปเดตบทบาทไม่สำเร็จ: ' + err.message)
@@ -195,14 +194,7 @@ const deleteProject = async (p: Sheet) => {
   if (!confirm(`ยืนยันการลบโปรเจค "${p.sheet_name}"?`)) return
   try {
     if (p.idsheet) {
-      await supabase.from('comment').delete().eq('idsheet', p.idsheet)
-      await supabase.from('favsheet').delete().eq('idsheet', p.idsheet)
-      await supabase.from('Favorite').delete().eq('idsheet', p.idsheet)
-      const { error } = await supabase.from('Sheet').delete().eq('idsheet', p.idsheet)
-      if (error) throw error
-    }
-    if (p.file_path) {
-      await supabase.storage.from(BUCKET).remove([p.file_path])
+      await sheetService.delete(p.idsheet, p.file_path)
     }
     alert('ลบโปรเจคสำเร็จ')
     await loadAllData()
@@ -238,12 +230,7 @@ const saveProject = async () => {
       if (updates[k] === '') delete updates[k]
     })
 
-    const { error } = await supabase
-      .from('Sheet')
-      .update(updates)
-      .eq('idsheet', editForm.value.idsheet)
-
-    if (error) throw error
+    await sheetService.update(editForm.value.idsheet, updates)
 
     isEditOpen.value = false
     await loadAllData()

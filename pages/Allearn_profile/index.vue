@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { supabase } from '~/composables/useSupabase'
+import { authService, sheetService } from '~/services'
 import type { Account, Sheet } from '~/types'
 
 const user = ref<Account | null>(null)
@@ -13,51 +13,20 @@ const idAcc = ref<string>('')
 const fetchData = async (id: string) => {
   loading.value = true
   try {
-    const { data: userData } = await supabase
-      .from('Account')
-      .select(`
-        idacc,
-        auser,
-        name,
-        surname,
-        profile_img,
-        role,
-        Major(major_name),
-        Year(year)
-      `)
-      .eq('idacc', id)
-      .single()
+    const [userData, userSheets, userFavs] = await Promise.all([
+      authService.getAccountById(id),
+      sheetService.getUserSheets(id),
+      sheetService.getUserFavoriteSheets(id)
+    ])
 
-    user.value = userData as unknown as Account
+    user.value = userData
 
     if (userData?.profile_img) {
       sessionStorage.setItem('profile_img', userData.profile_img)
     }
 
-    const { data: myData } = await supabase
-      .from('Sheet')
-      .select(`
-        created_at,
-        file_url,
-        sheet_cover,
-        sheet_name
-      `)
-      .eq('idacc', id)
-      .order('created_at', { ascending: false })
-
-    mySheets.value = (myData as Sheet[]) || []
-
-    const { data: favData } = await supabase
-      .from('favsheet')
-      .select(`
-        Sheet(file_url, sheet_cover, sheet_name, created_at)
-      `)
-      .eq('idacc', id)
-
-    const cleanFavs =
-      (favData?.map((f: any) => f.Sheet).filter(Boolean) as Sheet[]) || []
-
-    favSheets.value = cleanFavs
+    mySheets.value = userSheets
+    favSheets.value = userFavs
   } catch (err) {
     console.error('Fetch error:', err)
   } finally {
