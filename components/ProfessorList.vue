@@ -1,24 +1,11 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { supabase } from '~/composables/useSupabase'
-import type { Professor } from '~/types'
+import { onMounted } from 'vue'
+import { useProfessors } from '~/composables/useProfessors'
 
-const professors = ref<Professor[]>([])
-const loading = ref<boolean>(true)
+const { professors, loading, fetchAllProfessors } = useProfessors()
 
-onMounted(async () => {
-  try {
-    const { data } = await supabase
-      .from('Professor')
-      .select('*')
-      .order('idprofessor')
-
-    professors.value = (data as Professor[]) || []
-  } catch (err) {
-    console.error('Error fetching professors:', err)
-  } finally {
-    loading.value = false
-  }
+onMounted(() => {
+  fetchAllProfessors()
 })
 </script>
 

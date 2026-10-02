@@ -98,8 +98,8 @@ const handleLogout = () => {
           :key="link.href"
           :to="link.href"
           :class="[
-            'relative px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] transition-all hover:text-yellow-600 rounded-xl',
-            route.path === link.href ? 'text-yellow-600 bg-yellow-50' : 'text-slate-500'
+            'relative px-4 py-2 text-sm font-semibold transition-all hover:text-yellow-600 rounded-xl',
+            route.path === link.href ? 'text-yellow-600 bg-yellow-50' : 'text-slate-600'
           ]"
         >
           <span class="relative z-10">{{ t[link.key] }}</span>
@@ -115,7 +115,7 @@ const handleLogout = () => {
             @focus="isSearchOpen = true"
             @blur="setTimeout(() => isSearchOpen = false, 200)"
             :placeholder="t.searchPlaceholder"
-            class="w-full bg-slate-100 rounded-2xl py-2.5 px-10 text-[11px] font-bold focus:ring-2 focus:ring-yellow-400 outline-none transition-all"
+            class="w-full bg-slate-100 rounded-2xl py-2 px-10 text-sm font-normal text-slate-700 placeholder:text-slate-400 focus:ring-2 focus:ring-yellow-400 outline-none transition-all"
           />
           <Search class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
         </div>
@@ -126,7 +126,7 @@ const handleLogout = () => {
         <button
           type="button"
           @click="toggleLanguage"
-          class="w-10 h-10 flex items-center justify-center rounded-xl text-[10px] font-black border border-slate-200 hover:bg-slate-50 transition-colors"
+          class="w-10 h-10 flex items-center justify-center rounded-xl text-xs font-bold font-mono border border-slate-200 hover:bg-slate-50 transition-colors"
         >
           {{ lang === 'th' ? 'EN' : 'TH' }}
         </button>
@@ -208,7 +208,7 @@ const handleLogout = () => {
               :key="link.href"
               :to="link.href"
               @click="isMobileOpen = false"
-              class="text-2xl font-black text-slate-900 hover:text-yellow-500 transition-colors uppercase italic"
+              class="text-xl font-bold text-slate-900 hover:text-yellow-600 transition-colors"
             >
               {{ t[link.key] }}
             </NuxtLink>

@@ -1,50 +1,25 @@
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
-import { supabase } from '~/composables/useSupabase'
-import type { Professor, ProfessorSubject } from '~/types'
+import { computed, watch, onMounted } from 'vue'
+import { useProfessors } from '~/composables/useProfessors'
 
 const route = useRoute()
-
-const professors = ref<Professor[]>([])
-const prof = ref<Professor | null>(null)
-const subjects = ref<ProfessorSubject[]>([])
-const loading = ref<boolean>(true)
-
 const currentId = computed(() => (route.query.id as string) || '')
 
+const {
+  professors,
+  currentProfessor: prof,
+  currentSubjects: subjects,
+  loading,
+  fetchAllProfessors,
+  fetchProfessorDetail
+} = useProfessors()
+
 const loadData = async () => {
-  loading.value = true
   const id = currentId.value
-
-  try {
-    if (id) {
-      // 1. ถ้ามี ID ให้ดึงข้อมูลอาจารย์คนนั้น
-      const { data: profData } = await supabase
-        .from('Professor')
-        .select('*, Major(major_name)')
-        .eq('idprofessor', id)
-        .single()
-
-      const { data: subData } = await supabase
-        .from('professor_subject')
-        .select('Subject(*)')
-        .eq('idprofessor', id)
-
-      prof.value = profData as Professor | null
-      subjects.value = (subData as ProfessorSubject[]) || []
-    } else {
-      // 2. ถ้าไม่มี ID ให้ดึงรายชื่อทั้งหมด
-      const { data } = await supabase
-        .from('Professor')
-        .select('*')
-        .order('idprofessor')
-
-      professors.value = (data as Professor[]) || []
-    }
-  } catch (err) {
-    console.error('Error loading professor data:', err)
-  } finally {
-    loading.value = false
+  if (id) {
+    await fetchProfessorDetail(id)
+  } else {
+    await fetchAllProfessors()
   }
 }
 

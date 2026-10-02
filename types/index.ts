@@ -73,3 +73,23 @@ export interface FavSheet {
   idsheet?: number | string;
   Sheet?: Sheet;
 }
+
+export interface RegisterPayload {
+  username: string;
+  password: string;
+  fname: string;
+  lname: string;
+  idmajor: string | number;
+  idyear: string | number;
+  role?: string;
+}
+
+export interface UploadSheetPayload {
+  sheet_name: string;
+  description?: string;
+  idsubject: string | number;
+  idprofessor?: string | number | null;
+  idmajor?: string | number;
+  idacc: string;
+  file: File;
+}

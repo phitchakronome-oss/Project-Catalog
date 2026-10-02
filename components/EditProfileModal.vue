@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { supabase } from '~/composables/useSupabase'
+import { authService } from '~/services'
 import type { Account } from '~/types'
 
 const props = defineProps<{
@@ -42,37 +42,17 @@ const handleSave = async () => {
     let imageUrl = props.user?.profile_img || null
 
     if (selectedFile.value) {
-      const fileExt = selectedFile.value.name.split('.').pop()
-      const fileName = `${props.idAcc}_${Date.now()}.${fileExt}`
-
-      const { error: uploadError } = await supabase.storage
-        .from('profile')
-        .upload(fileName, selectedFile.value, { upsert: true })
-
-      if (uploadError) {
-        throw new Error(`อัปโหลดรูปไม่สำเร็จ: ${uploadError.message}`)
+      imageUrl = await authService.uploadAvatar(selectedFile.value, props.idAcc)
+      if (import.meta.client) {
+        sessionStorage.setItem('profile_img', imageUrl)
       }
-
-      const { data: urlData } = supabase.storage
-        .from('profile')
-        .getPublicUrl(fileName)
-
-      imageUrl = urlData.publicUrl
-      sessionStorage.setItem('profile_img', imageUrl)
     }
 
-    const { error: updateError } = await supabase
-      .from('Account')
-      .update({
-        name: name.value.trim(),
-        surname: surname.value.trim(),
-        profile_img: imageUrl
-      })
-      .eq('idacc', props.idAcc)
-
-    if (updateError) {
-      throw updateError
-    }
+    await authService.updateProfile(props.idAcc, {
+      name: name.value.trim(),
+      surname: surname.value.trim(),
+      profile_img: imageUrl
+    })
 
     emit('save')
     emit('close')

@@ -1,0 +1,117 @@
+import { supabase } from '~/composables/useSupabase'
+import type { Sheet, UploadSheetPayload } from '~/types'
+
+const BUCKET = 'sheets'
+
+export const sheetService = {
+  async getRecommended(limit: number = 6): Promise<Sheet[]> {
+    const { data, error } = await supabase
+      .from('Sheet')
+      .select('created_at, file_url, sheet_cover, sheet_name')
+      .order('created_at', { ascending: false })
+      .limit(limit)
+
+    if (error) throw error
+    return (data as Sheet[]) || []
+  },
+
+  async getUserSheets(idacc: string): Promise<Sheet[]> {
+    const { data, error } = await supabase
+      .from('Sheet')
+      .select('created_at, file_url, sheet_cover, sheet_name')
+      .eq('idacc', idacc)
+      .order('created_at', { ascending: false })
+
+    if (error) throw error
+    return (data as Sheet[]) || []
+  },
+
+  async getUserFavoriteSheets(idacc: string): Promise<Sheet[]> {
+    const { data, error } = await supabase
+      .from('favsheet')
+      .select('Sheet(file_url, sheet_cover, sheet_name, created_at)')
+      .eq('idacc', idacc)
+
+    if (error) throw error
+
+    return (
+      (data?.map((f: any) => f.Sheet).filter(Boolean) as Sheet[]) || []
+    )
+  },
+
+  async getById(idsheet: string | number): Promise<Sheet | null> {
+    const { data, error } = await supabase
+      .from('Sheet')
+      .select('*, Account(name, surname), Subject(subject_name)')
+      .eq('idsheet', idsheet)
+      .single()
+
+    if (error) throw error
+    return data as unknown as Sheet
+  },
+
+  async getAllForAdmin(): Promise<Sheet[]> {
+    const { data, error } = await supabase
+      .from('Sheet')
+      .select('*, Account(name, surname), Subject(subject_name)')
+      .order('created_at', { ascending: false })
+
+    if (error) throw error
+    return (data as unknown as Sheet[]) || []
+  },
+
+  async uploadFile(file: File): Promise<{ fileName: string; publicUrl: string }> {
+    const fileExt = file.name.split('.').pop()
+    const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
+
+    const { error: storageError } = await supabase.storage
+      .from(BUCKET)
+      .upload(fileName, file, { upsert: false })
+
+    if (storageError) {
+      throw new Error(`อัปโหลดไฟล์ไม่สำเร็จ: ${storageError.message}`)
+    }
+
+    const { data: urlData } = supabase.storage
+      .from(BUCKET)
+      .getPublicUrl(fileName)
+
+    return {
+      fileName,
+      publicUrl: urlData.publicUrl
+    }
+  },
+
+  async create(payload: {
+    sheet_name: string
+    description?: string | null
+    file_path: string
+    file_url: string
+    idsubject: string | number
+    idprofessor?: string | number | null
+    idmajor: string | number
+    idacc: string
+  }): Promise<void> {
+    const { error: dbError } = await supabase.from('Sheet').insert([payload])
+
+    if (dbError) {
+      // Rollback file upload if database insert fails
+      await supabase.storage.from(BUCKET).remove([payload.file_path])
+      throw new Error(`บันทึกข้อมูลไม่สำเร็จ: ${dbError.message}`)
+    }
+  },
+
+  async delete(idsheet: string | number, filePath?: string): Promise<void> {
+    // Delete relational records first
+    await supabase.from('comment').delete().eq('idsheet', idsheet)
+    await supabase.from('favsheet').delete().eq('idsheet', idsheet)
+    await supabase.from('Favorite').delete().eq('idsheet', idsheet)
+
+    const { error } = await supabase.from('Sheet').delete().eq('idsheet', idsheet)
+    if (error) throw error
+
+    if (filePath) {
+      await supabase.storage.from(BUCKET).remove([filePath])
+    }
+  }
+}

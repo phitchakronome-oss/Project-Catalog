@@ -1,54 +1,30 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { supabase } from '~/composables/useSupabase'
-import type { Professor, ProfessorSubject } from '~/types'
+import { computed, watch, onMounted } from 'vue'
+import { useProfessors } from '~/composables/useProfessors'
 
 const route = useRoute()
 const id = computed(() => (route.params.id as string) || '')
 
-const prof = ref<Professor | null>(null)
-const subjects = ref<ProfessorSubject[]>([])
-const otherProfs = ref<Professor[]>([])
-const loading = ref<boolean>(true)
+const {
+  currentProfessor: prof,
+  currentSubjects: subjects,
+  otherProfessors: otherProfs,
+  loading,
+  fetchProfessorDetail
+} = useProfessors()
 
-onMounted(async () => {
-  if (!id.value) return
-
-  loading.value = true
-  try {
-    // 1. ดึงข้อมูลอาจารย์ และ สาขา (Major)
-    const { data: profData, error: profError } = await supabase
-      .from('Professor')
-      .select(`
-        idprofessor, name, surname, Eng_name, professor_email, img_professor,
-        Major ( major_name )
-      `)
-      .eq('idprofessor', id.value)
-      .single()
-
-    if (profError) throw profError
-
-    // 2. ดึงวิชาที่สอน
-    const { data: subData } = await supabase
-      .from('professor_subject')
-      .select('Subject ( idsubject, subject_name, idyear )')
-      .eq('idprofessor', id.value)
-
-    // 3. ดึงอาจารย์ท่านอื่น (จำกัด 10 ท่าน)
-    const { data: others } = await supabase
-      .from('Professor')
-      .select('idprofessor, name, surname, img_professor')
-      .neq('idprofessor', id.value)
-      .limit(10)
-
-    prof.value = profData as Professor | null
-    subjects.value = (subData as ProfessorSubject[]) || []
-    otherProfs.value = (others as Professor[]) || []
-  } catch (err) {
-    console.error('Error loading professor detail:', err)
-  } finally {
-    loading.value = false
+const loadDetail = async () => {
+  if (id.value) {
+    await fetchProfessorDetail(id.value)
   }
+}
+
+onMounted(() => {
+  loadDetail()
+})
+
+watch(() => route.params.id, () => {
+  loadDetail()
 })
 
 useHead({

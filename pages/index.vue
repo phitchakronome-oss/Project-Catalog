@@ -40,29 +40,29 @@ onUnmounted(() => {
       <div class="absolute inset-0 bg-black/40 z-10" />
 
       <!-- Hero Content -->
-      <div class="relative z-20 text-center px-6">
-        <h1 class="text-yellow-400 text-6xl md:text-9xl font-black mb-6 drop-shadow-md">
+      <div class="relative z-20 text-center px-6 max-w-4xl mx-auto">
+        <h1 class="font-heading font-extrabold text-5xl sm:text-7xl md:text-8xl text-yellow-400 drop-shadow-lg mb-4 tracking-normal">
           ยินดีต้อนรับ
         </h1>
 
-        <p class="text-yellow-300 text-2xl md:text-3xl mb-14 opacity-90 drop-shadow">
+        <p class="font-sans font-medium text-xl md:text-2xl text-yellow-100 mb-10 drop-shadow tracking-normal">
           ดูโปรเจคต์ที่คุณสนใจได้เลย!
         </p>
 
         <NuxtLink
           to="/project"
-          class="inline-block bg-yellow-500 text-slate-900 px-12 py-5 rounded-full font-black hover:bg-yellow-400 transition-all shadow-xl hover:shadow-yellow-200/50 active:scale-95"
+          class="inline-block bg-yellow-500 text-slate-900 px-10 py-4 rounded-full font-bold text-base md:text-lg hover:bg-yellow-400 transition-all shadow-xl hover:shadow-yellow-300/40 active:scale-95"
         >
-          โปรเจคต์
+          ดูโปรเจคต์ทั้งหมด →
         </NuxtLink>
       </div>
     </section>
 
     <!-- ================= CONTENT ================= -->
-    <section class="py-24 px-6 max-w-6xl mx-auto space-y-16">
+    <section class="py-20 px-6 max-w-5xl mx-auto space-y-14">
       <!-- -------- อาคารศูนย์ฯ -------- -->
-      <div class="bg-white rounded-3xl shadow-lg p-10 md:p-14 border border-slate-100">
-        <h2 class="text-3xl md:text-4xl font-black text-yellow-700 text-center mb-10">
+      <div class="bg-white rounded-3xl shadow-sm p-8 md:p-12 border border-slate-200">
+        <h2 class="font-heading text-2xl md:text-3xl font-bold text-slate-800 text-center mb-8">
           อาคารศูนย์ส่งเสริมและพัฒนาอาชีพเสริมนอกภาคการเกษตร
         </h2>
 

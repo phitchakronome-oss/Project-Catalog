@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { supabase } from '~/composables/useSupabase'
+import { ref, onMounted, watch, computed } from 'vue'
+import { useSheets } from '~/composables/useSheets'
 import type { Sheet } from '~/types'
 
 const props = withDefaults(
@@ -23,7 +23,7 @@ const props = withDefaults(
 )
 
 const localSheets = ref<Sheet[]>([])
-const loading = ref<boolean>(false)
+const { sheets: recommendedSheets, loading: serviceLoading, fetchRecommendedSheets } = useSheets()
 
 onMounted(async () => {
   // If data was passed via props, use it
@@ -33,24 +33,7 @@ onMounted(async () => {
   }
 
   // Otherwise fetch the latest recommended sheets
-  loading.value = true
-  try {
-    const { data, error } = await supabase
-      .from('Sheet')
-      .select('created_at, file_url, sheet_cover, sheet_name')
-      .order('created_at', { ascending: false })
-      .limit(6)
-
-    if (error) {
-      console.error('Supabase error:', error)
-    } else {
-      localSheets.value = data || []
-    }
-  } catch (err) {
-    console.error(err)
-  } finally {
-    loading.value = false
-  }
+  await fetchRecommendedSheets(6)
 })
 
 // Keep localSheets in sync when props.data changes
@@ -63,8 +46,10 @@ watch(
   }
 )
 
+const loading = computed(() => (props.data === null ? serviceLoading.value : false))
+
 const sheetsToDisplay = computed(() => {
-  return props.data !== null ? props.data : localSheets.value
+  return props.data !== null ? props.data : (localSheets.value.length > 0 ? localSheets.value : recommendedSheets.value)
 })
 </script>
 
@@ -136,21 +121,21 @@ const sheetsToDisplay = computed(() => {
           <template v-if="!title">
             <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
             <div class="absolute bottom-0 p-8 w-full text-white">
-              <span class="bg-yellow-400 text-black px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest">
+              <span class="bg-yellow-400 text-slate-900 px-3 py-1 rounded-full text-xs font-bold">
                 เอกสารการเรียน
               </span>
-              <h3 class="text-2xl font-black mt-2 leading-tight group-hover:text-yellow-300 transition-colors">
+              <h3 class="font-heading text-xl font-bold mt-2 leading-snug group-hover:text-yellow-300 transition-colors">
                 {{ s.sheet_name || 'Study Sheet' }}
               </h3>
-              <p class="mt-4 text-[10px] font-bold text-slate-300 uppercase tracking-widest">
-                View PDF →
+              <p class="mt-3 text-xs font-semibold text-slate-200 flex items-center gap-1">
+                เปิดดู PDF <span>→</span>
               </p>
             </div>
           </template>
 
           <!-- Bottom Card Info for profile page subgrids -->
-          <div v-else class="p-6 text-center">
-            <h3 class="font-bold text-slate-800">
+          <div v-else class="p-5 text-center">
+            <h3 class="font-heading font-bold text-slate-800 text-sm">
               {{ s.sheet_name || 'Study Sheet' }}
             </h3>
           </div>
