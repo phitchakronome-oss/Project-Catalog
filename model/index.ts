@@ -38,7 +38,7 @@ export interface Account {
   name: string;
   surname: string;
   profile_img?: string | null;
-  role: 'admin' | 'Admin' | 'user' | string;
+  role: 'admin' | 'Admin' | 'user' | 'User'| string;
   idmajor?: number | string;
   idyear?: number | string;
   Major?: Major | null;

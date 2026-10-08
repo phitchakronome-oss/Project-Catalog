@@ -1,5 +1,5 @@
 import { supabase } from '~/composables/useSupabase'
-import type { Account } from '~/types'
+import type { Account } from '~/model'
 
 export interface RegisterPayload {
   username: string

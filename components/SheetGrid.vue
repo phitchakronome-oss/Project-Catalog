@@ -2,7 +2,7 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { FileText, ArrowUpRight, Plus } from 'lucide-vue-next'
 import { useSheets } from '~/composables/useSheets'
-import type { Sheet } from '~/types'
+import type { Sheet } from '~/model'
 
 const props = withDefaults(
   defineProps<{

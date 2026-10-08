@@ -1,5 +1,5 @@
 import { supabase } from '~/composables/useSupabase'
-import type { Professor, ProfessorSubject } from '~/types'
+import type { Professor, ProfessorSubject } from '~/model'
 
 export const professorService = {
   async getAll(): Promise<Professor[]> {
@@ -30,7 +30,7 @@ export const professorService = {
       .eq('idprofessor', id)
 
     if (error) throw error
-    return (data as ProfessorSubject[]) || []
+    return (data as  unknown as ProfessorSubject[]) || []
   },
 
   async getOtherProfessors(excludeId: string | number, limit: number = 10): Promise<Professor[]> {

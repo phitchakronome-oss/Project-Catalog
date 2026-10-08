@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { authService } from '~/services'
-import type { Account } from '~/types'
+import type { Account } from '~/model'
 
 const props = defineProps<{
   user: Account | null

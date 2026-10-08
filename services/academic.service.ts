@@ -1,5 +1,5 @@
 import { supabase } from '~/composables/useSupabase'
-import type { Major, Year, Subject } from '~/types'
+import type { Major, Year, Subject } from '~/model'
 
 export const academicService = {
   async getMajors(): Promise<Major[]> {

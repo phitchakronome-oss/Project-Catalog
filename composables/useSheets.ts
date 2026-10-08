@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { sheetService } from '~/services'
-import type { Sheet, UploadSheetPayload } from '~/types'
+import type { Sheet, UploadSheetPayload } from '~/model'
 
 export function useSheets() {
   const sheets = ref<Sheet[]>([])

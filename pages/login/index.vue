@@ -1,115 +1,3 @@
-<script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
-import { useAuth } from '~/composables/useAuth'
-import { useAcademic } from '~/composables/useAcademic'
-
-const route = useRoute()
-const { login, register, isAuthenticated, currentUser, checkAuth } = useAuth()
-const { majors, years, fetchMajorsAndYears } = useAcademic()
-
-const heroImages: string[] = ['/images/B-Sci-scaled.jpg']
-const isLogin = ref<boolean>(true)
-const loading = ref<boolean>(false)
-const errorMessage = ref<string>('')
-const successMessage = ref<string>('')
-
-const formData = ref({
-  username: '',
-  password: '',
-  fname: '',
-  lname: '',
-  idmajor: '',
-  idyear: ''
-})
-
-onMounted(async () => {
-  // If already logged in, redirect directly to profile
-  const user = await checkAuth()
-  if (user) {
-    if (user.role?.toLowerCase() === 'admin') {
-      navigateTo('/admin')
-    } else {
-      navigateTo('/Allearn_profile')
-    }
-    return
-  }
-
-  // Load majors and years for registration
-  try {
-    const { majors: m, years: y } = await fetchMajorsAndYears()
-    if (m.length > 0) {
-      formData.value.idmajor = String(m[0].idmajor)
-    }
-    if (y.length > 0) {
-      formData.value.idyear = String(y[0].idyear)
-    }
-  } catch (err) {
-    console.error('Error loading majors/years:', err)
-  }
-})
-
-const handleLogin = async () => {
-  errorMessage.value = ''
-  successMessage.value = ''
-
-  if (!formData.value.username.trim() || !formData.value.password.trim()) {
-    errorMessage.value = 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน'
-    return
-  }
-
-  loading.value = true
-  try {
-    const account = await login(formData.value.username.trim(), formData.value.password.trim())
-    if (!account) {
-      errorMessage.value = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'
-      return
-    }
-
-    const redirectPath = (route.query.redirect as string) || (account.role?.toLowerCase() === 'admin' ? '/admin' : '/Allearn_profile')
-    navigateTo(redirectPath)
-  } catch (err: any) {
-    errorMessage.value = err.message || 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ'
-  } finally {
-    loading.value = false
-  }
-}
-
-const handleSignUp = async () => {
-  errorMessage.value = ''
-  successMessage.value = ''
-
-  const { username, password, fname, lname, idmajor, idyear } = formData.value
-  if (!username.trim() || !password.trim() || !fname.trim() || !lname.trim()) {
-    errorMessage.value = 'กรุณากรอกข้อมูลให้ครบถ้วนทุกช่อง'
-    return
-  }
-
-  loading.value = true
-  try {
-    await register({
-      username: username.trim(),
-      password: password.trim(),
-      fname: fname.trim(),
-      lname: lname.trim(),
-      idmajor,
-      idyear
-    })
-
-    successMessage.value = 'สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบด้วยข้อมูลที่คุณสมัคร'
-    isLogin.value = true
-    formData.value.password = ''
-  } catch (err: any) {
-    errorMessage.value = err.message || 'เกิดข้อผิดพลาดในการสมัครสมาชิก'
-  } finally {
-    loading.value = false
-  }
-}
-
-useHead({
-  title: computed(() => (isLogin.value ? 'เข้าสู่ระบบ — RMUTP.SCI' : 'สมัครสมาชิก — RMUTP.SCI'))
-})
-</script>
-
 <template>
   <div class="relative min-h-screen flex flex-col justify-center items-center overflow-x-hidden font-sans py-12 px-4">
     <!-- Background & Overlay -->
@@ -301,3 +189,117 @@ useHead({
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+import { ref, onMounted, computed } from 'vue'
+import { useAuth } from '~/composables/useAuth'
+import { useAcademic } from '~/composables/useAcademic'
+
+const route = useRoute()
+const { login, register, isAuthenticated, currentUser, checkAuth } = useAuth()
+const { majors, years, fetchMajorsAndYears } = useAcademic()
+
+const heroImages: string[] = ['/images/B-Sci-scaled.jpg']
+const isLogin = ref<boolean>(true)
+const loading = ref<boolean>(false)
+const errorMessage = ref<string>('')
+const successMessage = ref<string>('')
+
+const formData = ref({
+  username: '',
+  password: '',
+  fname: '',
+  lname: '',
+  idmajor: '',
+  idyear: ''
+})
+
+onMounted(async () => {
+  // If already logged in, redirect directly to profile
+  const user = await checkAuth()
+  if (user) {
+    if (user.role?.toLowerCase() === 'admin') {
+      navigateTo('/admin')
+    } else {
+      navigateTo('/Allearn_profile')
+    }
+    return
+  }
+
+  // Load majors and years for registration
+  try {
+    const { majors: m, years: y } = await fetchMajorsAndYears()
+    if (m.length > 0) {
+      formData.value.idmajor = String(m[0].idmajor)
+    }
+    if (y.length > 0) {
+      formData.value.idyear = String(y[0].idyear)
+    }
+  } catch (err) {
+    console.error('Error loading majors/years:', err)
+  }
+})
+
+const handleLogin = async () => {
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  if (!formData.value.username.trim() || !formData.value.password.trim()) {
+    errorMessage.value = 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน'
+    return
+  }
+
+  loading.value = true
+  try {
+    const account = await login(formData.value.username.trim(), formData.value.password.trim())
+    if (!account) {
+      errorMessage.value = 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง'
+      return
+    }
+
+    const redirectPath = (route.query.redirect as string) || (account.role?.toLowerCase() === 'admin' ? '/admin' : '/Allearn_profile')
+    navigateTo(redirectPath)
+  } catch (err: any) {
+    errorMessage.value = err.message || 'เกิดข้อผิดพลาดในการเข้าสู่ระบบ'
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleSignUp = async () => {
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  const { username, password, fname, lname, idmajor, idyear } = formData.value
+  if (!username.trim() || !password.trim() || !fname.trim() || !lname.trim()) {
+    errorMessage.value = 'กรุณากรอกข้อมูลให้ครบถ้วนทุกช่อง'
+    return
+  }
+
+  loading.value = true
+  try {
+    await register({
+      username: username.trim(),
+      password: password.trim(),
+      fname: fname.trim(),
+      lname: lname.trim(),
+      idmajor,
+      idyear
+    })
+
+    successMessage.value = 'สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบด้วยข้อมูลที่คุณสมัคร'
+    isLogin.value = true
+    formData.value.password = ''
+  } catch (err: any) {
+    errorMessage.value = err.message || 'เกิดข้อผิดพลาดในการสมัครสมาชิก'
+  } finally {
+    loading.value = false
+  }
+}
+
+useHead({
+  title: computed(() => (isLogin.value ? 'เข้าสู่ระบบ — RMUTP.SCI' : 'สมัครสมาชิก — RMUTP.SCI'))
+})
+</script>
+
+

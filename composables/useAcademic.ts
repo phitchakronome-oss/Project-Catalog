@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { academicService } from '~/services'
-import type { Major, Year, Subject } from '~/types'
+import type { Major, Year, Subject } from '~/model'
 
 export function useAcademic() {
   const majors = ref<Major[]>([])

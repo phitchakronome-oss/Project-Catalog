@@ -1,5 +1,5 @@
 import { supabase } from '~/composables/useSupabase'
-import type { Sheet, UploadSheetPayload } from '~/types'
+import type { Sheet, UploadSheetPayload } from '~/model'
 
 const BUCKET = 'sheets'
 
@@ -89,7 +89,7 @@ export const sheetService = {
     file_url: string
     idsubject: string | number
     idprofessor?: string | number | null
-    idmajor: string | number
+    idmajor: string | number |undefined
     idacc: string
   }): Promise<void> {
     const { error: dbError } = await supabase.from('Sheet').insert([payload])

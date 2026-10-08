@@ -1,5 +1,5 @@
 import { supabase } from '~/composables/useSupabase'
-import type { Account, RegisterPayload } from '~/types'
+import type { Account, RegisterPayload } from '~/model'
 
 export const authService = {
   async login(username: string, password: string): Promise<Account | null> {

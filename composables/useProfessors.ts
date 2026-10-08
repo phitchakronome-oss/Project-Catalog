@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { professorService } from '~/services'
-import type { Professor, ProfessorSubject } from '~/types'
+import type { Professor, ProfessorSubject } from '~/model'
 
 export function useProfessors() {
   const professors = ref<Professor[]>([])
