@@ -37,7 +37,7 @@ useHead({
 
 <template>
   <div class="bg-slate-50 min-h-screen font-sans flex flex-col">
-    <Navbar />
+  
 
     <main class="flex-1 max-w-6xl mx-auto w-full pt-28 pb-20 px-6">
       <!-- Section Header -->

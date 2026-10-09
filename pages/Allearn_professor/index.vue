@@ -38,7 +38,7 @@ useHead({
 
 <template>
   <div class="bg-[#FAFAF9] min-h-screen text-slate-900 font-sans">
-    <Navbar />
+
 
     <!-- ==========================================
          CASE 1: หน้าแสดงรายละเอียดอาจารย์ (เมื่อมี id ใน URL)

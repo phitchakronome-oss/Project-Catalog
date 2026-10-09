@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { authService, sheetService } from '~/services'
-import type { Account, Sheet } from '~/types'
+import type { Account, Sheet } from '~/model'
 
 const user = ref<Account | null>(null)
 const mySheets = ref<Sheet[]>([])
@@ -60,7 +60,7 @@ useHead({
 
 <template>
   <div class="bg-[#f1f5f9] min-h-screen font-sans pb-20">
-    <Navbar />
+  
 
     <div v-if="loading" class="min-h-screen flex items-center justify-center text-slate-500 font-bold">
       กำลังโหลดโปรไฟล์...
