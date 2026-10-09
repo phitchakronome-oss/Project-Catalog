@@ -108,4 +108,45 @@ const props = withDefaults(
     isOpen: false
   }
 )
+
+type Lang = 'th' | 'en'
+const lang = useState<Lang>('app_lang', () => 'th')
+  
+interface NavTranslation {
+  home: string
+  project: string
+  Allearn_professor: string
+  contact: string
+  searchPlaceholder: string
+  profile: string
+  login: string
+  logout: string
+}
+
+const translations: Record<Lang, NavTranslation> = {
+  th: {
+    home: 'หน้าแรก',
+    project: 'โปรเจคต์',
+    Allearn_professor: 'อาจารย์',
+    contact: 'ติดต่อเรา',
+    searchPlaceholder: 'ค้นหาชีทสรุปหรืออาจารย์...',
+    profile: 'โปรไฟล์ของฉัน',
+    login: 'เข้าสู่ระบบ',
+    logout: 'ออกจากระบบ'
+  },
+
+  en: {
+    home: 'Home',
+    project: 'Projects',
+    Allearn_professor: 'Professors',
+    contact: 'Contact Us',
+    searchPlaceholder: 'Search sheets or professors...',
+    profile: 'My Profile',
+    login: 'Login',
+    logout: 'Logout'
+  }
+}
+
+
+
 </script>

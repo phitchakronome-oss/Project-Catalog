@@ -38,9 +38,9 @@
                       : 'w-1.5 h-1.5 bg-slate-300 hover:bg-slate-400 rounded-full'
                   ]" :aria-label="`Slide ${idx + 1}`" />
               </div>
-              <span class="text-[11px] font-mono text-slate-400">
+              <!-- <span class="text-[11px] font-mono text-slate-400">
                 0{{ currentIndex + 1 }} / 0{{ heroSlides.length }}
-              </span>
+              </span> -->
             </div>
           </div>
         </div>

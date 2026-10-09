@@ -19,7 +19,7 @@ useHead({
 
 <template>
   <div class="bg-[#FAFAF9] min-h-screen text-slate-900 font-sans">
-    <Navbar />
+ 
     <main class="pt-24 pb-20 px-6 max-w-7xl mx-auto">
       <!-- ส่วนหัวข้อแนะนำ -->
       <section>

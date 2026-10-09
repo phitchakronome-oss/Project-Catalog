@@ -12,7 +12,7 @@
       <Sidebar :isOpen="isSidebarOpen" />
 
       <!-- 3. พื้นที่เนื้อหาหลักฝั่งขวา (ใส่ overflow-y-auto ให้เลื่อนเฉพาะส่วนนี้) -->
-      <main class="flex-1 overflow-y-auto p-6">
+      <main class="flex-1 overflow-y-auto">
         <slot />
       </main>
 
