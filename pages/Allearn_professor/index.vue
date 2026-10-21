@@ -37,6 +37,7 @@ useHead({
 </script>
 
 <template>
+  
   <div class="bg-[#FAFAF9] min-h-screen text-slate-900 font-sans">
 
 
@@ -138,9 +139,10 @@ useHead({
           :to="`/Allearn_professor?id=${p.idprofessor}`"
           class="bg-white hover:bg-slate-50/70 p-5 rounded-2xl border border-slate-200/80 hover:border-rmutp-violet/40 shadow-sm hover:shadow-md transition-all hover:-translate-y-1 flex flex-col items-center text-center group"
         >
+        {{p.img_professor}}
           <div class="relative w-20 h-20 rounded-full overflow-hidden border-2 border-white ring-1 ring-slate-200 group-hover:ring-rmutp-violet/30 mb-3.5 shadow-sm transition-all">
             <img
-              :src="p.img_professor || '/images/Exprofile.png'"
+              :src="p.img_professor || ''"
               :alt="p.name"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
             />
