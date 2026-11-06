@@ -46,7 +46,7 @@ useHead({
 
 <template>
   <div class="bg-[#FAFAF9] min-h-screen font-sans text-slate-900 pt-16">
-    <!-- <Navbar /> -->
+
 
     <!-- ================= HERO (SPLIT LAYOUT) ================= -->
     <section class="max-w-7xl mx-auto px-6 pt-10 sm:pt-14 pb-12 sm:pb-16">

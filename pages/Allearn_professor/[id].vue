@@ -33,7 +33,7 @@ useHead({
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#f5f7fa] py-10 font-sans">
+  <div class="min-h-screen bg-[#f5f7fa] pt-24 pb-12 font-sans">
     <div v-if="loading" class="text-center py-24 text-xl text-slate-500 font-bold">
       กำลังโหลด...
     </div>

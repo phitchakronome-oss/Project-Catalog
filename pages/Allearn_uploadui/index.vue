@@ -2,7 +2,7 @@
 import { ref, onMounted, watch } from 'vue'
 import { useAcademic } from '~/composables/useAcademic'
 import { useSheets } from '~/composables/useSheets'
-import type { Subject, Major } from '~/types'
+import type { Subject, Major } from '~/model'
 
 interface FormProf {
   id: number | string
@@ -148,7 +148,6 @@ useHead({
 
 <template>
   <div class="min-h-screen bg-white text-black font-sans">
-    <Navbar />
     <main class="max-w-5xl mx-auto pt-32 px-6 pb-20">
       <h1 class="text-4xl font-black mb-10 italic uppercase tracking-tighter">
         อัปโหลดชีทสรุป<span class="text-yellow-500">.</span>

@@ -2,7 +2,11 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { Chart, registerables } from 'chart.js'
 import { authService, sheetService, academicService } from '~/services'
-import type { Account, Sheet, Subject } from '~/types'
+import type { Account, Sheet, Subject } from '~/model'
+
+definePageMeta({
+  layout: false
+})
 
 Chart.register(...registerables)
 

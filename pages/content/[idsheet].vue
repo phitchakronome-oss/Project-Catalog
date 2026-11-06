@@ -20,8 +20,6 @@ useHead({
 
 <template>
   <div class="min-h-screen bg-slate-50 font-sans pb-20">
-    <Navbar />
-
     <main class="max-w-4xl mx-auto pt-32 px-6">
       <div v-if="loading" class="text-center py-20 text-slate-400 font-bold animate-pulse">
         กำลังโหลดข้อมูลชีท...

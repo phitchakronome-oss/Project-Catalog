@@ -192,6 +192,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
+definePageMeta({
+  layout: false
+})
+
 import { useAuth } from '~/composables/useAuth'
 import { useAcademic } from '~/composables/useAcademic'
 

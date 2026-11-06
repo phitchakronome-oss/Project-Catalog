@@ -21,5 +21,11 @@ export default defineNuxtConfig({
   tailwindcss: {
     exposeConfig: true,
     viewer: false
+  },
+  experimental: {
+    appManifest: false
+  },
+  runtimeConfig: {
+    geminiApiKey: process.env.GEMINI_API_KEY || ''
   }
 })
