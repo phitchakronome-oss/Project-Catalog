@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { User, Search, Menu, X, LogOut, LogIn } from 'lucide-vue-next'
 import { useAuth } from '~/composables/useAuth'
 
@@ -11,10 +11,53 @@ const lang = useState<Lang>('app_lang', () => 'th')
 const isSearchOpen = ref<boolean>(false)
 const searchQuery = ref<string>('')
 const isMobileOpen = ref<boolean>(false)
+const localProfileImg = ref<string>('')
+
+// Computed avatar image: checks currentUser state first, then local/sessionStorage
+const userProfileImg = computed(() => {
+  if (currentUser.value?.profile_img) return currentUser.value.profile_img
+  if (localProfileImg.value) return localProfileImg.value
+  if (import.meta.client) {
+    return sessionStorage.getItem('profile_img') || ''
+  }
+  return ''
+})
+
+const displayName = computed(() => {
+  return currentUser.value?.name || currentUser.value?.auser || (import.meta.client ? sessionStorage.getItem('name') : '') || 'User'
+})
+
+const handleProfileUpdated = async () => {
+  if (import.meta.client) {
+    localProfileImg.value = sessionStorage.getItem('profile_img') || ''
+    await checkAuth()
+  }
+}
 
 onMounted(async () => {
+  if (import.meta.client) {
+    localProfileImg.value = sessionStorage.getItem('profile_img') || ''
+    window.addEventListener('profile-updated', handleProfileUpdated)
+  }
   await checkAuth()
 })
+
+onUnmounted(() => {
+  if (import.meta.client) {
+    window.removeEventListener('profile-updated', handleProfileUpdated)
+  }
+})
+
+// Refresh auth on route change
+watch(
+  () => route.path,
+  async () => {
+    if (import.meta.client && sessionStorage.getItem('idacc')) {
+      localProfileImg.value = sessionStorage.getItem('profile_img') || ''
+      await checkAuth()
+    }
+  }
+)
 
 interface NavTranslation {
   home: string
@@ -151,35 +194,43 @@ const handleSearch = () => {
         <button
           type="button"
           @click="toggleLanguage"
-          class="h-8 px-2.5 flex items-center justify-center rounded-lg text-xs font-bold font-mono border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors"
+          class="h-8 px-2.5 flex items-center justify-center rounded-lg text-xs font-bold font-mono border border-slate-200 hover:bg-slate-50 text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
         >
           {{ lang === 'th' ? 'EN' : 'TH' }}
         </button>
 
-        <!-- Logged In State -->
-        <div v-if="isAuthenticated" class="flex items-center gap-2 bg-slate-50 p-1 pr-2.5 rounded-xl border border-slate-200/80">
+        <!-- Logged In State (Top Right Avatar & User Pill: RMUTP Purple & Yellow Theme) -->
+        <div
+          v-if="isAuthenticated"
+          class="flex items-center gap-2 bg-[#582C83] text-white p-1 pl-1.5 pr-2.5 rounded-full border border-purple-900/30 shadow-sm hover:shadow-md transition-all group"
+        >
           <NuxtLink
             to="/Allearn_profile"
-            class="relative w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center overflow-hidden hover:ring-2 hover:ring-rmutp-violet transition"
+            class="relative w-7 h-7 rounded-full bg-purple-950 text-white flex items-center justify-center overflow-hidden ring-2 ring-yellow-400 hover:ring-yellow-300 transition shrink-0"
             :title="t.profile"
           >
+            <!-- Show profile picture if available -->
             <img
-              v-if="currentUser?.profile_img"
-              :src="currentUser.profile_img"
+              v-if="userProfileImg"
+              :src="userProfileImg"
               alt="profile"
               class="w-full h-full object-cover"
             />
-            <User v-else class="w-3.5 h-3.5" />
+            <!-- Fallback generic user icon if no image -->
+            <User v-else class="w-3.5 h-3.5 text-yellow-300" />
           </NuxtLink>
 
-          <span class="text-xs font-medium text-slate-700 max-w-[100px] truncate">
-            {{ currentUser?.name || 'User' }}
-          </span>
+          <NuxtLink
+            to="/Allearn_profile"
+            class="text-xs font-bold text-white max-w-[110px] truncate group-hover:text-yellow-300 transition"
+          >
+            {{ displayName }}
+          </NuxtLink>
 
           <button
             type="button"
             @click="logout"
-            class="text-slate-400 hover:text-rose-500 transition-colors p-1"
+            class="text-purple-200 hover:text-yellow-300 transition-colors p-1 cursor-pointer"
             :title="t.logout"
           >
             <LogOut class="w-3.5 h-3.5" />
@@ -259,7 +310,7 @@ const handleSearch = () => {
               <button
                 type="button"
                 @click="isMobileOpen = false"
-                class="p-2 hover:bg-slate-100 rounded-lg transition-colors"
+                class="p-2 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
               >
                 <X class="w-5 h-5 text-slate-500" />
               </button>
@@ -295,26 +346,32 @@ const handleSearch = () => {
             </nav>
           </div>
 
-          <!-- Bottom Auth Actions -->
+          <!-- Bottom Auth Actions (Mobile Drawer) -->
           <div class="pt-6 border-t border-slate-100">
             <template v-if="isAuthenticated">
               <NuxtLink
                 to="/Allearn_profile"
                 @click="isMobileOpen = false"
-                class="flex items-center gap-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl font-medium text-sm text-slate-800 transition mb-2 border border-slate-200/80"
+                class="flex items-center gap-3 p-3 bg-purple-50 hover:bg-purple-100/70 rounded-xl font-medium text-sm text-slate-800 transition mb-2 border border-purple-100"
               >
-                <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold">
-                  <User class="w-4 h-4" />
+                <div class="w-9 h-9 rounded-full bg-[#582C83] text-white flex items-center justify-center font-bold overflow-hidden ring-2 ring-yellow-400 shrink-0">
+                  <img
+                    v-if="userProfileImg"
+                    :src="userProfileImg"
+                    alt="profile"
+                    class="w-full h-full object-cover"
+                  />
+                  <User v-else class="w-4 h-4 text-yellow-300" />
                 </div>
                 <div class="truncate">
-                  <div class="text-xs font-semibold">{{ currentUser?.name || 'ผู้ใช้งาน' }}</div>
-                  <div class="text-[11px] text-slate-400 font-normal">{{ t.profile }}</div>
+                  <div class="text-xs font-bold text-[#582C83]">{{ displayName }}</div>
+                  <div class="text-[11px] text-slate-500 font-normal">{{ t.profile }}</div>
                 </div>
               </NuxtLink>
               <button
                 type="button"
                 @click="() => { logout(); isMobileOpen = false }"
-                class="w-full flex items-center justify-center gap-2 p-2.5 text-rose-600 hover:bg-rose-50 rounded-xl font-medium text-xs transition"
+                class="w-full flex items-center justify-center gap-2 p-2.5 text-rose-600 hover:bg-rose-50 rounded-xl font-medium text-xs transition cursor-pointer"
               >
                 <LogOut class="w-4 h-4" />
                 <span>{{ t.logout }}</span>

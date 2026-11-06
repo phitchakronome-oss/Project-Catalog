@@ -39,6 +39,7 @@ export interface Account {
   surname: string;
   profile_img?: string | null;
   role: 'admin' | 'Admin' | 'user' | 'User'| string;
+  student_id?: string;
   idmajor?: number | string;
   idyear?: number | string;
   Major?: Major | null;
@@ -76,6 +77,7 @@ export interface FavSheet {
 
 export interface RegisterPayload {
   username: string;
+  studentId?: string;
   password: string;
   fname: string;
   lname: string;
