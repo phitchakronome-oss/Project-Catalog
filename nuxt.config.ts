@@ -26,6 +26,10 @@ export default defineNuxtConfig({
     appManifest: false
   },
   runtimeConfig: {
-    geminiApiKey: process.env.GEMINI_API_KEY || ''
+    geminiApiKey: process.env.GEMINI_API_KEY || '',
+    public: {
+      supabaseUrl: process.env.SUPABASE_URL || '',
+      supabaseKey: process.env.SUPABASE_KEY || ''
+    }
   }
 })

@@ -66,6 +66,15 @@ export interface Sheet {
   Subject?: {
     subject_name: string;
   } | null;
+  Professor?: {
+    name: string;
+    surname: string;
+  } | null;
+  Major?: {
+    major_name: string;
+  } | null;
+  favCount?: number;
+  ratingScore?: string;
 }
 
 export interface FavSheet {

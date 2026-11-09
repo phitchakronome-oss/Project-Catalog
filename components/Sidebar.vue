@@ -1,34 +1,61 @@
+<script setup lang="ts">
+import { LayoutGrid, FolderKanban, FileText } from 'lucide-vue-next'
+
+const route = useRoute()
+const isSidebarOpen = useState<boolean>('sidebar_open', () => false)
+
+const isProjectsActive = computed(() => route.path === '/project')
+</script>
 
 <template>
   <aside
     :class="[
-      'bg-slate-100 border-r border-slate-200 transition-all duration-300 overflow-hidden flex flex-col shrink-0',
-      isOpen ? 'w-64' : 'w-0 border-r-0'
+      'bg-white border-r border-slate-100 transition-all duration-300 ease-in-out overflow-hidden flex flex-col shrink-0 select-none z-20',
+      isSidebarOpen ? 'w-56 sm:w-60' : 'w-0 border-r-0'
     ]"
   >
-    <!-- <div class="p-5 whitespace-nowrap">
-      <h2 class="font-bold text-sm text-slate-500 uppercase tracking-wider mb-4">
-        เมนูหลัก
-      </h2>
-      <nav class="flex flex-col gap-1.5 text-sm text-slate-700">
-        <NuxtLink to="/" class="p-2.5 rounded-xl hover:bg-slate-200/80 transition font-medium">
-           หน้าหลัก
-        </NuxtLink>
-        <NuxtLink to="/project" class="p-2.5 rounded-xl hover:bg-slate-200/80 transition font-medium">
-           คลังชีทสรุป
-        </NuxtLink>
-        <NuxtLink to="/Allearn_professor" class="p-2.5 rounded-xl hover:bg-slate-200/80 transition font-medium">
-           ทำเนียบคณาจารย์
-        </NuxtLink>
-      </nav>
-    </div> -->
+    <div class="p-4 space-y-1.5 whitespace-nowrap w-56 sm:w-60">
+      <!-- Menu Item (Active / Category indicator) -->
+      <NuxtLink
+        to="/"
+        :class="[
+          'flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all',
+          route.path === '/'
+            ? 'bg-amber-50 text-amber-500 shadow-sm'
+            : 'text-amber-500 hover:bg-amber-50/60'
+        ]"
+      >
+        <LayoutGrid class="w-4 h-4 text-amber-500 shrink-0" />
+        <span>Menu</span>
+      </NuxtLink>
+
+      <!-- All projects -->
+      <NuxtLink
+        to="/project"
+        :class="[
+          'flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all',
+          isProjectsActive && !route.query.tab
+            ? 'bg-amber-50 text-amber-500 shadow-sm'
+            : 'text-amber-500 hover:bg-amber-50/60'
+        ]"
+      >
+        <FolderKanban class="w-4 h-4 text-amber-500 shrink-0" />
+        <span>All projects</span>
+      </NuxtLink>
+
+      <!-- All poster -->
+      <NuxtLink
+        to="/project"
+        :class="[
+          'flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all',
+          route.query.tab === 'poster'
+            ? 'bg-amber-50 text-amber-500 shadow-sm'
+            : 'text-amber-500 hover:bg-amber-50/60'
+        ]"
+      >
+        <FileText class="w-4 h-4 text-amber-500 shrink-0" />
+        <span>All poster</span>
+      </NuxtLink>
+    </div>
   </aside>
 </template>
-
-<!-- components/Sidebar.vue -->
-<script setup lang="ts">
-defineProps<{
-  isOpen: boolean
-}>()
-</script>
-
