@@ -105,25 +105,37 @@ const toggleSidebar = () => {
         <div class="hidden md:flex items-center space-x-6 lg:space-x-8">
           <NuxtLink
             to="/"
-            class="text-base lg:text-[17px] font-extrabold text-amber-500 hover:text-amber-600 transition-colors"
+            :class="[
+              'text-base lg:text-[17px] font-extrabold transition-colors',
+              route.path === '/' ? 'text-amber-600' : 'text-amber-500 hover:text-amber-600'
+            ]"
           >
             Home
           </NuxtLink>
           <NuxtLink
             to="/project"
-            class="text-base lg:text-[17px] font-extrabold text-amber-500 hover:text-amber-600 transition-colors"
+            :class="[
+              'text-base lg:text-[17px] font-extrabold transition-colors',
+              route.path.startsWith('/project') ? 'text-amber-600' : 'text-amber-500 hover:text-amber-600'
+            ]"
           >
             Project
           </NuxtLink>
           <NuxtLink
-            to="/project"
-            class="text-base lg:text-[17px] font-extrabold text-amber-500 hover:text-amber-600 transition-colors"
+            to="/Allearn_professor"
+            :class="[
+              'text-base lg:text-[17px] font-extrabold transition-colors',
+              route.path.startsWith('/Allearn_professor') ? 'text-amber-600' : 'text-amber-500 hover:text-amber-600'
+            ]"
           >
-            Poster
+            Advisor
           </NuxtLink>
           <NuxtLink
             to="/contact"
-            class="text-base lg:text-[17px] font-extrabold text-amber-500 hover:text-amber-600 transition-colors"
+            :class="[
+              'text-base lg:text-[17px] font-extrabold transition-colors',
+              route.path.startsWith('/contact') ? 'text-amber-600' : 'text-amber-500 hover:text-amber-600'
+            ]"
           >
             Contact
           </NuxtLink>

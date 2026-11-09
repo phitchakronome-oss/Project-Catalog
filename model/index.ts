@@ -62,15 +62,19 @@ export interface Sheet {
   Account?: {
     name: string;
     surname: string;
+    idyear?: number | string;
   } | null;
   Subject?: {
     subject_name: string;
+    idyear?: number | string;
   } | null;
   Professor?: {
+    idprofessor?: number | string;
     name: string;
     surname: string;
   } | null;
   Major?: {
+    idmajor?: number | string;
     major_name: string;
   } | null;
   favCount?: number;

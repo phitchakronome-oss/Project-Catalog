@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, watch, computed } from 'vue'
-import { FileText, ArrowUpRight, Plus } from 'lucide-vue-next'
+import { FileText, ArrowUpRight, Plus, ChevronRight } from 'lucide-vue-next'
 import { useSheets } from '~/composables/useSheets'
 import type { Sheet } from '~/model'
 
@@ -19,7 +19,7 @@ const props = withDefaults(
     title: '',
     icon: '',
     iconColor: 'text-rmutp-violet',
-    emptyMsg: 'ยังไม่มีชีทในระบบ',
+    emptyMsg: 'ยังไม่มีโครงงานในระบบ',
     showBtn: false,
     searchQuery: ''
   }
@@ -29,17 +29,13 @@ const localSheets = ref<Sheet[]>([])
 const { sheets: recommendedSheets, loading: serviceLoading, fetchRecommendedSheets } = useSheets()
 
 onMounted(async () => {
-  // If data was passed via props, use it
   if (props.data !== null) {
     localSheets.value = props.data
     return
   }
-
-  // Otherwise fetch the latest recommended sheets
   await fetchRecommendedSheets(12)
 })
 
-// Keep localSheets in sync when props.data changes
 watch(
   () => props.data,
   (newVal) => {
@@ -57,29 +53,37 @@ const sheetsToDisplay = computed(() => {
   if (!q) return list
   return list.filter((s) => (s.sheet_name || '').toLowerCase().includes(q))
 })
+
+const formatAuthor = (item: Sheet): string => {
+  const acc = item.Account
+  if (acc?.name || acc?.surname) {
+    return `${acc.name || ''} ${acc.surname || ''}`.replace(/\s+/g, ' ').trim()
+  }
+  return 'นักศึกษาคณะวิทยาศาสตร์ฯ'
+}
 </script>
 
 <template>
-  <div>
+  <div class="mb-12">
     <!-- Optional Header when title is provided -->
     <div v-if="title" class="flex justify-between items-end border-b border-slate-200 pb-4 mb-6">
-      <h2 class="font-heading text-xl font-bold text-slate-800 flex items-center gap-2">
-        <FileText class="w-5 h-5 text-rmutp-violet" />
+      <h2 class="font-heading text-xl font-extrabold text-slate-800 flex items-center gap-2">
+        <FileText class="w-5 h-5 text-amber-500" />
         {{ title }}
       </h2>
       <NuxtLink
         v-if="showBtn"
         to="/Allearn_uploadui"
-        class="bg-slate-900 hover:bg-rmutp-violet text-white px-4 py-2 rounded-xl font-semibold text-xs transition-all flex items-center gap-1.5 shadow-sm"
+        class="bg-slate-900 hover:bg-amber-500 text-white hover:text-slate-950 px-4 py-2 rounded-xl font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm"
       >
         <Plus class="w-3.5 h-3.5" />
-        <span>เพิ่มชีทใหม่</span>
+        <span>อัปโหลดผลงานใหม่</span>
       </NuxtLink>
     </div>
 
     <!-- Loading state -->
     <div v-if="loading" class="py-12 text-center font-medium text-slate-400 animate-pulse text-sm">
-      กำลังโหลดข้อมูลชีทสรุป...
+      กำลังโหลดข้อมูลโครงงาน...
     </div>
 
     <!-- Empty state -->
@@ -102,44 +106,42 @@ const sheetsToDisplay = computed(() => {
     >
       <div
         v-for="(s, idx) in sheetsToDisplay"
-        :key="s.created_at || idx"
-        class="group bg-white rounded-2xl border border-slate-200/80 hover:border-rmutp-violet/40 overflow-hidden shadow-sm hover:shadow-md transition-all duration-200 flex flex-col"
+        :key="s.idsheet || s.created_at || idx"
+        class="group bg-white rounded-[24px] border border-slate-200/85 p-4 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_18px_38px_rgba(15,23,42,0.085)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
       >
         <NuxtLink
-          :to="s.file_url"
-          target="_blank"
-          class="flex flex-col h-full"
+          :to="s.idsheet ? `/content/${s.idsheet}` : s.file_url"
+          :target="s.idsheet ? undefined : '_blank'"
+          class="flex flex-col h-full justify-between"
         >
-          <!-- Cover Image Preview -->
-          <div class="relative h-48 bg-slate-100 overflow-hidden border-b border-slate-100">
-            <img
-              :src="s.sheet_cover || '/images/Exsheet.png'"
-              alt="Sheet"
-              class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-            <div class="absolute top-3 left-3">
-              <span class="inline-block bg-white/90 backdrop-blur-sm text-slate-700 text-[10px] font-semibold px-2.5 py-1 rounded-md border border-slate-200/60 shadow-sm">
-                เอกสารการเรียน
+          <!-- Realistic Thesis Book Cover -->
+          <div>
+            <ThesisCover :sheet="s" size="lg" />
+
+            <div class="pt-3.5 pb-2 px-1">
+              <span
+                v-if="s.Subject?.subject_name"
+                class="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-[10px] font-bold mb-1.5 max-w-full truncate"
+              >
+                {{ s.Subject.subject_name }}
               </span>
+              <h3 class="font-heading font-extrabold text-slate-900 group-hover:text-amber-600 transition-colors text-sm sm:text-base leading-snug line-clamp-1">
+                {{ s.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
+              </h3>
+              <p class="text-xs text-slate-400 font-medium mt-1 truncate">
+                โดย {{ formatAuthor(s) }}
+              </p>
             </div>
           </div>
 
-          <!-- Card Content Body -->
-          <div class="p-5 flex flex-col flex-1 justify-between">
-            <div>
-              <h3 class="font-heading font-bold text-slate-900 group-hover:text-rmutp-violet transition-colors text-sm sm:text-base leading-snug line-clamp-2 mb-2">
-                {{ s.sheet_name || 'Study Sheet' }}
-              </h3>
-            </div>
-
-            <!-- Footer Action Row -->
-            <div class="pt-4 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-slate-500 group-hover:text-rmutp-violet transition-colors">
-              <span class="flex items-center gap-1.5">
-                <FileText class="w-3.5 h-3.5" />
-                <span>เปิดดูไฟล์ PDF</span>
-              </span>
-              <ArrowUpRight class="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </div>
+          <!-- Footer Action Row -->
+          <div class="pt-3 mt-2 px-1 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500 group-hover:text-amber-600 transition-colors">
+            <span class="flex items-center gap-1.5">
+              <FileText class="w-3.5 h-3.5" />
+              <span>{{ s.idsheet ? 'ดูรายละเอียด' : 'เปิดดูไฟล์ PDF' }}</span>
+            </span>
+            <ChevronRight v-if="s.idsheet" class="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+            <ArrowUpRight v-else class="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </div>
         </NuxtLink>
       </div>

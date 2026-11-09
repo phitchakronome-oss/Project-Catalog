@@ -16,7 +16,9 @@ import {
   Star,
   ChevronRight,
   Sparkles,
-  Upload
+  Upload,
+  Play,
+  Image as ImageIcon
 } from 'lucide-vue-next'
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Keyboard, A11y } from 'swiper/modules'
@@ -28,7 +30,7 @@ import type { Sheet } from '~/model'
 
 const swiperModules = [Keyboard, A11y]
 
-// ================= HERO SEARCH & STATS STATE =================
+// ================= HERO SEARCH, MEDIA & STATS STATE =================
 const searchQuery = ref<string>('')
 const suggestions = ref<Sheet[]>([])
 const isSearching = ref<boolean>(false)
@@ -38,6 +40,51 @@ const searchContainerRef = ref<HTMLElement | null>(null)
 const projectCount = ref<number>(0)
 const professorCount = ref<number>(0)
 const studentCount = ref<number>(0)
+
+// Hero Dynamic Background: Video Mode + Auto-Cycling Image Slideshow
+const heroMode = ref<'video' | 'slides'>('video')
+const isClientMounted = ref<boolean>(false)
+const activeHeroSlide = ref<number>(0)
+let heroSlideTimer: ReturnType<typeof setInterval> | null = null
+
+const heroSlides = [
+  {
+    src: '/images/B-Sci-scaled.jpg',
+    caption: 'อาคารคณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร'
+  },
+  {
+    src: '/images/pepstudy.jpg',
+    caption: 'พื้นที่แห่งการค้นคว้าและพัฒนาโครงงานยุคดิจิทัล'
+  },
+  {
+    src: '/images/sarinastudy.jpg',
+    caption: 'คลังเอกสารวิชาการและผลงานวิจัยนักศึกษา'
+  },
+  {
+    src: '/images/mark.jpg',
+    caption: 'เครือข่ายนักศึกษาคณะวิทยาศาสตร์และเทคโนโลยี'
+  }
+]
+
+const quickSearchTags = [
+  { label: 'วิทยาการคอมพิวเตอร์', to: '/project?major=M01' },
+  { label: 'วิทยาการข้อมูล & IT', to: '/project?major=M04' },
+  { label: 'สิ่งแวดล้อม', to: '/project?major=M02' },
+  { label: 'วัสดุศาสตร์ฯ', to: '/project?major=M03' }
+]
+
+const startHeroSlideTimer = () => {
+  if (heroSlideTimer) clearInterval(heroSlideTimer)
+  heroSlideTimer = setInterval(() => {
+    activeHeroSlide.value = (activeHeroSlide.value + 1) % heroSlides.length
+  }, 5500)
+}
+
+const selectHeroSlide = (idx: number) => {
+  heroMode.value = 'slides'
+  activeHeroSlide.value = idx
+  startHeroSlideTimer()
+}
 
 // ================= SHOWCASE CAROUSELS STATE =================
 const popularProjects = ref<Sheet[]>([])
@@ -287,8 +334,10 @@ const handleClickOutside = (e: MouseEvent) => {
 
 onMounted(() => {
   if (import.meta.client) {
+    isClientMounted.value = true
     document.addEventListener('click', handleClickOutside)
   }
+  startHeroSlideTimer()
   fetchHeroStats()
   fetchHomeProjects()
 })
@@ -298,6 +347,7 @@ onUnmounted(() => {
     document.removeEventListener('click', handleClickOutside)
   }
   if (debounceTimer) clearTimeout(debounceTimer)
+  if (heroSlideTimer) clearInterval(heroSlideTimer)
 })
 
 useHead({
@@ -307,132 +357,251 @@ useHead({
 
 <template>
   <div class="bg-[#FAFAF9] min-h-screen font-sans text-slate-900">
-    <!-- ================= 1. HERO SECTION (FULL SCREEN AT ALL SIZES) ================= -->
-    <section class="relative w-full h-[calc(100vh-57px)] min-h-[520px] overflow-hidden select-none flex items-center justify-center">
-      <!-- Background Image: Faculty Building -->
-      <img
-        src="/images/B-Sci-scaled.jpg"
-        alt="คณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร"
-        class="absolute inset-0 w-full h-full object-cover object-center brightness-[1.02]"
-      />
+    <!-- ================= 1. HERO SECTION (DYNAMIC VIDEO + SLIDESHOW) ================= -->
+    <section class="relative w-full h-[calc(100vh-57px)] min-h-[560px] bg-slate-950 overflow-hidden select-none flex items-center justify-center">
+      <!-- Layer 1: Auto-Cycling Ken Burns Image Slideshow (Always active as base & slideshow mode) -->
+      <div class="absolute inset-0 overflow-hidden">
+        <div
+          v-for="(slide, idx) in heroSlides"
+          :key="slide.src"
+          :class="[
+            'absolute inset-0 transition-opacity duration-1000 ease-in-out',
+            activeHeroSlide === idx ? 'opacity-100 z-10' : 'opacity-0 z-0'
+          ]"
+        >
+          <img
+            :src="slide.src"
+            :alt="slide.caption"
+            :class="[
+              'w-full h-full object-cover object-center transition-transform duration-[6000ms] ease-out',
+              activeHeroSlide === idx ? 'scale-110' : 'scale-100'
+            ]"
+          />
+        </div>
+      </div>
 
-      <!-- Soft gradient overlay for depth and focus -->
-      <div class="absolute inset-0 bg-gradient-to-t from-black/45 via-black/10 to-black/20 pointer-events-none" />
+      <!-- Layer 2: Official RMUTP Science & Tech Video Background (When in Video Mode) -->
+      <Transition
+        enter-active-class="transition-opacity duration-700 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-500 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
+      >
+        <div
+          v-if="heroMode === 'video' && isClientMounted"
+          class="absolute inset-0 overflow-hidden pointer-events-none z-10"
+        >
+          <iframe
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.78vh] min-w-full min-h-[56.25vw] h-[56.25vw] max-w-none pointer-events-none scale-110"
+            src="https://www.youtube.com/embed/Ysr56eUoniM?autoplay=1&mute=1&loop=1&playlist=Ysr56eUoniM&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&start=6"
+            title="คณะวิทยาศาสตร์และเทคโนโลยี มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          />
+        </div>
+      </Transition>
 
-      <!-- Floating Search Bar (Centered Dead Center with 5 Closest Suggestions) -->
+      <!-- Layer 3: Rich Cinematic Gradient & Vignette Overlay for Contrast -->
+      <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-slate-950/50 pointer-events-none z-10" />
+      <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,rgba(2,6,23,0.45)_100%)] pointer-events-none z-10" />
+
+      <!-- ================= TOP-RIGHT: VIDEO / SLIDESHOW SWITCHER ================= -->
+      <div class="absolute top-4 sm:top-6 right-4 sm:right-8 z-20 flex items-center gap-2">
+        <div class="bg-black/35 backdrop-blur-md border border-white/20 rounded-full p-1 flex items-center gap-1 shadow-lg">
+          <button
+            type="button"
+            @click="heroMode = 'video'"
+            :class="[
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer',
+              heroMode === 'video'
+                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                : 'text-white/85 hover:text-white hover:bg-white/10'
+            ]"
+          >
+            <Play class="w-3 h-3 fill-current" />
+            <span>วิดีโอคณะวิทย์ฯ</span>
+          </button>
+
+          <button
+            type="button"
+            @click="heroMode = 'slides'"
+            :class="[
+              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer',
+              heroMode === 'slides'
+                ? 'bg-amber-500 text-slate-950 shadow-sm'
+                : 'text-white/85 hover:text-white hover:bg-white/10'
+            ]"
+          >
+            <ImageIcon class="w-3.5 h-3.5" />
+            <span>สไลด์ภาพ</span>
+          </button>
+        </div>
+
+        <!-- Slide Dots when in Slideshow Mode -->
+        <div
+          v-if="heroMode === 'slides'"
+          class="hidden sm:flex items-center gap-1.5 bg-black/35 backdrop-blur-md border border-white/20 rounded-full px-3 py-2"
+        >
+          <button
+            v-for="(slide, idx) in heroSlides"
+            :key="`hero-dot-${idx}`"
+            type="button"
+            @click="selectHeroSlide(idx)"
+            :class="[
+              'h-2 rounded-full transition-all duration-300 cursor-pointer',
+              activeHeroSlide === idx ? 'w-6 bg-amber-400' : 'w-2 bg-white/45 hover:bg-white/80'
+            ]"
+            :title="slide.caption"
+          />
+        </div>
+      </div>
+
+      <!-- ================= CENTER: HEADLINE, SEARCH BAR & QUICK TAGS ================= -->
       <div
         ref="searchContainerRef"
-        class="relative w-full max-w-xl sm:max-w-2xl px-4 sm:px-6 z-20"
+        class="relative w-full max-w-xl sm:max-w-2xl px-4 sm:px-6 z-20 -mt-6"
       >
+        <!-- Hero Title & Subtitle Above Search -->
+        <div class="text-center mb-6 sm:mb-7">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-amber-300 text-[11px] sm:text-xs font-bold tracking-wide mb-3 shadow-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+            <span>FACULTY OF SCIENCE & TECHNOLOGY • RMUTP</span>
+          </div>
+
+          <h1 class="font-heading text-2xl sm:text-4xl md:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]">
+            คลังโครงงานและผลงานวิจัยนักศึกษา
+          </h1>
+          <p class="text-white/85 text-xs sm:text-sm font-medium mt-2 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
+            สืบค้นเล่มโปรเจกต์ วิทยานิพนธ์ และเอกสารวิชาการ คณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร
+          </p>
+        </div>
+
         <!-- The Main Search Input Pill -->
-        <form
-          @submit.prevent="handleSearch"
-          class="relative w-full bg-white/95 backdrop-blur-md rounded-full shadow-[0_12px_45px_rgba(0,0,0,0.22)] border border-white/90 p-1.5 pl-6 sm:pl-7 pr-2 flex items-center gap-2 hover:bg-white transition-all focus-within:ring-4 focus-within:ring-amber-400/40 focus-within:bg-white"
-        >
-          <input
-            v-model="searchQuery"
-            type="text"
-            @focus="searchQuery.trim() && (showDropdown = true)"
-            placeholder="ค้นหาชื่อโปรเจกต์..."
-            class="flex-1 bg-transparent py-2.5 sm:py-3.5 text-base sm:text-lg text-slate-800 placeholder:text-slate-400 outline-none font-medium"
-          />
-
-          <!-- Loading Indicator -->
-          <Loader2 v-if="isSearching" class="w-4 h-4 text-amber-500 animate-spin shrink-0 mr-1" />
-
-          <!-- Clear Button (✕) -->
-          <button
-            v-if="searchQuery"
-            type="button"
-            @click="clearSearch"
-            class="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition shrink-0 cursor-pointer"
-            title="ล้างข้อความ"
+        <div class="relative">
+          <form
+            @submit.prevent="handleSearch"
+            class="relative w-full bg-white/95 backdrop-blur-md rounded-full shadow-[0_16px_50px_rgba(0,0,0,0.35)] border border-white/95 p-1.5 pl-6 sm:pl-7 pr-2 flex items-center gap-2 hover:bg-white transition-all focus-within:ring-4 focus-within:ring-amber-400/50 focus-within:bg-white"
           >
-            <X class="w-4 h-4" />
-          </button>
+            <input
+              v-model="searchQuery"
+              type="text"
+              @focus="searchQuery.trim() && (showDropdown = true)"
+              placeholder="ค้นหาชื่อโปรเจกต์, หัวข้องานวิจัย, รายวิชา..."
+              class="flex-1 bg-transparent py-2.5 sm:py-3.5 text-base sm:text-lg text-slate-800 placeholder:text-slate-400 outline-none font-medium"
+            />
 
-          <!-- Search Submit Button -->
-          <button
-            type="submit"
-            class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-md shadow-amber-500/30 cursor-pointer shrink-0"
-            title="ค้นหาโปรเจกต์"
+            <!-- Loading Indicator -->
+            <Loader2 v-if="isSearching" class="w-4 h-4 text-amber-500 animate-spin shrink-0 mr-1" />
+
+            <!-- Clear Button (✕) -->
+            <button
+              v-if="searchQuery"
+              type="button"
+              @click="clearSearch"
+              class="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition shrink-0 cursor-pointer"
+              title="ล้างข้อความ"
+            >
+              <X class="w-4 h-4" />
+            </button>
+
+            <!-- Search Submit Button -->
+            <button
+              type="submit"
+              class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-md shadow-amber-500/30 cursor-pointer shrink-0"
+              title="ค้นหาโปรเจกต์"
+            >
+              <Search class="w-5 h-5" />
+            </button>
+          </form>
+
+          <!-- ================= AUTOCOMPLETE 5 CLOSEST PROJECTS DROPDOWN ================= -->
+          <Transition
+            enter-active-class="transition duration-200 ease-out"
+            enter-from-class="opacity-0 -translate-y-2 scale-95"
+            enter-to-class="opacity-100 translate-y-0 scale-100"
+            leave-active-class="transition duration-150 ease-in"
+            leave-from-class="opacity-100 translate-y-0 scale-100"
+            leave-to-class="opacity-0 -translate-y-2 scale-95"
           >
-            <Search class="w-5 h-5" />
-          </button>
-        </form>
+            <div
+              v-if="showDropdown && searchQuery.trim()"
+              class="absolute left-0 right-0 top-full mt-3 bg-white/98 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-30 text-left"
+            >
+              <!-- Dropdown Header -->
+              <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
+                  <FolderKanban class="w-3.5 h-3.5 text-amber-500" />
+                  <span>โปรเจกต์ที่ตรงกับคำค้นหา</span>
+                </span>
+                <span class="text-[11px] font-mono text-slate-400">
+                  พบ {{ suggestions.length }} รายการ
+                </span>
+              </div>
 
-        <!-- ================= AUTOCOMPLETE 5 CLOSEST PROJECTS DROPDOWN ================= -->
-        <Transition
-          enter-active-class="transition duration-200 ease-out"
-          enter-from-class="opacity-0 -translate-y-2 scale-95"
-          enter-to-class="opacity-100 translate-y-0 scale-100"
-          leave-active-class="transition duration-150 ease-in"
-          leave-from-class="opacity-100 translate-y-0 scale-100"
-          leave-to-class="opacity-0 -translate-y-2 scale-95"
-        >
-          <div
-            v-if="showDropdown && searchQuery.trim()"
-            class="absolute left-4 right-4 sm:left-6 sm:right-6 top-full mt-3 bg-white/98 backdrop-blur-xl rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-30"
-          >
-            <!-- Dropdown Header -->
-            <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-              <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <FolderKanban class="w-3.5 h-3.5 text-amber-500" />
-                <span>โปรเจกต์ที่ตรงกับคำค้นหา</span>
-              </span>
-              <span class="text-[11px] font-mono text-slate-400">
-                พบ {{ suggestions.length }} รายการ
-              </span>
-            </div>
+              <!-- List of 5 Closest Projects -->
+              <div v-if="suggestions.length > 0" class="divide-y divide-slate-50 max-h-80 overflow-y-auto">
+                <div
+                  v-for="(item, idx) in suggestions"
+                  :key="item.idsheet || idx"
+                  @click="selectProject(item)"
+                  class="px-5 py-3.5 hover:bg-amber-50/60 transition-colors flex items-center justify-between cursor-pointer group"
+                >
+                  <div class="flex items-center gap-3.5 min-w-0 flex-1">
+                    <!-- Thumbnail / Icon -->
+                    <div class="w-9 h-9 rounded-xl bg-amber-100/70 text-amber-600 flex items-center justify-center shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                      <FileText class="w-4 h-4" />
+                    </div>
 
-            <!-- List of 5 Closest Projects -->
-            <div v-if="suggestions.length > 0" class="divide-y divide-slate-50 max-h-80 overflow-y-auto">
-              <div
-                v-for="(item, idx) in suggestions"
-                :key="item.idsheet || idx"
-                @click="selectProject(item)"
-                class="px-5 py-3.5 hover:bg-amber-50/60 transition-colors flex items-center justify-between cursor-pointer group"
-              >
-                <div class="flex items-center gap-3.5 min-w-0 flex-1">
-                  <!-- Thumbnail / Icon -->
-                  <div class="w-9 h-9 rounded-xl bg-amber-100/70 text-amber-600 flex items-center justify-center shrink-0 group-hover:bg-amber-500 group-hover:text-white transition-colors">
-                    <FileText class="w-4 h-4" />
+                    <!-- Project Info -->
+                    <div class="min-w-0 flex-1">
+                      <p class="text-sm font-extrabold text-slate-800 group-hover:text-amber-600 transition-colors truncate">
+                        {{ item.sheet_name }}
+                      </p>
+                      <p class="text-xs text-slate-400 font-medium truncate mt-0.5">
+                        {{ item.Subject?.subject_name || 'เอกสารโครงงาน / ผลงานนักศึกษา' }}
+                      </p>
+                    </div>
                   </div>
 
-                  <!-- Project Info -->
-                  <div class="min-w-0 flex-1">
-                    <p class="text-sm font-extrabold text-slate-800 group-hover:text-amber-600 transition-colors truncate">
-                      {{ item.sheet_name }}
-                    </p>
-                    <p class="text-xs text-slate-400 font-medium truncate mt-0.5">
-                      {{ item.Subject?.subject_name || 'เอกสารโครงงาน / ผลงานนักศึกษา' }}
-                    </p>
+                  <div class="flex items-center gap-1 text-slate-400 group-hover:text-amber-500 transition-colors shrink-0 ml-3">
+                    <span class="text-xs font-semibold hidden sm:inline">เปิดดู</span>
+                    <ArrowUpRight class="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                   </div>
-                </div>
-
-                <div class="flex items-center gap-1 text-slate-400 group-hover:text-amber-500 transition-colors shrink-0 ml-3">
-                  <span class="text-xs font-semibold hidden sm:inline">เปิดดู</span>
-                  <ArrowUpRight class="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                 </div>
               </div>
-            </div>
 
-            <!-- Empty State when no match -->
-            <div v-else-if="!isSearching" class="p-6 text-center text-slate-500">
-              <p class="text-sm font-bold text-slate-700">ไม่พบโปรเจกต์ที่ชื่อใกล้เคียงกับ "{{ searchQuery }}"</p>
-              <p class="text-xs text-slate-400 mt-1">ลองพิมพ์ด้วยคำค้นอื่น หรือกดดูโปรเจกต์ทั้งหมด</p>
-            </div>
+              <!-- Empty State when no match -->
+              <div v-else-if="!isSearching" class="p-6 text-center text-slate-500">
+                <p class="text-sm font-bold text-slate-700">ไม่พบโปรเจกต์ที่ชื่อใกล้เคียงกับ "{{ searchQuery }}"</p>
+                <p class="text-xs text-slate-400 mt-1">ลองพิมพ์ด้วยคำค้นอื่น หรือกดดูโปรเจกต์ทั้งหมด</p>
+              </div>
 
-            <!-- Footer: View All in Library -->
-            <div
-              @click="handleSearch"
-              class="px-5 py-3 bg-amber-50/50 hover:bg-amber-100/70 border-t border-slate-100 text-xs font-bold text-amber-600 hover:text-amber-700 transition-colors flex items-center justify-between cursor-pointer"
-            >
-              <span>ค้นหาโปรเจกต์ทั้งหมดในระบบสำหรับ "{{ searchQuery }}"</span>
-              <ArrowRight class="w-3.5 h-3.5" />
+              <!-- Footer: View All in Library -->
+              <div
+                @click="handleSearch"
+                class="px-5 py-3 bg-amber-50/50 hover:bg-amber-100/70 border-t border-slate-100 text-xs font-bold text-amber-600 hover:text-amber-700 transition-colors flex items-center justify-between cursor-pointer"
+              >
+                <span>ค้นหาโปรเจกต์ทั้งหมดในระบบสำหรับ "{{ searchQuery }}"</span>
+                <ArrowRight class="w-3.5 h-3.5" />
+              </div>
             </div>
-          </div>
-        </Transition>
+          </Transition>
+        </div>
+
+        <!-- Quick Major Filter Chips Below Search Bar -->
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <span class="text-[11px] font-semibold text-white/75 mr-1 drop-shadow">สาขาวิชา:</span>
+          <NuxtLink
+            v-for="tag in quickSearchTags"
+            :key="tag.to"
+            :to="tag.to"
+            class="px-3 py-1 rounded-full bg-white/15 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/25 hover:border-amber-400 backdrop-blur-md text-xs font-semibold transition-all shadow-sm"
+          >
+            {{ tag.label }}
+          </NuxtLink>
+        </div>
       </div>
 
       <!-- ================= FLOATING STATS PILL (BOTTOM-LEFT CORNER) ================= -->
@@ -827,56 +996,101 @@ useHead({
       </div>
     </section>
 
-    <!-- ================= 4. PLATFORM HIGHLIGHTS ================= -->
+    <!-- ================= 4. QUICK ACCESS & DIRECTORY ================= -->
     <section class="max-w-7xl mx-auto px-6 py-8 sm:py-12">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Feature 1 -->
-        <div class="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200/80 shadow-sm hover:border-amber-400/70 transition-all hover:shadow-md group">
-          <div class="flex items-center justify-between mb-4">
-            <span class="font-mono text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md">01</span>
-            <div class="w-9 h-9 rounded-xl bg-slate-50 group-hover:bg-amber-50 text-slate-500 group-hover:text-amber-500 flex items-center justify-center transition-colors">
-              <BookOpen class="w-4 h-4" />
+        <!-- Card 1: Browse Projects by Major/Subject -->
+        <NuxtLink
+          to="/project"
+          class="group bg-white rounded-[24px] border border-slate-200/80 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_18px_38px_rgba(15,23,42,0.085)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+        >
+          <div class="p-6 sm:p-7">
+            <div class="flex items-center justify-between gap-3 mb-5">
+              <div class="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200/60 text-amber-600 group-hover:bg-amber-500 group-hover:text-white group-hover:border-amber-500 flex items-center justify-center transition-colors duration-300 shadow-sm">
+                <BookOpen class="w-5 h-5" />
+              </div>
+              <span class="text-xs font-semibold text-slate-500 bg-slate-100/80 px-3 py-1 rounded-full">
+                {{ projectCount > 0 ? `${projectCount} ผลงานในระบบ` : 'คลังเอกสาร PDF' }}
+              </span>
             </div>
-          </div>
-          <h3 class="font-heading font-bold text-base text-slate-900 mb-2">
-            คลังโครงงานและผลงานดิจิทัล
-          </h3>
-          <p class="text-slate-500 text-xs leading-relaxed">
-            รวบรวมเล่มโครงงาน วิจัย และเอกสารสรุปบทเรียนของนักศึกษาคณะวิทยาศาสตร์และเทคโนโลยี เปิดอ่านไฟล์ต้นฉบับได้สะดวกทุกที่ทุกเวลา
-          </p>
-        </div>
 
-        <!-- Feature 2 -->
-        <div class="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200/80 shadow-sm hover:border-amber-400/70 transition-all hover:shadow-md group">
-          <div class="flex items-center justify-between mb-4">
-            <span class="font-mono text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md">02</span>
-            <div class="w-9 h-9 rounded-xl bg-slate-50 group-hover:bg-amber-50 text-slate-500 group-hover:text-amber-500 flex items-center justify-center transition-colors">
-              <Sparkles class="w-4 h-4" />
-            </div>
+            <h3 class="font-heading font-extrabold text-lg text-slate-900 group-hover:text-amber-600 transition-colors mb-2">
+              เลือกดูโครงงานตามสาขาวิชา
+            </h3>
+            <p class="text-slate-500 text-xs sm:text-[13px] leading-relaxed">
+              ค้นหาเล่มโปรเจกต์จบ งานวิจัย และเอกสารสรุปวิชาเรียน แยกตามสาขาและปีการศึกษา เปิดอ่านไฟล์ต้นฉบับได้ทันที
+            </p>
           </div>
-          <h3 class="font-heading font-bold text-base text-slate-900 mb-2">
-            ค้นหาอัจฉริยะและผู้ช่วย AI
-          </h3>
-          <p class="text-slate-500 text-xs leading-relaxed">
-            ค้นหาชื่อโปรเจกต์ที่ใกล้เคียงแบบเรียลไทม์ทันทีที่พิมพ์ พร้อมผู้ช่วย AI ประจำคณะสำหรับให้คำปรึกษาและค้นคว้าข้อมูลเชิงวิชาการ
-          </p>
-        </div>
 
-        <!-- Feature 3 -->
-        <div class="bg-white p-6 sm:p-7 rounded-2xl border border-slate-200/80 shadow-sm hover:border-amber-400/70 transition-all hover:shadow-md group">
-          <div class="flex items-center justify-between mb-4">
-            <span class="font-mono text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md">03</span>
-            <div class="w-9 h-9 rounded-xl bg-slate-50 group-hover:bg-amber-50 text-slate-500 group-hover:text-amber-500 flex items-center justify-center transition-colors">
-              <Users class="w-4 h-4" />
-            </div>
+          <div class="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/50 group-hover:bg-amber-50/40 flex items-center justify-between transition-colors">
+            <span class="text-xs font-bold text-slate-700 group-hover:text-amber-700 transition-colors">
+              ดูโครงงานทั้งหมด
+            </span>
+            <ArrowRight class="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
           </div>
-          <h3 class="font-heading font-bold text-base text-slate-900 mb-2">
-            ส่งต่อองค์ความรู้สู่รุ่นน้อง
-          </h3>
-          <p class="text-slate-500 text-xs leading-relaxed">
-            นักศึกษาสามารถเข้าสู่ระบบเพื่ออัปโหลดเผยแพร่โครงงานและเอกสารวิชาการ เพื่อเป็นแนวทางและแรงบันดาลใจในการต่อยอดนวัตกรรม
-          </p>
-        </div>
+        </NuxtLink>
+
+        <!-- Card 2: Faculty Advisors Directory -->
+        <NuxtLink
+          to="/Allearn_professor"
+          class="group bg-white rounded-[24px] border border-slate-200/80 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_18px_38px_rgba(15,23,42,0.085)] hover:border-purple-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+        >
+          <div class="p-6 sm:p-7">
+            <div class="flex items-center justify-between gap-3 mb-5">
+              <div class="w-11 h-11 rounded-2xl bg-purple-50 border border-purple-200/60 text-[#582C83] group-hover:bg-[#582C83] group-hover:text-white group-hover:border-[#582C83] flex items-center justify-center transition-colors duration-300 shadow-sm">
+                <GraduationCap class="w-5 h-5" />
+              </div>
+              <span class="text-xs font-semibold text-slate-500 bg-slate-100/80 px-3 py-1 rounded-full">
+                {{ professorCount > 0 ? `อาจารย์ ${professorCount} ท่าน` : 'อาจารย์ที่ปรึกษา' }}
+              </span>
+            </div>
+
+            <h3 class="font-heading font-extrabold text-lg text-slate-900 group-hover:text-[#582C83] transition-colors mb-2">
+              ข้อมูลอาจารย์ที่ปรึกษา
+            </h3>
+            <p class="text-slate-500 text-xs sm:text-[13px] leading-relaxed">
+              ดูรายชื่อคณาจารย์ประจำคณะ สาขาความเชี่ยวชาญ และตัวอย่างหัวข้อโครงงานที่อาจารย์แต่ละท่านดูแล
+            </p>
+          </div>
+
+          <div class="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/50 group-hover:bg-purple-50/40 flex items-center justify-between transition-colors">
+            <span class="text-xs font-bold text-slate-700 group-hover:text-[#582C83] transition-colors">
+              ดูทำเนียบอาจารย์
+            </span>
+            <ArrowRight class="w-4 h-4 text-slate-400 group-hover:text-[#582C83] group-hover:translate-x-1 transition-all" />
+          </div>
+        </NuxtLink>
+
+        <!-- Card 3: Upload Student Project -->
+        <NuxtLink
+          to="/Allearn_uploadui"
+          class="group bg-white rounded-[24px] border border-slate-200/80 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_18px_38px_rgba(15,23,42,0.085)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden"
+        >
+          <div class="p-6 sm:p-7">
+            <div class="flex items-center justify-between gap-3 mb-5">
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 border border-slate-200/80 text-slate-700 group-hover:bg-slate-900 group-hover:text-amber-400 group-hover:border-slate-900 flex items-center justify-center transition-colors duration-300 shadow-sm">
+                <Upload class="w-5 h-5" />
+              </div>
+              <span class="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/60 px-3 py-1 rounded-full">
+                สำหรับนักศึกษา
+              </span>
+            </div>
+
+            <h3 class="font-heading font-extrabold text-lg text-slate-900 group-hover:text-amber-600 transition-colors mb-2">
+              อัปโหลดเล่มโปรเจกต์ของคุณ
+            </h3>
+            <p class="text-slate-500 text-xs sm:text-[13px] leading-relaxed">
+              ฝากไฟล์เล่มโครงงานหรือสรุปเนื้อหาวิชาเรียนไว้ในระบบคณะ เพื่อเก็บเป็นคลังผลงานและเป็นแนวทางให้รุ่นน้อง
+            </p>
+          </div>
+
+          <div class="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/50 group-hover:bg-amber-50/40 flex items-center justify-between transition-colors">
+            <span class="text-xs font-bold text-slate-700 group-hover:text-amber-700 transition-colors">
+              อัปโหลดผลงาน
+            </span>
+            <ArrowRight class="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
+          </div>
+        </NuxtLink>
       </div>
     </section>
 
@@ -888,7 +1102,8 @@ useHead({
 
         <div class="md:w-1/2 space-y-4 relative z-10">
           <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 text-white/90 text-xs font-medium px-3 py-1 rounded-full backdrop-blur-sm">
-            <span>🏛️</span> คลังนวัตกรรมและโครงงานนักศึกษา
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400" />
+            <span>ระบบจัดเก็บโครงงานและผลงานนักศึกษา</span>
           </div>
           <h2 class="font-heading text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug">
             คณะวิทยาศาสตร์และเทคโนโลยี <br />

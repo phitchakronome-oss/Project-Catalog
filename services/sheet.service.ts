@@ -4,32 +4,32 @@ import type { Sheet, UploadSheetPayload } from '~/model'
 const BUCKET = 'sheets'
 
 export const sheetService = {
-  async getRecommended(limit: number = 6): Promise<Sheet[]> {
+  async getRecommended(limit: number = 24): Promise<Sheet[]> {
     const { data, error } = await supabase
       .from('Sheet')
-      .select('created_at, file_url, sheet_cover, sheet_name')
+      .select('*, Account(name, surname, idyear), Subject(subject_name, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)')
       .order('created_at', { ascending: false })
       .limit(limit)
 
     if (error) throw error
-    return (data as Sheet[]) || []
+    return (data as unknown as Sheet[]) || []
   },
 
   async getUserSheets(idacc: string): Promise<Sheet[]> {
     const { data, error } = await supabase
       .from('Sheet')
-      .select('created_at, file_url, sheet_cover, sheet_name')
+      .select('*, Account(name, surname, idyear), Subject(subject_name, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)')
       .eq('idacc', idacc)
       .order('created_at', { ascending: false })
 
     if (error) throw error
-    return (data as Sheet[]) || []
+    return (data as unknown as Sheet[]) || []
   },
 
   async getUserFavoriteSheets(idacc: string): Promise<Sheet[]> {
     const { data, error } = await supabase
       .from('favsheet')
-      .select('Sheet(file_url, sheet_cover, sheet_name, created_at)')
+      .select('Sheet(*, Account(name, surname, idyear), Subject(subject_name, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name))')
       .eq('idacc', idacc)
 
     if (error) throw error
@@ -42,7 +42,7 @@ export const sheetService = {
   async getById(idsheet: string | number): Promise<Sheet | null> {
     const { data, error } = await supabase
       .from('Sheet')
-      .select('*, Account(name, surname), Subject(subject_name)')
+      .select('*, Account(name, surname, idyear), Subject(subject_name, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)')
       .eq('idsheet', idsheet)
       .single()
 
