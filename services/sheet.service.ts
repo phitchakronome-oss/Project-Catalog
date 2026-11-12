@@ -1,5 +1,5 @@
 import { supabase } from '~/composables/useSupabase'
-import type { Sheet, UploadSheetPayload } from '~/model'
+import type { Sheet } from '~/model'
 
 const BUCKET = 'sheets'
 
@@ -82,14 +82,48 @@ export const sheetService = {
     }
   },
 
+  async uploadBanner(file: File): Promise<string> {
+    const fileExt = file.name.split('.').pop() || 'jpg'
+    const fileName = `banners/banner_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
+
+    try {
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET)
+        .upload(fileName, file, { upsert: true })
+
+      if (!uploadError) {
+        const { data: urlData } = supabase.storage
+          .from(BUCKET)
+          .getPublicUrl(fileName)
+
+        if (urlData?.publicUrl) {
+          return urlData.publicUrl
+        }
+      } else {
+        console.warn('Banner storage upload warning, using DataURL fallback:', uploadError.message)
+      }
+    } catch (err: any) {
+      console.warn('Banner storage exception, using DataURL fallback:', err?.message || err)
+    }
+
+    // Fallback: convert cropped 1200x630 banner to DataURL so saving sheet_cover always succeeds
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(reader.result as string)
+      reader.onerror = () => reject(new Error('ไม่สามารถแปลงภาพแบนเนอร์ได้'))
+      reader.readAsDataURL(file)
+    })
+  },
+
   async create(payload: {
     sheet_name: string
     description?: string | null
     file_path: string
     file_url: string
+    sheet_cover?: string | null
     idsubject: string | number
     idprofessor?: string | number | null
-    idmajor: string | number |undefined
+    idmajor: string | number | undefined
     idacc: string
   }): Promise<void> {
     const { error: dbError } = await supabase.from('Sheet').insert([payload])

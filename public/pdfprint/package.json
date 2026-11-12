@@ -1,0 +1,11 @@
+{
+  "name": "pdfprint-supabase-ts",
+  "version": "1.0.0",
+  "description": "ระบบจัดทำคำร้องขอสอบความก้าวหน้าโครงงาน (TypeScript + Supabase + Print PDF)",
+  "scripts": {
+    "build": "node -e \"const fs = require('node:fs'); const { stripTypeScriptTypes } = require('node:module'); fs.writeFileSync('app.js', stripTypeScriptTypes(fs.readFileSync('app.ts', 'utf8')).replace(/^\\s*export\\s+/gm, ''));\""
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

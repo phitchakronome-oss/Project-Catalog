@@ -21,6 +21,9 @@ import {
   ArrowUpRight,
   Sparkles
 } from 'lucide-vue-next'
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t, currentLang } = useLanguage()
 
 // State for copy feedback
 const copiedKey = ref<string | null>(null)
@@ -188,13 +191,13 @@ useHead({
 
             <!-- Title -->
             <h1 class="font-heading text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-tight mb-4">
-              ติดต่อเรา <span class="text-transparent bg-clip-text bg-gradient-to-r from-rmutp-violet via-purple-700 to-rmutp-amber">คณะวิทยาศาสตร์และเทคโนโลยี</span>
+              <span v-if="currentLang === 'en'">Contact Us <span class="text-transparent bg-clip-text bg-gradient-to-r from-rmutp-violet via-purple-700 to-rmutp-amber">Faculty of Science and Technology</span></span>
+              <span v-else>ติดต่อเรา <span class="text-transparent bg-clip-text bg-gradient-to-r from-rmutp-violet via-purple-700 to-rmutp-amber">คณะวิทยาศาสตร์และเทคโนโลยี</span></span>
             </h1>
 
             <!-- Subtitle -->
             <p class="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto mb-8">
-              ศูนย์ข้อมูลการติดต่อ มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร (ศูนย์พระนครเหนือ)
-              พร้อมให้บริการ ให้คำปรึกษา และตอบข้อซักถามด้านวิชาการ การศึกษา และกิจกรรมนักศึกษา
+              {{ t('contact.subtitle') }}
             </p>
 
             <!-- Quick Action Pills -->
@@ -204,7 +207,7 @@ useHead({
                 class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900 text-white font-medium hover:bg-slate-800 transition active:scale-95 shadow-xs"
               >
                 <Navigation class="w-3.5 h-3.5 text-amber-400" />
-                <span>แผนที่และการเดินทาง</span>
+                <span>{{ t('contact.btnDirections') }}</span>
               </a>
 
               <a
@@ -212,12 +215,12 @@ useHead({
                 class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-slate-200 text-slate-700 font-medium hover:border-slate-300 hover:bg-slate-50 transition active:scale-95 shadow-xs"
               >
                 <PhoneCall class="w-3.5 h-3.5 text-rmutp-violet" />
-                <span>0 2836 3000</span>
+                <span>{{ t('contact.btnCall') }}</span>
               </a>
 
               <div class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-emerald-50 border border-emerald-200/80 text-emerald-800 font-medium">
                 <Clock class="w-3.5 h-3.5 text-emerald-600" />
-                <span>จันทร์ – ศุกร์: 08:30 – 16:30 น.</span>
+                <span>{{ t('contact.hoursPill') }}</span>
               </div>
             </div>
           </div>
@@ -238,10 +241,10 @@ useHead({
                   Location
                 </div>
                 <h3 class="font-heading font-bold text-base text-slate-900 mb-2">
-                  ที่ตั้งคณะ
+                  {{ t('contact.cardLocation') }}
                 </h3>
                 <p class="text-slate-600 text-xs leading-relaxed mb-4">
-                  คณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร (ศูนย์พระนครเหนือ) 1381 ถนนประชาราษฎร์ 1 แขวงวงศ์สว่าง เขตบางซื่อ กรุงเทพฯ 10800
+                  {{ t('contact.locationDetail') }}
                 </p>
               </div>
 
@@ -252,12 +255,12 @@ useHead({
                   class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-medium transition"
                 >
                   <component :is="copiedKey === 'addr' ? Check : Copy" class="w-3.5 h-3.5" :class="copiedKey === 'addr' ? 'text-emerald-600' : 'text-slate-500'" />
-                  <span>{{ copiedKey === 'addr' ? 'คัดลอกแล้ว' : 'คัดลอกที่อยู่' }}</span>
+                  <span>{{ copiedKey === 'addr' ? (currentLang === 'en' ? 'Copied' : 'คัดลอกแล้ว') : (currentLang === 'en' ? 'Copy Address' : 'คัดลอกที่อยู่') }}</span>
                 </button>
                 <a
                   href="#map-section"
                   class="p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-rmutp-violet transition"
-                  title="ดูแผนที่"
+                  :title="currentLang === 'en' ? 'View Map' : 'ดูแผนที่'"
                 >
                   <Navigation class="w-4 h-4" />
                 </a>
@@ -274,12 +277,12 @@ useHead({
                   Telephone
                 </div>
                 <h3 class="font-heading font-bold text-base text-slate-900 mb-2">
-                  เบอร์โทรศัพท์
+                  {{ t('contact.cardPhone') }}
                 </h3>
                 <div class="space-y-1 text-xs text-slate-600 mb-4">
                   <p class="font-semibold text-slate-900 text-sm">0 2836 3000</p>
-                  <p class="text-[11px] text-slate-500">• ต่อ 4117-4118 (งานบริการการศึกษา)</p>
-                  <p class="text-[11px] text-slate-500">• ต่อ 4115-4116 (งานบริหารทั่วไป)</p>
+                  <p class="text-[11px] text-slate-500">• {{ t('contact.phoneDetail1') }}</p>
+                  <p class="text-[11px] text-slate-500">• {{ t('contact.phoneDetail2') }}</p>
                 </div>
               </div>
 
@@ -289,13 +292,13 @@ useHead({
                   class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-900 text-xs font-bold transition shadow-xs"
                 >
                   <Phone class="w-3.5 h-3.5" />
-                  <span>โทรออกทันที</span>
+                  <span>{{ currentLang === 'en' ? 'Call Now' : 'โทรออกทันที' }}</span>
                 </a>
                 <button
                   type="button"
                   @click="copyToClipboard('028363000', 'phone')"
                   class="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 transition"
-                  title="คัดลอกเบอร์โทร"
+                  :title="currentLang === 'en' ? 'Copy Phone' : 'คัดลอกเบอร์โทร'"
                 >
                   <component :is="copiedKey === 'phone' ? Check : Copy" class="w-4 h-4" :class="copiedKey === 'phone' ? 'text-emerald-600' : 'text-slate-500'" />
                 </button>
@@ -312,12 +315,12 @@ useHead({
                   Email Contact
                 </div>
                 <h3 class="font-heading font-bold text-base text-slate-900 mb-2">
-                  อีเมลติดต่อ
+                  {{ t('contact.cardEmail') }}
                 </h3>
                 <div class="space-y-1 text-xs text-slate-600 mb-4">
                   <p class="font-semibold text-slate-900 break-all">sci@rmutp.ac.th</p>
                   <p class="text-[11px] text-slate-500 break-all">saraban.sci@rmutp.ac.th</p>
-                  <p class="text-[11px] text-slate-400">สำหรับงานสารบรรณและประสานงาน</p>
+                  <p class="text-[11px] text-slate-400">{{ currentLang === 'en' ? 'Official Documentation & Liaison' : 'สำหรับงานสารบรรณและประสานงาน' }}</p>
                 </div>
               </div>
 
@@ -327,13 +330,13 @@ useHead({
                   class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition"
                 >
                   <Mail class="w-3.5 h-3.5" />
-                  <span>ส่งอีเมล</span>
+                  <span>{{ currentLang === 'en' ? 'Send Email' : 'ส่งอีเมล' }}</span>
                 </a>
                 <button
                   type="button"
                   @click="copyToClipboard('sci@rmutp.ac.th', 'email')"
                   class="p-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-600 transition"
-                  title="คัดลอกอีเมล"
+                  :title="currentLang === 'en' ? 'Copy Email' : 'คัดลอกอีเมล'"
                 >
                   <component :is="copiedKey === 'email' ? Check : Copy" class="w-4 h-4" :class="copiedKey === 'email' ? 'text-emerald-600' : 'text-slate-500'" />
                 </button>
@@ -350,19 +353,19 @@ useHead({
                   Working Hours
                 </div>
                 <h3 class="font-heading font-bold text-base text-slate-900 mb-2">
-                  เวลาทำการ
+                  {{ t('contact.cardHours') }}
                 </h3>
                 <div class="space-y-1.5 text-xs text-slate-600 mb-4">
-                  <p class="font-semibold text-slate-900">วันจันทร์ – วันศุกร์</p>
-                  <p class="text-xs text-slate-700 font-mono">08:30 – 16:30 น.</p>
-                  <p class="text-[11px] text-slate-400">หยุดวันเสาร์-อาทิตย์ และวันหยุดนักขัตฤกษ์</p>
+                  <p class="font-semibold text-slate-900">{{ currentLang === 'en' ? 'Monday – Friday' : 'วันจันทร์ – วันศุกร์' }}</p>
+                  <p class="text-xs text-slate-700 font-mono">{{ currentLang === 'en' ? '08:30 AM – 04:30 PM' : '08:30 – 16:30 น.' }}</p>
+                  <p class="text-[11px] text-slate-400">{{ t('contact.hoursClosed') }}</p>
                 </div>
               </div>
 
               <div class="pt-3 border-t border-slate-100">
                 <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 text-[11px] font-semibold w-full justify-center">
                   <span class="w-2 h-2 rounded-full bg-emerald-500" />
-                  <span>เปิดบริการวันและเวลาราชการ</span>
+                  <span>{{ currentLang === 'en' ? 'Open on Official Business Days' : 'เปิดบริการวันและเวลาราชการ' }}</span>
                 </div>
               </div>
             </div>

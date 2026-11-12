@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import {
   Search,
   ArrowLeft,
@@ -16,9 +16,7 @@ import {
   Star,
   ChevronRight,
   Sparkles,
-  Upload,
-  Play,
-  Image as ImageIcon
+  Upload
 } from 'lucide-vue-next'
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Keyboard, A11y } from 'swiper/modules'
@@ -26,9 +24,11 @@ import type { Swiper as SwiperClass } from 'swiper'
 import 'swiper/css'
 
 import { supabase } from '~/composables/useSupabase'
+import { useLanguage } from '~/composables/useLanguage'
 import type { Sheet } from '~/model'
 
 const swiperModules = [Keyboard, A11y]
+const { t, currentLang } = useLanguage()
 
 // ================= HERO SEARCH, MEDIA & STATS STATE =================
 const searchQuery = ref<string>('')
@@ -41,50 +41,15 @@ const projectCount = ref<number>(0)
 const professorCount = ref<number>(0)
 const studentCount = ref<number>(0)
 
-// Hero Dynamic Background: Video Mode + Auto-Cycling Image Slideshow
-const heroMode = ref<'video' | 'slides'>('video')
+// Hero Background State
 const isClientMounted = ref<boolean>(false)
-const activeHeroSlide = ref<number>(0)
-let heroSlideTimer: ReturnType<typeof setInterval> | null = null
 
-const heroSlides = [
-  {
-    src: '/images/B-Sci-scaled.jpg',
-    caption: 'อาคารคณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร'
-  },
-  {
-    src: '/images/pepstudy.jpg',
-    caption: 'พื้นที่แห่งการค้นคว้าและพัฒนาโครงงานยุคดิจิทัล'
-  },
-  {
-    src: '/images/sarinastudy.jpg',
-    caption: 'คลังเอกสารวิชาการและผลงานวิจัยนักศึกษา'
-  },
-  {
-    src: '/images/mark.jpg',
-    caption: 'เครือข่ายนักศึกษาคณะวิทยาศาสตร์และเทคโนโลยี'
-  }
-]
-
-const quickSearchTags = [
-  { label: 'วิทยาการคอมพิวเตอร์', to: '/project?major=M01' },
-  { label: 'วิทยาการข้อมูล & IT', to: '/project?major=M04' },
-  { label: 'สิ่งแวดล้อม', to: '/project?major=M02' },
-  { label: 'วัสดุศาสตร์ฯ', to: '/project?major=M03' }
-]
-
-const startHeroSlideTimer = () => {
-  if (heroSlideTimer) clearInterval(heroSlideTimer)
-  heroSlideTimer = setInterval(() => {
-    activeHeroSlide.value = (activeHeroSlide.value + 1) % heroSlides.length
-  }, 5500)
-}
-
-const selectHeroSlide = (idx: number) => {
-  heroMode.value = 'slides'
-  activeHeroSlide.value = idx
-  startHeroSlideTimer()
-}
+const quickSearchTags = computed(() => [
+  { label: t('hero.tag.cs'), to: '/project?major=M01' },
+  { label: t('hero.tag.ds'), to: '/project?major=M04' },
+  { label: t('hero.tag.env'), to: '/project?major=M02' },
+  { label: t('hero.tag.mat'), to: '/project?major=M03' }
+])
 
 // ================= SHOWCASE CAROUSELS STATE =================
 const popularProjects = ref<Sheet[]>([])
@@ -210,7 +175,7 @@ const formatAuthor = (item: Sheet): string => {
   if (acc?.name || acc?.surname) {
     return `${acc.name || ''} ${acc.surname || ''}`.replace(/\s+/g, ' ').trim()
   }
-  return 'นักศึกษาคณะวิทยาศาสตร์ฯ'
+  return t('home.unknownAuthor')
 }
 
 const formatAdvisor = (item: Sheet): string => {
@@ -219,21 +184,33 @@ const formatAdvisor = (item: Sheet): string => {
     return `${prof.name || ''} ${prof.surname || ''}`.replace(/\s+/g, ' ').trim()
   }
   if (item.Subject?.subject_name) {
-    return `วิชา${item.Subject.subject_name}`
+    return currentLang.value === 'en' ? item.Subject.subject_name : `วิชา${item.Subject.subject_name}`
   }
-  return 'คณาจารย์ประจำสาขาวิชา'
+  return t('home.unknownAdvisor')
 }
 
 const formatRelativeThaiDate = (dateStr?: string): string => {
-  if (!dateStr) return 'อัปเดตล่าสุด'
+  if (!dateStr) return currentLang.value === 'en' ? 'Latest' : 'อัปเดตล่าสุด'
   const created = new Date(dateStr)
-  if (Number.isNaN(created.getTime())) return 'อัปเดตล่าสุด'
+  if (Number.isNaN(created.getTime())) return currentLang.value === 'en' ? 'Latest' : 'อัปเดตล่าสุด'
 
   const now = new Date()
   const diffMs = Math.max(0, now.getTime() - created.getTime())
   const diffMins = Math.floor(diffMs / (1000 * 60))
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+
+  if (currentLang.value === 'en') {
+    if (diffMins < 1) return 'Updated just now'
+    if (diffMins < 60) return `Updated ${diffMins}m ago`
+    if (diffHours < 24) return `Updated ${diffHours}h ago`
+    if (diffDays === 1) return 'Updated yesterday'
+    if (diffDays < 30) return `Updated ${diffDays}d ago`
+    const diffMonths = Math.floor(diffDays / 30)
+    if (diffMonths < 12) return `Updated ${diffMonths}mo ago`
+    const diffYears = Math.floor(diffDays / 365)
+    return `Updated ${diffYears}y ago`
+  }
 
   if (diffMins < 1) return 'อัปเดตเมื่อสักครู่'
   if (diffMins < 60) return `อัปเดต ${diffMins} นาทีที่แล้ว`
@@ -337,7 +314,6 @@ onMounted(() => {
     isClientMounted.value = true
     document.addEventListener('click', handleClickOutside)
   }
-  startHeroSlideTimer()
   fetchHeroStats()
   fetchHomeProjects()
 })
@@ -347,7 +323,6 @@ onUnmounted(() => {
     document.removeEventListener('click', handleClickOutside)
   }
   if (debounceTimer) clearTimeout(debounceTimer)
-  if (heroSlideTimer) clearInterval(heroSlideTimer)
 })
 
 useHead({
@@ -357,106 +332,34 @@ useHead({
 
 <template>
   <div class="bg-[#FAFAF9] min-h-screen font-sans text-slate-900">
-    <!-- ================= 1. HERO SECTION (DYNAMIC VIDEO + SLIDESHOW) ================= -->
+    <!-- ================= 1. HERO SECTION (VIDEO BACKGROUND) ================= -->
     <section class="relative w-full h-[calc(100vh-57px)] min-h-[560px] bg-slate-950 overflow-hidden select-none flex items-center justify-center">
-      <!-- Layer 1: Auto-Cycling Ken Burns Image Slideshow (Always active as base & slideshow mode) -->
+      <!-- Layer 1: Base Background Image (Faculty Building) -->
       <div class="absolute inset-0 overflow-hidden">
-        <div
-          v-for="(slide, idx) in heroSlides"
-          :key="slide.src"
-          :class="[
-            'absolute inset-0 transition-opacity duration-1000 ease-in-out',
-            activeHeroSlide === idx ? 'opacity-100 z-10' : 'opacity-0 z-0'
-          ]"
-        >
-          <img
-            :src="slide.src"
-            :alt="slide.caption"
-            :class="[
-              'w-full h-full object-cover object-center transition-transform duration-[6000ms] ease-out',
-              activeHeroSlide === idx ? 'scale-110' : 'scale-100'
-            ]"
-          />
-        </div>
+        <img
+          src="/images/B-Sci-scaled.jpg"
+          alt="คณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร"
+          class="w-full h-full object-cover object-center"
+        />
       </div>
 
-      <!-- Layer 2: Official RMUTP Science & Tech Video Background (When in Video Mode) -->
-      <Transition
-        enter-active-class="transition-opacity duration-700 ease-out"
-        enter-from-class="opacity-0"
-        enter-to-class="opacity-100"
-        leave-active-class="transition-opacity duration-500 ease-in"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
+      <!-- Layer 2: Official RMUTP Science & Tech Video Background -->
+      <div
+        v-if="isClientMounted"
+        class="absolute inset-0 overflow-hidden pointer-events-none z-10"
       >
-        <div
-          v-if="heroMode === 'video' && isClientMounted"
-          class="absolute inset-0 overflow-hidden pointer-events-none z-10"
-        >
-          <iframe
-            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.78vh] min-w-full min-h-[56.25vw] h-[56.25vw] max-w-none pointer-events-none scale-110"
-            src="https://www.youtube.com/embed/Ysr56eUoniM?autoplay=1&mute=1&loop=1&playlist=Ysr56eUoniM&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&start=6"
-            title="คณะวิทยาศาสตร์และเทคโนโลยี มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร"
-            frameborder="0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          />
-        </div>
-      </Transition>
+        <iframe
+          class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.78vh] min-w-full min-h-[56.25vw] h-[56.25vw] max-w-none pointer-events-none scale-110"
+          src="https://www.youtube.com/embed/Ysr56eUoniM?autoplay=1&mute=1&loop=1&playlist=Ysr56eUoniM&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&start=6"
+          title="คณะวิทยาศาสตร์และเทคโนโลยี มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        />
+      </div>
 
       <!-- Layer 3: Rich Cinematic Gradient & Vignette Overlay for Contrast -->
       <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-slate-950/50 pointer-events-none z-10" />
       <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,rgba(2,6,23,0.45)_100%)] pointer-events-none z-10" />
-
-      <!-- ================= TOP-RIGHT: VIDEO / SLIDESHOW SWITCHER ================= -->
-      <div class="absolute top-4 sm:top-6 right-4 sm:right-8 z-20 flex items-center gap-2">
-        <div class="bg-black/35 backdrop-blur-md border border-white/20 rounded-full p-1 flex items-center gap-1 shadow-lg">
-          <button
-            type="button"
-            @click="heroMode = 'video'"
-            :class="[
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer',
-              heroMode === 'video'
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
-                : 'text-white/85 hover:text-white hover:bg-white/10'
-            ]"
-          >
-            <Play class="w-3 h-3 fill-current" />
-            <span>วิดีโอคณะวิทย์ฯ</span>
-          </button>
-
-          <button
-            type="button"
-            @click="heroMode = 'slides'"
-            :class="[
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer',
-              heroMode === 'slides'
-                ? 'bg-amber-500 text-slate-950 shadow-sm'
-                : 'text-white/85 hover:text-white hover:bg-white/10'
-            ]"
-          >
-            <ImageIcon class="w-3.5 h-3.5" />
-            <span>สไลด์ภาพ</span>
-          </button>
-        </div>
-
-        <!-- Slide Dots when in Slideshow Mode -->
-        <div
-          v-if="heroMode === 'slides'"
-          class="hidden sm:flex items-center gap-1.5 bg-black/35 backdrop-blur-md border border-white/20 rounded-full px-3 py-2"
-        >
-          <button
-            v-for="(slide, idx) in heroSlides"
-            :key="`hero-dot-${idx}`"
-            type="button"
-            @click="selectHeroSlide(idx)"
-            :class="[
-              'h-2 rounded-full transition-all duration-300 cursor-pointer',
-              activeHeroSlide === idx ? 'w-6 bg-amber-400' : 'w-2 bg-white/45 hover:bg-white/80'
-            ]"
-            :title="slide.caption"
-          />
-        </div>
-      </div>
 
       <!-- ================= CENTER: HEADLINE, SEARCH BAR & QUICK TAGS ================= -->
       <div
@@ -467,14 +370,14 @@ useHead({
         <div class="text-center mb-6 sm:mb-7">
           <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-amber-300 text-[11px] sm:text-xs font-bold tracking-wide mb-3 shadow-sm">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
-            <span>FACULTY OF SCIENCE & TECHNOLOGY • RMUTP</span>
+            <span>{{ t('hero.badge') }}</span>
           </div>
 
           <h1 class="font-heading text-2xl sm:text-4xl md:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.5)]">
-            คลังโครงงานและผลงานวิจัยนักศึกษา
+            {{ t('hero.title') }}
           </h1>
           <p class="text-white/85 text-xs sm:text-sm font-medium mt-2 drop-shadow-[0_1px_6px_rgba(0,0,0,0.5)]">
-            สืบค้นเล่มโปรเจกต์ วิทยานิพนธ์ และเอกสารวิชาการ คณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร
+            {{ t('hero.subtitle') }}
           </p>
         </div>
 
@@ -488,7 +391,7 @@ useHead({
               v-model="searchQuery"
               type="text"
               @focus="searchQuery.trim() && (showDropdown = true)"
-              placeholder="ค้นหาชื่อโปรเจกต์, หัวข้องานวิจัย, รายวิชา..."
+              :placeholder="t('hero.searchPlaceholder')"
               class="flex-1 bg-transparent py-2.5 sm:py-3.5 text-base sm:text-lg text-slate-800 placeholder:text-slate-400 outline-none font-medium"
             />
 
@@ -501,7 +404,7 @@ useHead({
               type="button"
               @click="clearSearch"
               class="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition shrink-0 cursor-pointer"
-              title="ล้างข้อความ"
+              :title="t('hero.clearSearch')"
             >
               <X class="w-4 h-4" />
             </button>
@@ -510,7 +413,7 @@ useHead({
             <button
               type="submit"
               class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-r from-amber-500 to-amber-600 text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-transform shadow-md shadow-amber-500/30 cursor-pointer shrink-0"
-              title="ค้นหาโปรเจกต์"
+              :title="t('hero.searchButton')"
             >
               <Search class="w-5 h-5" />
             </button>
@@ -533,10 +436,10 @@ useHead({
               <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
                 <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
                   <FolderKanban class="w-3.5 h-3.5 text-amber-500" />
-                  <span>โปรเจกต์ที่ตรงกับคำค้นหา</span>
+                  <span>{{ t('hero.matchingHeader') }}</span>
                 </span>
                 <span class="text-[11px] font-mono text-slate-400">
-                  พบ {{ suggestions.length }} รายการ
+                  {{ t('hero.foundItems', { count: suggestions.length }) }}
                 </span>
               </div>
 
@@ -560,13 +463,13 @@ useHead({
                         {{ item.sheet_name }}
                       </p>
                       <p class="text-xs text-slate-400 font-medium truncate mt-0.5">
-                        {{ item.Subject?.subject_name || 'เอกสารโครงงาน / ผลงานนักศึกษา' }}
+                        {{ item.Subject?.subject_name || (currentLang === 'en' ? 'Project Document / Student Work' : 'เอกสารโครงงาน / ผลงานนักศึกษา') }}
                       </p>
                     </div>
                   </div>
 
                   <div class="flex items-center gap-1 text-slate-400 group-hover:text-amber-500 transition-colors shrink-0 ml-3">
-                    <span class="text-xs font-semibold hidden sm:inline">เปิดดู</span>
+                    <span class="text-xs font-semibold hidden sm:inline">{{ currentLang === 'en' ? 'View' : 'เปิดดู' }}</span>
                     <ArrowUpRight class="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
                   </div>
                 </div>
@@ -574,8 +477,8 @@ useHead({
 
               <!-- Empty State when no match -->
               <div v-else-if="!isSearching" class="p-6 text-center text-slate-500">
-                <p class="text-sm font-bold text-slate-700">ไม่พบโปรเจกต์ที่ชื่อใกล้เคียงกับ "{{ searchQuery }}"</p>
-                <p class="text-xs text-slate-400 mt-1">ลองพิมพ์ด้วยคำค้นอื่น หรือกดดูโปรเจกต์ทั้งหมด</p>
+                <p class="text-sm font-bold text-slate-700">{{ t('hero.noResults') }}</p>
+                <p class="text-xs text-slate-400 mt-1">{{ currentLang === 'en' ? 'Try searching another keyword or browse all projects' : 'ลองพิมพ์ด้วยคำค้นอื่น หรือกดดูโปรเจกต์ทั้งหมด' }}</p>
               </div>
 
               <!-- Footer: View All in Library -->
@@ -583,7 +486,7 @@ useHead({
                 @click="handleSearch"
                 class="px-5 py-3 bg-amber-50/50 hover:bg-amber-100/70 border-t border-slate-100 text-xs font-bold text-amber-600 hover:text-amber-700 transition-colors flex items-center justify-between cursor-pointer"
               >
-                <span>ค้นหาโปรเจกต์ทั้งหมดในระบบสำหรับ "{{ searchQuery }}"</span>
+                <span>{{ t('hero.seeAllResults', { query: searchQuery }) }}</span>
                 <ArrowRight class="w-3.5 h-3.5" />
               </div>
             </div>
@@ -592,7 +495,7 @@ useHead({
 
         <!-- Quick Major Filter Chips Below Search Bar -->
         <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
-          <span class="text-[11px] font-semibold text-white/75 mr-1 drop-shadow">สาขาวิชา:</span>
+          <span class="text-[11px] font-semibold text-white/75 mr-1 drop-shadow">{{ t('hero.quickFilterLabel') }}</span>
           <NuxtLink
             v-for="tag in quickSearchTags"
             :key="tag.to"
@@ -605,53 +508,53 @@ useHead({
       </div>
 
       <!-- ================= FLOATING STATS PILL (BOTTOM-LEFT CORNER) ================= -->
-      <div class="absolute bottom-5 sm:bottom-6 left-4 sm:left-6 md:left-8 z-20 pointer-events-auto">
-        <div class="bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 rounded-2xl p-1.5 sm:p-2 shadow-lg flex items-center divide-x divide-white/25 text-white transition-all">
+      <div class="absolute bottom-4 sm:bottom-6 left-3 sm:left-6 md:left-8 right-3 sm:right-auto z-20 pointer-events-auto">
+        <div class="bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 rounded-2xl p-1 sm:p-2 shadow-lg flex items-center justify-around sm:justify-start divide-x divide-white/25 text-white transition-all max-w-full">
           <!-- Stat 1: Projects -->
           <NuxtLink
             to="/project"
-            class="flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1 group hover:opacity-90 transition cursor-pointer"
+            class="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1 group hover:opacity-90 transition cursor-pointer"
           >
-            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-amber-400/30 text-amber-300 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <FolderKanban class="w-4 h-4" />
+            <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-amber-400/30 text-amber-300 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <FolderKanban class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
             <div class="text-left">
-              <div class="text-xs sm:text-sm font-bold leading-tight flex items-baseline gap-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+              <div class="text-[11px] sm:text-sm font-bold leading-tight flex items-baseline gap-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
                 <span>{{ projectCount }}</span>
-                <span class="text-[10px] text-amber-300 font-semibold">+</span>
+                <span class="text-[9px] sm:text-[10px] text-amber-300 font-semibold">+</span>
               </div>
-              <p class="text-[10px] text-white/90 whitespace-nowrap mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">โปรเจกต์</p>
+              <p class="text-[9px] sm:text-[10px] text-white/90 whitespace-nowrap mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{{ t('hero.stat.projects') }}</p>
             </div>
           </NuxtLink>
 
           <!-- Stat 2: Faculty Professors -->
           <NuxtLink
             to="/Allearn_professor"
-            class="flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1 group hover:opacity-90 transition cursor-pointer"
+            class="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1 group hover:opacity-90 transition cursor-pointer"
           >
-            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-purple-400/30 text-purple-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-              <GraduationCap class="w-4 h-4" />
+            <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-purple-400/30 text-purple-200 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+              <GraduationCap class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
             <div class="text-left">
-              <div class="text-xs sm:text-sm font-bold leading-tight flex items-baseline gap-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+              <div class="text-[11px] sm:text-sm font-bold leading-tight flex items-baseline gap-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
                 <span>{{ professorCount }}</span>
-                <span class="text-[10px] text-purple-200 font-semibold">ท่าน</span>
+                <span class="text-[9px] sm:text-[10px] text-purple-200 font-semibold">{{ currentLang === 'en' ? '' : 'ท่าน' }}</span>
               </div>
-              <p class="text-[10px] text-white/90 whitespace-nowrap mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">อาจารย์</p>
+              <p class="text-[9px] sm:text-[10px] text-white/90 whitespace-nowrap mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{{ t('hero.stat.advisors') }}</p>
             </div>
           </NuxtLink>
 
           <!-- Stat 3: Student User Accounts -->
-          <div class="flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1">
-            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-400/30 text-blue-200 flex items-center justify-center shrink-0">
-              <Users class="w-4 h-4" />
+          <div class="flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3 py-1">
+            <div class="w-6 h-6 sm:w-8 sm:h-8 rounded-lg bg-blue-400/30 text-blue-200 flex items-center justify-center shrink-0">
+              <Users class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
             <div class="text-left">
-              <div class="text-xs sm:text-sm font-bold leading-tight flex items-baseline gap-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
+              <div class="text-[11px] sm:text-sm font-bold leading-tight flex items-baseline gap-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">
                 <span>{{ studentCount }}</span>
-                <span class="text-[10px] text-blue-200 font-semibold">บัญชี</span>
+                <span class="text-[9px] sm:text-[10px] text-blue-200 font-semibold">{{ currentLang === 'en' ? '' : 'บัญชี' }}</span>
               </div>
-              <p class="text-[10px] text-white/90 whitespace-nowrap mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">นักศึกษา</p>
+              <p class="text-[9px] sm:text-[10px] text-white/90 whitespace-nowrap mt-0.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]">{{ t('hero.stat.students') }}</p>
             </div>
           </div>
         </div>
@@ -664,10 +567,10 @@ useHead({
       <div class="flex items-end justify-between gap-4 mb-7 sm:mb-9">
         <div>
           <h2 class="font-heading text-2xl sm:text-3xl md:text-[34px] font-extrabold text-slate-900 tracking-tight leading-tight">
-            Most Popular
+            {{ t('home.popular.title') }}
           </h2>
           <p class="text-slate-500 text-xs sm:text-sm font-medium mt-1">
-            Highly popular projects that received an excellent rating
+            {{ t('home.popular.subtitle') }}
           </p>
         </div>
 
@@ -696,7 +599,7 @@ useHead({
             to="/project"
             class="text-xs sm:text-sm font-semibold text-slate-400 hover:text-amber-600 transition-colors flex items-center gap-1 group"
           >
-            <span>See All</span>
+            <span>{{ t('home.popular.seeAll') }}</span>
             <ChevronRight class="w-4 h-4 opacity-0 -ml-2 group-hover:opacity-100 group-hover:ml-0 transition-all" />
           </NuxtLink>
         </div>
@@ -760,54 +663,51 @@ useHead({
             >
               <article
                 @click="openProject(item)"
-                class="group bg-white rounded-[24px] border border-slate-200/75 shadow-[0_8px_30px_rgba(15,23,42,0.045)] hover:shadow-[0_20px_42px_rgba(15,23,42,0.095)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between h-full cursor-pointer overflow-hidden"
+                class="group relative rounded-[26px] border border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.06)] hover:shadow-[0_22px_48px_rgba(15,23,42,0.16)] hover:border-amber-400/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between h-full min-h-[260px] cursor-pointer overflow-hidden bg-slate-900"
               >
-                <!-- Card Main Body -->
-                <div class="p-5 sm:p-6 flex gap-4 sm:gap-6 items-start">
-                  <!-- Left: Realistic Bound Thesis Cover -->
-                  <div class="w-[100px] sm:w-[120px] shrink-0">
-                    <ThesisCover :sheet="item" size="sm" />
-                  </div>
-
-                  <!-- Right: Project Details -->
-                  <div class="flex-1 min-w-0 pt-1">
-                    <span
-                      v-if="item.Subject?.subject_name"
-                      class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-[10px] font-bold mb-2 max-w-full truncate"
-                    >
-                      <Sparkles class="w-2.5 h-2.5 text-amber-500 shrink-0" />
-                      <span class="truncate">{{ item.Subject.subject_name }}</span>
-                    </span>
-
-                    <h3 class="font-heading font-extrabold text-base sm:text-[18px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug line-clamp-2 mb-3">
-                      {{ item.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
-                    </h3>
-
-                    <div class="space-y-1.5 text-xs sm:text-[13px] text-slate-400 font-medium">
-                      <p class="truncate">
-                        <span class="text-slate-400">โดย : </span>
-                        <span class="text-slate-600">{{ formatAuthor(item) }}</span>
-                      </p>
-                      <p class="truncate">
-                        <span class="text-slate-400">อ.ที่ปรึกษา : </span>
-                        <span class="text-slate-600">{{ formatAdvisor(item) }}</span>
-                      </p>
-                    </div>
-                  </div>
+                <!-- Full-Bleed Project Banner Background -->
+                <div class="absolute inset-0">
+                  <ProjectBanner :sheet="item" overlay="card" />
                 </div>
 
-                <!-- Card Footer: Star Rating & See Original -->
-                <div class="px-5 sm:px-6 py-3.5 border-t border-slate-100 bg-gradient-to-r from-slate-50/50 via-white to-amber-50/20 flex items-center justify-between">
-                  <div class="flex items-center gap-1.5 text-xs sm:text-[13px]">
-                    <Star class="w-4 h-4 fill-amber-400 text-amber-400 shrink-0" />
-                    <span class="text-slate-400 font-medium">คะแนน</span>
-                    <span class="font-bold text-slate-700">{{ item.ratingScore || '10/10' }}</span>
-                  </div>
-
-                  <span class="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-bold text-amber-500 group-hover:text-amber-600 transition-colors">
-                    <span>See original</span>
-                    <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                <!-- Top Floating Badges -->
+                <div class="relative z-10 p-4 sm:p-5 flex items-center justify-between gap-2">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/60 text-amber-300 border border-white/15 backdrop-blur-md text-[11px] font-bold truncate max-w-[72%]"
+                  >
+                    <Sparkles class="w-3 h-3 text-amber-400 shrink-0" />
+                    <span class="truncate">{{ item.Subject?.subject_name || 'โครงงานวิทยาศาสตร์ฯ' }}</span>
                   </span>
+
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold shadow-sm shrink-0">
+                    <Star class="w-3 h-3 fill-slate-950 text-slate-950" />
+                    <span>{{ item.ratingScore || '10/10' }}</span>
+                  </span>
+                </div>
+
+                <!-- Bottom Frosted Glass Content Dock -->
+                <div class="relative z-10 p-4 sm:p-5 pt-6 flex flex-col justify-end">
+                  <h3 class="font-heading font-extrabold text-lg sm:text-xl text-white group-hover:text-amber-300 transition-colors leading-snug line-clamp-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)] mb-3">
+                    {{ item.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
+                  </h3>
+
+                  <div class="rounded-2xl bg-white/95 backdrop-blur-md border border-white/80 px-4 py-3 shadow-lg flex items-center justify-between gap-3">
+                    <div class="min-w-0 space-y-0.5 text-xs">
+                      <p class="truncate font-bold text-slate-800">
+                        <span class="text-slate-400 font-medium">{{ t('home.by') }} : </span>
+                        <span>{{ formatAuthor(item) }}</span>
+                      </p>
+                      <p class="truncate text-[11px] text-slate-500 font-medium">
+                        <span class="text-slate-400">{{ t('home.advisor') }} : </span>
+                        <span>{{ formatAdvisor(item) }}</span>
+                      </p>
+                    </div>
+
+                    <span class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 group-hover:bg-amber-500 text-amber-700 group-hover:text-slate-950 text-xs font-extrabold transition-colors">
+                      <span>{{ t('home.seeOriginal') }}</span>
+                      <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </span>
+                  </div>
                 </div>
               </article>
             </SwiperSlide>
@@ -849,10 +749,10 @@ useHead({
       <div class="flex items-end justify-between gap-4 mb-7 sm:mb-9">
         <div>
           <h2 class="font-heading text-2xl sm:text-3xl md:text-[34px] font-extrabold text-slate-900 tracking-tight leading-tight">
-            New Updates
+            {{ t('home.newUpdates.title') }}
           </h2>
           <p class="text-slate-500 text-xs sm:text-sm font-medium mt-1">
-            Projects that have been approved and most recently updated
+            {{ t('home.newUpdates.subtitle') }}
           </p>
         </div>
 
@@ -881,7 +781,7 @@ useHead({
             to="/project"
             class="text-xs sm:text-sm font-semibold text-slate-400 hover:text-amber-600 transition-colors flex items-center gap-1 group"
           >
-            <span>See All</span>
+            <span>{{ t('home.popular.seeAll') }}</span>
             <ChevronRight class="w-4 h-4 opacity-0 -ml-2 group-hover:opacity-100 group-hover:ml-0 transition-all" />
           </NuxtLink>
         </div>
@@ -938,29 +838,42 @@ useHead({
             >
               <article
                 @click="openProject(item)"
-                class="group bg-white rounded-[24px] border border-slate-200/85 p-4 sm:p-5 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_20px_42px_rgba(15,23,42,0.095)] hover:border-amber-300/80 hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full cursor-pointer"
+                class="group bg-white rounded-[26px] border border-slate-200/85 overflow-hidden shadow-[0_6px_24px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_42px_rgba(15,23,42,0.12)] hover:border-amber-300/80 hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full cursor-pointer"
               >
-                <!-- Top: Large Vertical Thesis Book Cover -->
-                <div class="relative">
-                  <ThesisCover :sheet="item" size="lg" />
-                </div>
+                <!-- Top: 16:9 Project Banner Showcase -->
+                <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+                  <ProjectBanner :sheet="item" overlay="portrait" />
 
-                <!-- Middle: Title & Author -->
-                <div class="pt-4 pb-3.5 px-1 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h3 class="font-heading font-extrabold text-[15px] sm:text-[17px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug line-clamp-1">
-                      {{ item.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
-                    </h3>
-                    <p class="text-xs text-slate-400 font-medium mt-1.5 truncate">
-                      โดย {{ formatAuthor(item) }}
-                    </p>
+                  <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
+                    <span
+                      v-if="item.Subject?.subject_name"
+                      class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-950/60 text-amber-300 border border-white/15 backdrop-blur-md text-[10px] font-bold truncate max-w-[75%]"
+                    >
+                      <Sparkles class="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                      <span class="truncate">{{ item.Subject.subject_name }}</span>
+                    </span>
                   </div>
                 </div>
 
-                <!-- Bottom: Relative Update Time & Chevron -->
-                <div class="pt-3 px-1 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs text-slate-400 font-medium">
-                  <span>{{ formatRelativeThaiDate(item.created_at) }}</span>
-                  <ChevronRight class="w-4 h-4 text-slate-400 group-hover:text-amber-500 group-hover:translate-x-0.5 transition-all shrink-0" />
+                <!-- Middle: Title & Author -->
+                <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <h3 class="font-heading font-extrabold text-[15px] sm:text-[17px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug line-clamp-2">
+                      {{ item.sheet_name || (currentLang === 'en' ? 'Science and Technology Project' : 'โครงงานวิทยาศาสตร์และเทคโนโลยี') }}
+                    </h3>
+                    <p class="text-xs text-slate-500 font-medium mt-1.5 truncate">
+                      {{ t('home.by') }} {{ formatAuthor(item) }}
+                    </p>
+                  </div>
+
+                  <!-- Bottom: Relative Update Time & Chevron -->
+                  <div class="pt-3 mt-3.5 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs text-slate-400 font-medium">
+                    <span>{{ formatRelativeThaiDate(item.created_at) }}</span>
+                    <span class="inline-flex items-center gap-1 font-bold text-amber-600">
+                      <span>{{ t('project.viewDetails') }}</span>
+                      <ChevronRight class="w-4 h-4 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </span>
+                  </div>
                 </div>
               </article>
             </SwiperSlide>
@@ -1010,21 +923,21 @@ useHead({
                 <BookOpen class="w-5 h-5" />
               </div>
               <span class="text-xs font-semibold text-slate-500 bg-slate-100/80 px-3 py-1 rounded-full">
-                {{ projectCount > 0 ? `${projectCount} ผลงานในระบบ` : 'คลังเอกสาร PDF' }}
+                {{ projectCount > 0 ? (currentLang === 'en' ? `${projectCount} Projects Available` : `${projectCount} ผลงานในระบบ`) : 'PDF Archive' }}
               </span>
             </div>
 
             <h3 class="font-heading font-extrabold text-lg text-slate-900 group-hover:text-amber-600 transition-colors mb-2">
-              เลือกดูโครงงานตามสาขาวิชา
+              {{ t('home.quick.catalogTitle') }}
             </h3>
             <p class="text-slate-500 text-xs sm:text-[13px] leading-relaxed">
-              ค้นหาเล่มโปรเจกต์จบ งานวิจัย และเอกสารสรุปวิชาเรียน แยกตามสาขาและปีการศึกษา เปิดอ่านไฟล์ต้นฉบับได้ทันที
+              {{ t('home.quick.catalogDesc') }}
             </p>
           </div>
 
           <div class="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/50 group-hover:bg-amber-50/40 flex items-center justify-between transition-colors">
             <span class="text-xs font-bold text-slate-700 group-hover:text-amber-700 transition-colors">
-              ดูโครงงานทั้งหมด
+              {{ t('home.quick.btn') }}
             </span>
             <ArrowRight class="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
           </div>
@@ -1041,21 +954,21 @@ useHead({
                 <GraduationCap class="w-5 h-5" />
               </div>
               <span class="text-xs font-semibold text-slate-500 bg-slate-100/80 px-3 py-1 rounded-full">
-                {{ professorCount > 0 ? `อาจารย์ ${professorCount} ท่าน` : 'อาจารย์ที่ปรึกษา' }}
+                {{ professorCount > 0 ? (currentLang === 'en' ? `${professorCount} Faculty Members` : `อาจารย์ ${professorCount} ท่าน`) : t('sidebar.advisor') }}
               </span>
             </div>
 
             <h3 class="font-heading font-extrabold text-lg text-slate-900 group-hover:text-[#582C83] transition-colors mb-2">
-              ข้อมูลอาจารย์ที่ปรึกษา
+              {{ t('home.quick.advisorTitle') }}
             </h3>
             <p class="text-slate-500 text-xs sm:text-[13px] leading-relaxed">
-              ดูรายชื่อคณาจารย์ประจำคณะ สาขาความเชี่ยวชาญ และตัวอย่างหัวข้อโครงงานที่อาจารย์แต่ละท่านดูแล
+              {{ t('home.quick.advisorDesc') }}
             </p>
           </div>
 
           <div class="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/50 group-hover:bg-purple-50/40 flex items-center justify-between transition-colors">
             <span class="text-xs font-bold text-slate-700 group-hover:text-[#582C83] transition-colors">
-              ดูทำเนียบอาจารย์
+              {{ t('home.quick.btn') }}
             </span>
             <ArrowRight class="w-4 h-4 text-slate-400 group-hover:text-[#582C83] group-hover:translate-x-1 transition-all" />
           </div>
@@ -1072,21 +985,21 @@ useHead({
                 <Upload class="w-5 h-5" />
               </div>
               <span class="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/60 px-3 py-1 rounded-full">
-                สำหรับนักศึกษา
+                {{ currentLang === 'en' ? 'For Students' : 'สำหรับนักศึกษา' }}
               </span>
             </div>
 
             <h3 class="font-heading font-extrabold text-lg text-slate-900 group-hover:text-amber-600 transition-colors mb-2">
-              อัปโหลดเล่มโปรเจกต์ของคุณ
+              {{ t('home.quick.uploadTitle') }}
             </h3>
             <p class="text-slate-500 text-xs sm:text-[13px] leading-relaxed">
-              ฝากไฟล์เล่มโครงงานหรือสรุปเนื้อหาวิชาเรียนไว้ในระบบคณะ เพื่อเก็บเป็นคลังผลงานและเป็นแนวทางให้รุ่นน้อง
+              {{ t('home.quick.uploadDesc') }}
             </p>
           </div>
 
           <div class="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/50 group-hover:bg-amber-50/40 flex items-center justify-between transition-colors">
             <span class="text-xs font-bold text-slate-700 group-hover:text-amber-700 transition-colors">
-              อัปโหลดผลงาน
+              {{ t('home.quick.btn') }}
             </span>
             <ArrowRight class="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
           </div>
@@ -1103,14 +1016,14 @@ useHead({
         <div class="md:w-1/2 space-y-4 relative z-10">
           <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 text-white/90 text-xs font-medium px-3 py-1 rounded-full backdrop-blur-sm">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400" />
-            <span>ระบบจัดเก็บโครงงานและผลงานนักศึกษา</span>
+            <span>{{ currentLang === 'en' ? 'Student Project Archive & Repository' : 'ระบบจัดเก็บโครงงานและผลงานนักศึกษา' }}</span>
           </div>
           <h2 class="font-heading text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug">
-            คณะวิทยาศาสตร์และเทคโนโลยี <br />
-            <span class="text-amber-400">มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร</span>
+            {{ currentLang === 'en' ? 'Faculty of Science & Technology' : 'คณะวิทยาศาสตร์และเทคโนโลยี' }} <br />
+            <span class="text-amber-400">{{ currentLang === 'en' ? 'Rajamangala University of Technology Phra Nakhon' : 'มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร' }}</span>
           </h2>
           <p class="text-purple-100/90 text-xs sm:text-sm leading-relaxed">
-            มุ่งเน้นการจัดการศึกษาเพื่อผลิตบัณฑิตนักปฏิบัติที่มีคุณธรรม เชี่ยวชาญด้านวิทยาศาสตร์ประยุกต์และเทคโนโลยี สร้างสรรค์งานวิจัยและนวัตกรรมที่ตอบสนองความต้องการของสังคมและภาคอุตสาหกรรมยุคดิจิทัล
+            {{ t('home.banner.desc') }}
           </p>
           <div class="pt-2 flex flex-wrap items-center gap-3">
             <NuxtLink
@@ -1118,13 +1031,13 @@ useHead({
               class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-900 px-5 py-2.5 rounded-xl font-bold text-xs transition active:scale-95 shadow-sm"
             >
               <Upload class="w-3.5 h-3.5" />
-              <span>อัปโหลดผลงานของคุณ</span>
+              <span>{{ t('sidebar.upload') }}</span>
             </NuxtLink>
             <NuxtLink
               to="/contact"
               class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-5 py-2.5 rounded-xl font-bold text-xs transition active:scale-95"
             >
-              <span>ติดต่อคณะ</span>
+              <span>{{ t('nav.contact') }}</span>
               <ArrowRight class="w-3.5 h-3.5" />
             </NuxtLink>
             <a
@@ -1133,7 +1046,11 @@ useHead({
               rel="noopener noreferrer"
               class="inline-flex items-center gap-1.5 text-xs text-purple-200 hover:text-white px-2 py-2 transition"
             >
-              <span>เว็บไซต์ทางการ</span>
+              <span>{{ t('home.banner.btn') }}</span>
+              <ExternalLink class="w-3 h-3" />
+            </a>
+          </div>
+        </div>
               <ExternalLink class="w-3 h-3" />
             </a>
           </div>

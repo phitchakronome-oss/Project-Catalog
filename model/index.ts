@@ -107,4 +107,6 @@ export interface UploadSheetPayload {
   idmajor?: string | number;
   idacc: string;
   file: File;
+  bannerFile?: File | null;
+  sheet_cover?: string | null;
 }

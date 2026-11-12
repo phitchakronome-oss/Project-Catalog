@@ -81,15 +81,22 @@ export function useSheets() {
     loading.value = true
     error.value = null
     try {
-      // 1. Upload file
+      // 1. Upload PDF file
       const { fileName, publicUrl } = await sheetService.uploadFile(payload.file)
 
-      // 2. Insert Sheet row
+      // 2. Upload Banner image if provided, otherwise use preset / null (default)
+      let coverUrl: string | null = payload.sheet_cover || null
+      if (payload.bannerFile) {
+        coverUrl = await sheetService.uploadBanner(payload.bannerFile)
+      }
+
+      // 3. Insert Sheet row
       await sheetService.create({
         sheet_name: payload.sheet_name.trim(),
         description: payload.description?.trim() || null,
         file_path: fileName,
         file_url: publicUrl,
+        sheet_cover: coverUrl,
         idsubject: payload.idsubject,
         idprofessor: payload.idprofessor || null,
         idmajor: payload.idmajor,
@@ -97,6 +104,34 @@ export function useSheets() {
       })
     } catch (err: any) {
       error.value = err.message || 'Error uploading sheet'
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const updateSheetBanner = async (
+    idsheet: string | number,
+    bannerFile?: File | null,
+    presetOrUrl?: string | null
+  ): Promise<string | null> => {
+    loading.value = true
+    error.value = null
+    try {
+      let coverUrl: string | null = presetOrUrl ?? null
+      if (bannerFile) {
+        coverUrl = await sheetService.uploadBanner(bannerFile)
+      }
+      await sheetService.update(idsheet, { sheet_cover: coverUrl })
+      if (currentSheet.value && String(currentSheet.value.idsheet) === String(idsheet)) {
+        currentSheet.value = {
+          ...currentSheet.value,
+          sheet_cover: coverUrl
+        }
+      }
+      return coverUrl
+    } catch (err: any) {
+      error.value = err.message || 'Error updating project banner'
       throw err
     } finally {
       loading.value = false
@@ -128,6 +163,7 @@ export function useSheets() {
     fetchUserFavoriteSheets,
     fetchSheetDetail,
     uploadAndCreateSheet,
+    updateSheetBanner,
     deleteSheet
   }
 }

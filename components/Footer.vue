@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { ExternalLink, Mail, Phone, MapPin } from 'lucide-vue-next'
+import { useLanguage } from '~/composables/useLanguage'
+
+const { t, currentLang } = useLanguage()
 </script>
 
 <template>
@@ -16,20 +19,20 @@ import { ExternalLink, Mail, Phone, MapPin } from 'lucide-vue-next'
               <span class="font-heading text-lg font-black text-white tracking-tight leading-none">
                 RMUTP<span class="text-rmutp-amber">.SCI</span>
               </span>
-              <span class="text-[11px] text-slate-400 font-medium">คณะวิทยาศาสตร์และเทคโนโลยี</span>
+              <span class="text-[11px] text-slate-400 font-medium">{{ t('footer.facultyName') }}</span>
             </div>
           </div>
           <p class="text-slate-400 text-xs leading-relaxed max-w-sm">
-            ศูนย์รวมชีทสรุปบทเรียน เอกสารการเรียน และคลังความรู้สำหรับนักศึกษา คณะวิทยาศาสตร์และเทคโนโลยี มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร
+            {{ t('footer.desc') }}
           </p>
           <div class="pt-2 space-y-2 text-slate-400 text-xs">
             <div class="flex items-start gap-2">
               <MapPin class="w-3.5 h-3.5 text-rmutp-amber shrink-0 mt-0.5" />
-              <span>1381 ถนนประชาราษฎร์ 1 แขวงวงศ์สว่าง เขตบางซื่อ กรุงเทพฯ 10800 (ศูนย์พระนครเหนือ)</span>
+              <span>{{ t('footer.address') }}</span>
             </div>
             <div class="flex items-center gap-2">
               <Phone class="w-3.5 h-3.5 text-rmutp-amber shrink-0" />
-              <span>0 2836 3000 ต่อ 4117-4118</span>
+              <span>{{ t('footer.phone') }}</span>
             </div>
           </div>
         </div>
@@ -37,27 +40,27 @@ import { ExternalLink, Mail, Phone, MapPin } from 'lucide-vue-next'
         <!-- Links Column 1: Platform -->
         <div class="md:col-span-3 space-y-3">
           <h4 class="font-heading font-bold text-white text-xs uppercase tracking-wider text-slate-200">
-            ระบบบริการนักศึกษา
+            {{ t('footer.servicesTitle') }}
           </h4>
           <ul class="space-y-2 text-slate-400">
             <li>
               <NuxtLink to="/" class="hover:text-white transition-colors">
-                หน้าหลัก
+                {{ t('nav.home') }}
               </NuxtLink>
             </li>
             <li>
               <NuxtLink to="/project" class="hover:text-white transition-colors">
-                คลังชีทสรุปและโปรเจกต์
+                {{ t('nav.project') }}
               </NuxtLink>
             </li>
             <li>
               <NuxtLink to="/Allearn_professor" class="hover:text-white transition-colors">
-                ทำเนียบคณาจารย์
+                {{ t('nav.advisor') }}
               </NuxtLink>
             </li>
             <li>
               <NuxtLink to="/Allearn_uploadui" class="hover:text-white transition-colors">
-                อัปโหลดแบ่งปันชีทสรุป
+                {{ t('sidebar.upload') }}
               </NuxtLink>
             </li>
           </ul>
@@ -66,7 +69,7 @@ import { ExternalLink, Mail, Phone, MapPin } from 'lucide-vue-next'
         <!-- Links Column 2: University Official Links -->
         <div class="md:col-span-4 space-y-3">
           <h4 class="font-heading font-bold text-white text-xs uppercase tracking-wider text-slate-200">
-            ลิงก์ภายนอกที่เกี่ยวข้อง
+            {{ t('footer.externalTitle') }}
           </h4>
           <ul class="space-y-2 text-slate-400">
             <li>
@@ -76,7 +79,7 @@ import { ExternalLink, Mail, Phone, MapPin } from 'lucide-vue-next'
                 rel="noopener noreferrer"
                 class="hover:text-white transition-colors flex items-center gap-1.5"
               >
-                <span>เว็บไซต์ทางการ คณะวิทยาศาสตร์และเทคโนโลยี</span>
+                <span>{{ t('footer.officialWeb') }}</span>
                 <ExternalLink class="w-3 h-3 text-slate-500" />
               </a>
             </li>
@@ -87,13 +90,13 @@ import { ExternalLink, Mail, Phone, MapPin } from 'lucide-vue-next'
                 rel="noopener noreferrer"
                 class="hover:text-white transition-colors flex items-center gap-1.5"
               >
-                <span>มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร</span>
+                <span>{{ t('footer.universityWeb') }}</span>
                 <ExternalLink class="w-3 h-3 text-slate-500" />
               </a>
             </li>
             <li>
               <NuxtLink to="/contact" class="hover:text-white transition-colors">
-                ช่องทางติดต่อและแจ้งปัญหา
+                {{ t('footer.contactSupport') }}
               </NuxtLink>
             </li>
           </ul>
@@ -102,9 +105,9 @@ import { ExternalLink, Mail, Phone, MapPin } from 'lucide-vue-next'
 
       <!-- Copyright row -->
       <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
-        <p>© 2026 RMUTP.SCI — คณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร สงวนลิขสิทธิ์</p>
+        <p>{{ currentLang === 'en' ? '© 2026 RMUTP.SCI — Faculty of Science and Technology, RMUTP. All rights reserved.' : '© 2026 RMUTP.SCI — คณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร สงวนลิขสิทธิ์' }}</p>
         <p class="text-slate-500">
-          พัฒนาโดยสโมสรนักศึกษา คณะวิทยาศาสตร์และเทคโนโลยี
+          {{ currentLang === 'en' ? 'Developed by Faculty of Science and Technology Student Council' : 'พัฒนาโดยสโมสรนักศึกษา คณะวิทยาศาสตร์และเทคโนโลยี' }}
         </p>
       </div>
     </div>

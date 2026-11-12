@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบจัดทำคำร้องโครงงานทางวิทยาการคอมพิวเตอร์ (ครบ 5 หน้า - TypeScript & Supabase)</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <!-- แถบเมนูด้านบน (ไม่แสดงตอนสั่งปริ้น PDF) -->
+  <header class="topbar no-print">
+    <div class="topbar-title">
+      <span>📄 ระบบคำร้องโครงงานวิทยาการคอมพิวเตอร์ (5 เอกสาร)</span>
+      <span class="ts-badge" style="display: none;">TypeScript</span>
+      <span id="dbStatusBadge" class="db-badge" style="display: none;">โหมด Local (ยังไม่ได้ตั้งค่า Supabase)</span>
+    </div>
+    <div class="topbar-actions">
+      <a href="/" class="btn btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:0.85rem;">
+        🏠 กลับสู่หน้าเว็บหลัก
+      </a>
+      <button type="button" class="btn btn-outline" id="btnOpenSupabaseModal" style="display: none;">
+        ⚙️ ตั้งค่า Supabase DB
+      </button>
+      <button type="button" class="btn btn-success" id="btnSaveRecord">
+        💾 บันทึกข้อมูล
+      </button>
+      <button type="button" class="btn btn-primary" id="btnPrintPdf">
+        🖨️ พิมพ์ / บันทึกเป็น PDF
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- แผงกรอกข้อมูลด้านซ้าย (ซ่อนอัตโนมัติเวลาสั่งพิมพ์ PDF) -->
+    <aside class="editor-panel no-print">
+      
+      <!-- 1. ข้อมูลวันที่ และรายละเอียดการขอสอบ -->
+      <div class="section-card">
+        <div class="section-title">
+          <span>📅 1. ข้อมูลวันที่ & รายละเอียดการสอบ</span>
+          <button type="button" class="btn btn-secondary" id="btnResetForm" style="padding:4px 10px;font-size:0.78rem;">
+            ล้างข้อมูลทั้งหมด
+          </button>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="inputDocDatePicker">เลือกวันที่ยื่นคำร้อง (มุมขวาบน)</label>
+            <input type="date" id="inputDocDatePicker" />
+          </div>
+          <div class="form-group">
+            <label for="inputDocDateText">ข้อความวันที่แสดงในเอกสาร</label>
+            <input type="text" id="inputDocDateText" placeholder="เช่น 1 ม.ค. 2568" />
+          </div>
+
+          <div class="form-group">
+            <label for="inputExamDatePicker">เลือกวันที่ขอสอบ</label>
+            <input type="date" id="inputExamDatePicker" />
+          </div>
+          <div class="form-group">
+            <label for="inputExamDateText">ข้อความวันที่สอบในเอกสาร</label>
+            <input type="text" id="inputExamDateText" placeholder="เช่น 1 ม.ค. 2568" />
+          </div>
+        </div>
+
+        <div class="form-grid-4" style="margin-top:4px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="inputExamTime">เวลา</label>
+            <input type="text" id="inputExamTime" placeholder="09:00 น." />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="inputExamRoom">ห้อง</label>
+            <input type="text" id="inputExamRoom" placeholder="2401" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="inputExamBuilding">อาคาร</label>
+            <input type="text" id="inputExamBuilding" placeholder="24" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="inputExamFloor">ชั้น</label>
+            <input type="text" id="inputExamFloor" placeholder="4" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. ข้อมูลชื่อโครงงาน -->
+      <div class="section-card">
+        <div class="section-title">
+          <span>📘 2. ชื่อโครงงานทางวิทยาการคอมพิวเตอร์</span>
+        </div>
+        <div class="form-group full">
+          <label for="inputTitleTh">เรื่อง (ภาษาไทย)</label>
+          <input type="text" id="inputTitleTh" placeholder="กรอกชื่อโครงงานภาษาไทย..." />
+        </div>
+        <div class="form-group full" style="margin-bottom:0;">
+          <label for="inputTitleEn">เรื่อง (ภาษาอังกฤษ)</label>
+          <input type="text" id="inputTitleEn" placeholder="กรอกชื่อโครงงานภาษาอังกฤษ..." />
+        </div>
+      </div>
+
+      <!-- 3. ตารางผู้จัดทำโครงงาน -->
+      <div class="section-card">
+        <div class="section-title">
+          <span>👥 3. ตารางผู้จัดทำโครงงาน</span>
+          <button type="button" class="btn btn-primary" id="btnAddStudent" style="padding:4px 12px;font-size:0.78rem;">
+            + เพิ่มผู้จัดทำ
+          </button>
+        </div>
+        <div id="studentsFormContainer"></div>
+      </div>
+
+      <!-- 4. ข้อมูลชื่ออาจารย์ & คณะกรรมการ -->
+      <div class="section-card">
+        <div class="section-title">
+          <span>🎓 4. ชื่ออาจารย์ที่ปรึกษา / หัวหน้าสาขา / กรรมการ</span>
+        </div>
+        <div class="form-group full">
+          <label for="inputAdvisorMain">1. อาจารย์ที่ปรึกษาโครงงาน</label>
+          <input type="text" id="inputAdvisorMain" placeholder="กรอกชื่ออาจารย์ที่ปรึกษา..." />
+        </div>
+        <div class="form-group full">
+          <label for="inputAdvisorCo">2. อาจารย์ที่ปรึกษาโครงงานร่วม (ถ้ามี)</label>
+          <input type="text" id="inputAdvisorCo" placeholder="กรอกชื่ออาจารย์ที่ปรึกษาร่วม (ถ้ามี)..." />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="inputAdvisorSignName">ชื่อในวงเล็บ (อ.ที่ปรึกษา)</label>
+            <input type="text" id="inputAdvisorSignName" placeholder="ชื่อใต้ลายเซ็น อ.ที่ปรึกษา" />
+          </div>
+          <div class="form-group">
+            <label for="inputHeadOfDept">ชื่อหัวหน้าสาขา (ใต้ลายเซ็น)</label>
+            <input type="text" id="inputHeadOfDept" placeholder="ชื่อใต้ลายเซ็นหัวหน้าสาขา" />
+          </div>
+        </div>
+
+        <div style="border-top:1px dashed #cbd5e1; margin: 8px 0 10px 0; padding-top: 10px;">
+          <div style="font-size:0.8rem;font-weight:700;color:#334155;margin-bottom:8px;">
+            คณะกรรมการสอบหัวข้อโครงงาน (สำหรับหน้า 2 - เว้นว่างได้)
+          </div>
+          <div class="form-group full">
+            <label for="inputCommitteeChair">1. ประธานกรรมการ</label>
+            <input type="text" id="inputCommitteeChair" placeholder="ชื่อประธานกรรมการ (ถ้ามี)..." />
+          </div>
+          <div class="form-group full">
+            <label for="inputCommitteeMember">2. กรรมการ</label>
+            <input type="text" id="inputCommitteeMember" placeholder="ชื่อกรรมการ (ถ้ามี)..." />
+          </div>
+          <div class="form-group full" style="margin-bottom:0;">
+            <label for="inputCommitteeSecretary">3. กรรมการและเลขานุการ</label>
+            <input type="text" id="inputCommitteeSecretary" placeholder="ชื่อกรรมการและเลขานุการ (ถ้ามี)..." />
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. รายการข้อมูลที่บันทึกไว้ในฐานข้อมูล (Supabase / Local) -->
+      <div class="section-card">
+        <div class="section-title">
+          <span>🗄️ 5. รายการที่บันทึกไว้ (<span id="recordsSourceLabel">Local</span>)</span>
+          <button type="button" class="btn btn-secondary" id="btnRefreshRecords" style="padding:3px 10px;font-size:0.78rem;">
+            🔄 รีเฟรช
+          </button>
+        </div>
+        <div id="recordsListContainer" class="records-list">
+          <div style="font-size:0.82rem;color:#64748b;text-align:center;padding:12px;">ยังไม่มีรายการที่บันทึก</div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- พื้นที่แสดงตัวอย่างเอกสาร A4 ทั้ง 5 หน้า (ใช้พิมพ์เป็น PDF) -->
+    <section class="preview-wrapper">
+
+      <!-- แถบเลือกหน้าที่ต้องการแสดงและพิมพ์ PDF -->
+      <div class="page-selector-bar no-print">
+        <div class="page-selector-header">
+          <span>📑 เลือกหน้ากระดาษที่ต้องการแสดงผลและพิมพ์ PDF (ค่าเริ่มต้นแสดงครบทั้ง 5 หน้า)</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-secondary" id="btnSelectAllPages" style="padding:3px 10px;font-size:0.76rem;">เลือกทั้งหมด (5 หน้า)</button>
+          </div>
+        </div>
+        <div class="page-selector-chips">
+          <label class="page-chip active" data-chip-page="1">
+            <input type="checkbox" data-toggle-page="1" checked />
+            <span>หน้า 1: ขอสอบความก้าวหน้า</span>
+          </label>
+          <label class="page-chip active" data-chip-page="2">
+            <input type="checkbox" data-toggle-page="2" checked />
+            <span>หน้า 2: แต่งตั้งกรรมการสอบหัวข้อ</span>
+          </label>
+          <label class="page-chip active" data-chip-page="3">
+            <input type="checkbox" data-toggle-page="3" checked />
+            <span>หน้า 3: ขอสอบหัวข้อโครงงาน</span>
+          </label>
+          <label class="page-chip active" data-chip-page="4">
+            <input type="checkbox" data-toggle-page="4" checked />
+            <span>หน้า 4: ขอสอบโครงงาน</span>
+          </label>
+          <label class="page-chip active" data-chip-page="5">
+            <input type="checkbox" data-toggle-page="5" checked />
+            <span>หน้า 5: แต่งตั้งอาจารย์ที่ปรึกษา</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="pages-stack" id="printableArea">
+
+        <!-- =====================================================
+             หน้าที่ 1: คำร้องขอสอบความก้าวหน้าโครงงานทางวิทยาการคอมพิวเตอร์
+             ===================================================== -->
+        <div class="a4-page" id="docPage1" data-page-num="1">
+          <span class="page-corner-badge no-print">หน้าที่ 1 / 5</span>
+          <div class="doc-emblem-wrap">
+            <img src="logo.png" alt="ตรามหาวิทยาลัย" class="doc-emblem" />
+          </div>
+          <div class="doc-title">
+            คำร้องขอสอบความก้าวหน้าโครงงานทางวิทยาการคอมพิวเตอร์
+          </div>
+          <div class="doc-top-right">
+            <div class="doc-top-right-inner">
+              <div>คณะวิทยาศาสตร์และเทคโนโลยี</div>
+              <div>สาขาวิชาวิทยาการคอมพิวเตอร์</div>
+              <div>วันที่ <span class="pv-doc-date inline-blank"></span></div>
+            </div>
+          </div>
+
+          <div class="doc-subject-block">
+            <div class="doc-line"><span class="bold">เรื่อง</span> ขอสอบความก้าวหน้าโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line"><span class="bold">เรียน</span> หัวหน้าสาขาวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line bold" style="margin-top: 6px;">ผู้จัดทำโครงงาน</div>
+          </div>
+
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th style="width: 44px;">ลำดับ</th>
+                <th style="width: 115px;">รหัสนักศึกษา</th>
+                <th style="width: 175px;">ชื่อ-นามสกุล</th>
+                <th style="width: 44px;">ชั้นปี</th>
+                <th style="width: 105px;">เบอร์โทรศัพท์</th>
+                <th>e-mail</th>
+                <th style="width: 56px;">GPA</th>
+              </tr>
+            </thead>
+            <tbody class="pv-students-tbody"></tbody>
+          </table>
+
+          <div class="doc-project-info">
+            <div>เป็นนักศึกษาระดับ ปริญญาตรี สาขาวิชา วิทยาการคอมพิวเตอร์ คณะ วิทยาศาสตร์และเทคโนโลยี จัดทำโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="project-topic-row">
+              <div>เรื่อง</div>
+              <div>(ภาษาไทย)</div>
+              <div class="pv-title-th"></div>
+            </div>
+            <div class="project-topic-row">
+              <div></div>
+              <div>(ภาษาอังกฤษ)</div>
+              <div class="pv-title-en"></div>
+            </div>
+          </div>
+
+          <div class="doc-intent-block">
+            <div>
+              มีความประสงค์ขอสอบความก้าวหน้าโครงการวิจัย
+              วันที่ <span class="pv-exam-date inline-blank-sm"></span>
+              เวลา <span class="pv-exam-time inline-blank-sm"></span>
+              ห้อง <span class="pv-exam-room inline-blank-sm"></span>
+              อาคาร <span class="pv-exam-building inline-blank-sm"></span>
+              ชั้น <span class="pv-exam-floor inline-blank-sm"></span>
+            </div>
+            <div>โดยมีอาจารย์ที่ปรึกษาโครงงานและอาจารย์ที่ปรึกษาโครงงานร่วม ลงนามรับทราบดังนี้</div>
+          </div>
+
+          <div class="advisor-list">
+            <div class="advisor-row">
+              <div>1.</div>
+              <div class="pv-advisor-main"></div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+              <div style="padding-left: 16px;">อาจารย์ที่ปรึกษา</div>
+            </div>
+            <div class="advisor-row">
+              <div>2.</div>
+              <div class="pv-advisor-co"></div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+              <div style="padding-left: 16px;">อาจารย์ที่ปรึกษาร่วม</div>
+            </div>
+          </div>
+
+          <div class="doc-attachment">
+            พร้อมแนบ เอกสารบทที่ 1 , บทที่ 2 , บทที่ 3 จำนวน 1 ชุด
+          </div>
+
+          <div class="doc-consider">
+            จึงเรียนมาเพื่อโปรดพิจารณา
+          </div>
+
+          <div class="student-signatures-wrap">
+            <div class="student-signatures-box">
+              <div class="respectfully">ขอแสดงความนับถือ</div>
+              <div class="pv-student-signatures"></div>
+            </div>
+          </div>
+
+          <div class="opinions-grid">
+            <div>
+              <div class="opinion-box-title">ความคิดเห็นของอาจารย์ที่ปรึกษา</div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>เห็นควรให้สอบความก้าวหน้าได้</span>
+              </div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>อื่นๆ</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-row">
+                <span>ลงนาม</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-name pv-advisor-sign-name">( )</div>
+            </div>
+
+            <div>
+              <div class="opinion-box-title">ความคิดเห็นหัวหน้าสาขา</div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>เห็นควรให้สอบความก้าวหน้าได้</span>
+              </div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>อื่นๆ</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-row">
+                <span>ลงนาม</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-name pv-head-of-dept">( )</div>
+            </div>
+          </div>
+
+          <div class="committee-section">
+            <div class="committee-title">ความคิดเห็นของคณะกรรมการสอบความก้าวหน้าโครงงาน</div>
+            <div class="score-row">
+              <div>1. ความเรียบร้อยและความถูกต้องของรายงานความก้าวหน้าของโครงงาน</div>
+              <div class="score-right"><span class="score-dots"></span> คะแนน จาก 15 คะแนน</div>
+            </div>
+            <div class="score-row">
+              <div>2. ความถูกต้องและสมบูรณ์ของระบบงานที่พัฒนา</div>
+              <div class="score-right"><span class="score-dots"></span> คะแนน จาก 15 คะแนน</div>
+            </div>
+            <div class="score-row" style="justify-content: flex-end; gap: 8px;">
+              <div>รวม <span class="score-dots"></span> คะแนน จาก 30 คะแนน</div>
+            </div>
+            <div style="margin-top: 6px;">เหตุผล/ข้อเสนอแนะ/ความคิดเห็นเพิ่มเติม</div>
+            <div class="comment-line"></div>
+          </div>
+        </div>
+
+        <!-- =====================================================
+             หน้าที่ 2: คำร้องขออนุมัติแต่งตั้งคณะกรรมการสอบหัวข้อโครงงานทางวิทยาการคอมพิวเตอร์
+             ===================================================== -->
+        <div class="a4-page" id="docPage2" data-page-num="2">
+          <span class="page-corner-badge no-print">หน้าที่ 2 / 5</span>
+          <div class="doc-emblem-wrap">
+            <img src="logo.png" alt="ตรามหาวิทยาลัย" class="doc-emblem" />
+          </div>
+          <div class="doc-title">
+            คำร้องขออนุมัติแต่งตั้งคณะกรรมการสอบหัวข้อโครงงานทางวิทยาการคอมพิวเตอร์
+          </div>
+          <div class="doc-top-right">
+            <div class="doc-top-right-inner">
+              <div>คณะวิทยาศาสตร์และเทคโนโลยี</div>
+              <div>สาขาวิชาวิทยาการคอมพิวเตอร์</div>
+              <div>วันที่ <span class="pv-doc-date inline-blank"></span></div>
+            </div>
+          </div>
+
+          <div class="doc-subject-block">
+            <div class="doc-line"><span class="bold">เรื่อง</span> ขอสอบหัวข้อโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line"><span class="bold">เรียน</span> หัวหน้าสาขาวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line bold" style="margin-top: 6px;">ผู้จัดทำโครงงาน</div>
+          </div>
+
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th style="width: 44px;">ลำดับ</th>
+                <th style="width: 115px;">รหัสนักศึกษา</th>
+                <th style="width: 175px;">ชื่อ-นามสกุล</th>
+                <th style="width: 44px;">ชั้นปี</th>
+                <th style="width: 105px;">เบอร์โทรศัพท์</th>
+                <th>e-mail</th>
+                <th style="width: 56px;">GPA</th>
+              </tr>
+            </thead>
+            <tbody class="pv-students-tbody"></tbody>
+          </table>
+
+          <div class="doc-project-info">
+            <div>เป็นนักศึกษาระดับ ปริญญาตรี สาขาวิชา วิทยาการคอมพิวเตอร์ คณะ วิทยาศาสตร์และเทคโนโลยี จัดทำโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="project-topic-row">
+              <div>เรื่อง</div>
+              <div>(ภาษาไทย)</div>
+              <div class="pv-title-th"></div>
+            </div>
+            <div class="project-topic-row">
+              <div></div>
+              <div>(ภาษาอังกฤษ)</div>
+              <div class="pv-title-en"></div>
+            </div>
+          </div>
+
+          <div class="doc-intent-block">
+            <div>มีความประสงค์ขออนุมัติแต่งตั้งคณะกรรมการสอบหัวข้อโครงงาน ดังรายนามต่อไปนี้</div>
+          </div>
+
+          <div class="committee-appoint-list">
+            <div class="committee-appoint-row">
+              <div>1.</div>
+              <div class="pv-committee-chair"></div>
+              <div>ประธานกรรมการ</div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+            </div>
+            <div class="committee-appoint-row">
+              <div>2.</div>
+              <div class="pv-committee-member"></div>
+              <div>กรรมการ</div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+            </div>
+            <div class="committee-appoint-row">
+              <div>3.</div>
+              <div class="pv-committee-secretary"></div>
+              <div>กรรมการและเลขานุการ</div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+            </div>
+          </div>
+
+          <div class="doc-consider" style="margin-top: 12px;">
+            จึงเรียนมาเพื่อโปรดพิจารณา
+          </div>
+
+          <div class="student-signatures-wrap" style="margin-top: 16px;">
+            <div class="student-signatures-box">
+              <div class="respectfully">ขอแสดงความนับถือ</div>
+              <div class="pv-student-signatures"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =====================================================
+             หน้าที่ 3: คำร้องขอสอบหัวข้อโครงงานทางวิทยาการคอมพิวเตอร์
+             ===================================================== -->
+        <div class="a4-page" id="docPage3" data-page-num="3">
+          <span class="page-corner-badge no-print">หน้าที่ 3 / 5</span>
+          <div class="doc-emblem-wrap">
+            <img src="logo.png" alt="ตรามหาวิทยาลัย" class="doc-emblem" />
+          </div>
+          <div class="doc-title">
+            คำร้องขอสอบหัวข้อโครงงานทางวิทยาการคอมพิวเตอร์
+          </div>
+          <div class="doc-top-right">
+            <div class="doc-top-right-inner">
+              <div>คณะวิทยาศาสตร์และเทคโนโลยี</div>
+              <div>สาขาวิชาวิทยาการคอมพิวเตอร์</div>
+              <div>วันที่ <span class="pv-doc-date inline-blank"></span></div>
+            </div>
+          </div>
+
+          <div class="doc-subject-block">
+            <div class="doc-line"><span class="bold">เรื่อง</span> ขอสอบหัวข้อโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line"><span class="bold">เรียน</span> หัวหน้าสาขาวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line bold" style="margin-top: 6px;">ผู้จัดทำโครงงาน</div>
+          </div>
+
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th style="width: 44px;">ลำดับ</th>
+                <th style="width: 115px;">รหัสนักศึกษา</th>
+                <th style="width: 175px;">ชื่อ-นามสกุล</th>
+                <th style="width: 44px;">ชั้นปี</th>
+                <th style="width: 105px;">เบอร์โทรศัพท์</th>
+                <th>e-mail</th>
+                <th style="width: 56px;">GPA</th>
+              </tr>
+            </thead>
+            <tbody class="pv-students-tbody"></tbody>
+          </table>
+
+          <div class="doc-project-info">
+            <div>เป็นนักศึกษาระดับ ปริญญาตรี สาขาวิชา วิทยาการคอมพิวเตอร์ คณะ วิทยาศาสตร์และเทคโนโลยี จัดทำโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="project-topic-row">
+              <div>เรื่อง</div>
+              <div>(ภาษาไทย)</div>
+              <div class="pv-title-th"></div>
+            </div>
+            <div class="project-topic-row">
+              <div></div>
+              <div>(ภาษาอังกฤษ)</div>
+              <div class="pv-title-en"></div>
+            </div>
+          </div>
+
+          <div class="doc-intent-block">
+            <div>
+              มีความประสงค์ขอสอบหัวข้อโครงการวิจัย
+              วันที่ <span class="pv-exam-date inline-blank-sm"></span>
+              เวลา <span class="pv-exam-time inline-blank-sm"></span>
+              ห้อง <span class="pv-exam-room inline-blank-sm"></span>
+              อาคาร <span class="pv-exam-building inline-blank-sm"></span>
+              ชั้น <span class="pv-exam-floor inline-blank-sm"></span>
+            </div>
+            <div>โดยมีอาจารย์ที่ปรึกษาโครงงานและอาจารย์ที่ปรึกษาโครงงานร่วม ลงนามรับทราบดังนี้</div>
+          </div>
+
+          <div class="advisor-list">
+            <div class="advisor-row">
+              <div>1.</div>
+              <div class="pv-advisor-main"></div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+              <div style="padding-left: 16px;">อาจารย์ที่ปรึกษา</div>
+            </div>
+            <div class="advisor-row">
+              <div>2.</div>
+              <div class="pv-advisor-co"></div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+              <div style="padding-left: 16px;">อาจารย์ที่ปรึกษาร่วม</div>
+            </div>
+          </div>
+
+          <div class="doc-attachment-normal">
+            พร้อมแนบสำเนาโครงงานทางวิทยาการคอมพิวเตอร์จำนวน 1 ชุด
+          </div>
+
+          <div class="doc-consider">
+            จึงเรียนมาเพื่อโปรดพิจารณา
+          </div>
+
+          <div class="student-signatures-wrap">
+            <div class="student-signatures-box">
+              <div class="respectfully">ขอแสดงความนับถือ</div>
+              <div class="pv-student-signatures"></div>
+            </div>
+          </div>
+
+          <div class="opinions-grid">
+            <div>
+              <div class="opinion-box-title">ความคิดเห็นของอาจารย์ที่ปรึกษา</div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>เห็นควรให้สอบหัวข้อได้</span>
+              </div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>อื่นๆ</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-row">
+                <span>ลงนาม</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-name pv-advisor-sign-name">( )</div>
+            </div>
+
+            <div>
+              <div class="opinion-box-title">ความคิดเห็นหัวหน้าสาขา</div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>เห็นควรให้สอบหัวข้อได้</span>
+              </div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>อื่นๆ</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-row">
+                <span>ลงนาม</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-name pv-head-of-dept">( )</div>
+            </div>
+          </div>
+
+          <div class="committee-section">
+            <div class="committee-title">ความคิดเห็นของคณะกรรมการสอบหัวข้อโครงงาน</div>
+            <div class="committee-eval-grid">
+              <div>
+                <div class="checkbox-row">
+                  <span class="sq-box"></span>
+                  <span>ผ่านการพิจารณา เห็นชอบให้จัดทำโครงงาน</span>
+                </div>
+                <div class="checkbox-row">
+                  <span class="sq-box"></span>
+                  <span>ปรับปรุงแก้ไข แล้วดำเนินการจัดทำโครงงานต่อไป</span>
+                </div>
+                <div class="checkbox-row">
+                  <span class="sq-box"></span>
+                  <span>ปรับปรุงแก้ไขแล้วนำเสนอใหม่</span>
+                </div>
+              </div>
+              <div>
+                <div class="checkbox-row">
+                  <span class="sq-box"></span>
+                  <span>ไม่ผ่านการพิจารณา เปลี่ยนหัวข้อใหม่</span>
+                </div>
+                <div class="checkbox-row">
+                  <span class="sq-box"></span>
+                  <span>อื่นๆ</span>
+                  <span class="dotted-line" style="flex:1;"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="committee-sig-3col">
+              <div class="committee-sig-col">
+                <div class="committee-sig-line">
+                  <span>ลงนาม</span>
+                  <span class="dotted-line" style="flex:1;"></span>
+                </div>
+                <div class="committee-sig-role">ประธานกรรมการ</div>
+              </div>
+              <div class="committee-sig-col">
+                <div class="committee-sig-line">
+                  <span>ลงนาม</span>
+                  <span class="dotted-line" style="flex:1;"></span>
+                </div>
+                <div class="committee-sig-role">กรรมการ</div>
+              </div>
+              <div class="committee-sig-col">
+                <div class="committee-sig-line">
+                  <span>ลงนาม</span>
+                  <span class="dotted-line" style="flex:1;"></span>
+                </div>
+                <div class="committee-sig-role">กรรมการ เลขานุการ และ อาจารย์ที่ปรึกษา</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =====================================================
+             หน้าที่ 4: คำร้องขอสอบโครงงานทางวิทยาการคอมพิวเตอร์
+             ===================================================== -->
+        <div class="a4-page" id="docPage4" data-page-num="4">
+          <span class="page-corner-badge no-print">หน้าที่ 4 / 5</span>
+          <div class="doc-emblem-wrap">
+            <img src="logo.png" alt="ตรามหาวิทยาลัย" class="doc-emblem" />
+          </div>
+          <div class="doc-title">
+            คำร้องขอสอบโครงงานทางวิทยาการคอมพิวเตอร์
+          </div>
+          <div class="doc-top-right">
+            <div class="doc-top-right-inner">
+              <div>คณะวิทยาศาสตร์และเทคโนโลยี</div>
+              <div>สาขาวิชาวิทยาการคอมพิวเตอร์</div>
+              <div>วันที่ <span class="pv-doc-date inline-blank"></span></div>
+            </div>
+          </div>
+
+          <div class="doc-subject-block">
+            <div class="doc-line"><span class="bold">เรื่อง</span> ขอสอบโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line"><span class="bold">เรียน</span> หัวหน้าสาขาวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line bold" style="margin-top: 6px;">ผู้จัดทำโครงงาน</div>
+          </div>
+
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th style="width: 44px;">ลำดับ</th>
+                <th style="width: 115px;">รหัสนักศึกษา</th>
+                <th style="width: 175px;">ชื่อ-นามสกุล</th>
+                <th style="width: 44px;">ชั้นปี</th>
+                <th style="width: 105px;">เบอร์โทรศัพท์</th>
+                <th>e-mail</th>
+                <th style="width: 56px;">GPA</th>
+              </tr>
+            </thead>
+            <tbody class="pv-students-tbody"></tbody>
+          </table>
+
+          <div class="doc-project-info">
+            <div>เป็นนักศึกษาระดับ ปริญญาตรี สาขาวิชา วิทยาการคอมพิวเตอร์ คณะ วิทยาศาสตร์และเทคโนโลยี จัดทำโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="project-topic-row">
+              <div>เรื่อง</div>
+              <div>(ภาษาไทย)</div>
+              <div class="pv-title-th"></div>
+            </div>
+            <div class="project-topic-row">
+              <div></div>
+              <div>(ภาษาอังกฤษ)</div>
+              <div class="pv-title-en"></div>
+            </div>
+          </div>
+
+          <div class="doc-intent-block">
+            <div>
+              มีความประสงค์ขอสอบโครงการวิจัย
+              วันที่ <span class="pv-exam-date inline-blank-sm"></span>
+              เวลา <span class="pv-exam-time inline-blank-sm"></span>
+              ห้อง <span class="pv-exam-room inline-blank-sm"></span>
+              อาคาร <span class="pv-exam-building inline-blank-sm"></span>
+              ชั้น <span class="pv-exam-floor inline-blank-sm"></span>
+            </div>
+            <div>โดยมีอาจารย์ที่ปรึกษาโครงงานและอาจารย์ที่ปรึกษาโครงงานร่วม ลงนามรับทราบดังนี้</div>
+          </div>
+
+          <div class="advisor-list">
+            <div class="advisor-row">
+              <div>1.</div>
+              <div class="pv-advisor-main"></div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+              <div style="padding-left: 16px;">อาจารย์ที่ปรึกษา</div>
+            </div>
+            <div class="advisor-row">
+              <div>2.</div>
+              <div class="pv-advisor-co"></div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+              <div style="padding-left: 16px;">อาจารย์ที่ปรึกษาร่วม</div>
+            </div>
+          </div>
+
+          <div class="doc-attachment">
+            พร้อมแนบ เอกสารประกอบโครงงานฉบับสมบูรณ์ (5 บท) ก่อนเย็บเล่ม จำนวน 3 ชุด
+          </div>
+
+          <div class="doc-consider">
+            จึงเรียนมาเพื่อโปรดพิจารณา
+          </div>
+
+          <div class="student-signatures-wrap">
+            <div class="student-signatures-box">
+              <div class="respectfully">ขอแสดงความนับถือ</div>
+              <div class="pv-student-signatures"></div>
+            </div>
+          </div>
+
+          <div class="opinions-grid">
+            <div>
+              <div class="opinion-box-title">ความคิดเห็นของอาจารย์ที่ปรึกษา</div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>เห็นควรให้สอบโครงงานวิจัยได้</span>
+              </div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>อื่นๆ</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-row">
+                <span>ลงนาม</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-name pv-advisor-sign-name">( )</div>
+            </div>
+
+            <div>
+              <div class="opinion-box-title">ความคิดเห็นหัวหน้าสาขา</div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>เห็นควรให้สอบโครงงานวิจัยได้</span>
+              </div>
+              <div class="checkbox-row">
+                <span class="sq-box"></span>
+                <span>อื่นๆ</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-row">
+                <span>ลงนาม</span>
+                <span class="dotted-line" style="flex:1;"></span>
+              </div>
+              <div class="opinion-sign-name pv-head-of-dept">( )</div>
+            </div>
+          </div>
+
+          <div class="committee-section" style="margin-top: 12px;">
+            <div>ความคิดเห็นของคณะกรรมการสอบความก้าวหน้าโครงงาน</div>
+          </div>
+        </div>
+
+        <!-- =====================================================
+             หน้าที่ 5: คำร้องขออนุมัติแต่งตั้งอาจารย์ที่ปรึกษาโครงงานทางวิทยาการคอมพิวเตอร์
+             ===================================================== -->
+        <div class="a4-page" id="docPage5" data-page-num="5">
+          <span class="page-corner-badge no-print">หน้าที่ 5 / 5</span>
+          <div class="doc-emblem-wrap">
+            <img src="logo.png" alt="ตรามหาวิทยาลัย" class="doc-emblem" />
+          </div>
+          <div class="doc-title">
+            คำร้องขออนุมัติแต่งตั้งอาจารย์ที่ปรึกษาโครงงานทางวิทยาการคอมพิวเตอร์
+          </div>
+          <div class="doc-top-right">
+            <div class="doc-top-right-inner">
+              <div>คณะวิทยาศาสตร์และเทคโนโลยี</div>
+              <div>สาขาวิชาวิทยาการคอมพิวเตอร์</div>
+              <div>วันที่ <span class="pv-doc-date inline-blank"></span></div>
+            </div>
+          </div>
+
+          <div class="doc-subject-block">
+            <div class="doc-line"><span class="bold">เรื่อง</span> ขอสอบหัวข้อโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line"><span class="bold">เรียน</span> หัวหน้าสาขาวิทยาการคอมพิวเตอร์</div>
+            <div class="doc-line bold" style="margin-top: 6px;">ผู้จัดทำโครงงาน</div>
+          </div>
+
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th style="width: 44px;">ลำดับ</th>
+                <th style="width: 115px;">รหัสนักศึกษา</th>
+                <th style="width: 175px;">ชื่อ-นามสกุล</th>
+                <th style="width: 44px;">ชั้นปี</th>
+                <th style="width: 105px;">เบอร์โทรศัพท์</th>
+                <th>e-mail</th>
+                <th style="width: 56px;">GPA</th>
+              </tr>
+            </thead>
+            <tbody class="pv-students-tbody"></tbody>
+          </table>
+
+          <div class="doc-project-info">
+            <div>เป็นนักศึกษาระดับ ปริญญาตรี สาขาวิชา วิทยาการคอมพิวเตอร์ คณะ วิทยาศาสตร์และเทคโนโลยี จัดทำโครงงานทางวิทยาการคอมพิวเตอร์</div>
+            <div class="project-topic-row">
+              <div>เรื่อง</div>
+              <div>(ภาษาไทย)</div>
+              <div class="pv-title-th"></div>
+            </div>
+            <div class="project-topic-row">
+              <div></div>
+              <div>(ภาษาอังกฤษ)</div>
+              <div class="pv-title-en"></div>
+            </div>
+          </div>
+
+          <div class="doc-intent-block">
+            <div>มีความประสงค์ขออนุมัติแต่งตั้งอาจารย์ที่ปรึกษาหัวข้อโครงงานวิทยาการคอมพิวเตอร์ ดังรายนามต่อไปนี้</div>
+          </div>
+
+          <div class="advisor-list">
+            <div class="advisor-row">
+              <div>1.</div>
+              <div class="pv-advisor-main"></div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+              <div style="padding-left: 16px;">อาจารย์ที่ปรึกษา</div>
+            </div>
+            <div class="advisor-row">
+              <div>2.</div>
+              <div class="pv-advisor-co"></div>
+              <div>ลงนาม</div>
+              <div><span class="dotted-line"></span></div>
+              <div style="padding-left: 16px;">อาจารย์ที่ปรึกษาร่วม</div>
+            </div>
+          </div>
+
+          <div class="doc-consider" style="margin-top: 12px;">
+            จึงเรียนมาเพื่อโปรดพิจารณา
+          </div>
+
+          <div class="student-signatures-wrap" style="margin-top: 16px;">
+            <div class="student-signatures-box">
+              <div class="respectfully">ขอแสดงความนับถือ</div>
+              <div class="pv-student-signatures"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal ตั้งค่าการเชื่อมต่อ Supabase -->
+  <div class="modal-backdrop no-print" id="supabaseModal">
+    <div class="modal">
+      <h3>⚙️ ตั้งค่าฐานข้อมูล Supabase</h3>
+      <p>
+        นำค่า <strong>Project URL</strong> และ <strong>Anon Public Key</strong> จากหน้า Project Settings &rarr; API ใน Supabase มาวางด้านล่าง (และรันไฟล์ <code>supabase_schema.sql</code> ใน SQL Editor เพื่อสร้างตาราง <code>project_progress_requests</code>)
+      </p>
+      <div class="form-group">
+        <label for="inputSupabaseUrl">Supabase Project URL</label>
+        <input type="text" id="inputSupabaseUrl" placeholder="https://xxxxxxxxxxxx.supabase.co" />
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label for="inputSupabaseKey">Supabase Anon Public Key</label>
+        <input type="password" id="inputSupabaseKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCloseSupabaseModal">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="btnSaveSupabaseConfig">บันทึกการเชื่อมต่อ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast no-print"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

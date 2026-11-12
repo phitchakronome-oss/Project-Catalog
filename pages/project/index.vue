@@ -17,13 +17,17 @@ import {
   Upload,
   SlidersHorizontal,
   ChevronRight,
-  ExternalLink
+  ExternalLink,
+  User as UserIcon,
+  Image as ImageIcon
 } from 'lucide-vue-next'
 import { supabase } from '~/composables/useSupabase'
+import { useLanguage } from '~/composables/useLanguage'
 import type { Sheet, Major, Professor, Year } from '~/model'
 
 const route = useRoute()
 const router = useRouter()
+const { t, currentLang } = useLanguage()
 
 // ================= DATA STATE =================
 const allProjects = ref<Sheet[]>([])
@@ -38,13 +42,19 @@ const selectedMajor = ref<string>((route.query.major as string) || '')
 const selectedAdvisor = ref<string>((route.query.advisor as string) || '')
 const selectedYear = ref<string>((route.query.year as string) || '')
 const sortBy = ref<'latest' | 'popular' | 'name'>('latest')
-const viewMode = ref<'detailed' | 'portrait'>('detailed')
+const viewMode = ref<'detailed' | 'grid'>('detailed')
 
-// Sync search query from URL if user navigates with ?q=
 watch(
   () => route.query.q,
   (newQ) => {
     searchQuery.value = (newQ as string) || ''
+  }
+)
+
+watch(
+  () => route.query.major,
+  (newM) => {
+    selectedMajor.value = (newM as string) || ''
   }
 )
 
@@ -162,7 +172,6 @@ const fetchCatalogData = async () => {
   }
 }
 
-// Available Academic Buddhist Years extracted from projects + current defaults
 const academicBuddhistYears = computed<string[]>(() => {
   const set = new Set<string>()
   allProjects.value.forEach((p) => {
@@ -179,7 +188,6 @@ const filteredProjects = computed<Sheet[]>(() => {
   const q = searchQuery.value.trim().toLowerCase()
 
   const list = allProjects.value.filter((item) => {
-    // 1. Search Query Filter (Title, Description, Subject, Author, Advisor)
     if (q) {
       const titleMatch = (item.sheet_name || '').toLowerCase().includes(q)
       const descMatch = (item.description || '').toLowerCase().includes(q)
@@ -191,7 +199,6 @@ const filteredProjects = computed<Sheet[]>(() => {
       }
     }
 
-    // 2. Major Filter
     if (selectedMajor.value) {
       const itemMajorId = String(item.idmajor || item.Major?.idmajor || '')
       if (itemMajorId !== selectedMajor.value) {
@@ -199,7 +206,6 @@ const filteredProjects = computed<Sheet[]>(() => {
       }
     }
 
-    // 3. Advisor (Professor) Filter
     if (selectedAdvisor.value) {
       const itemProfId = String(item.idprofessor || item.Professor?.idprofessor || '')
       if (itemProfId !== selectedAdvisor.value) {
@@ -207,7 +213,6 @@ const filteredProjects = computed<Sheet[]>(() => {
       }
     }
 
-    // 4. Year Filter (supports both Buddhist Year `be:2569` and Student/Subject Year `yr:Y01`)
     if (selectedYear.value) {
       if (selectedYear.value.startsWith('be:')) {
         const targetBe = selectedYear.value.replace('be:', '')
@@ -227,7 +232,6 @@ const filteredProjects = computed<Sheet[]>(() => {
     return true
   })
 
-  // Sort results
   if (sortBy.value === 'popular') {
     return [...list].sort((a: any, b: any) => (b._popScore || 0) - (a._popScore || 0))
   }
@@ -236,7 +240,6 @@ const filteredProjects = computed<Sheet[]>(() => {
       (a.sheet_name || '').localeCompare(b.sheet_name || '', 'th')
     )
   }
-  // Default: 'latest'
   return [...list].sort((a, b) => {
     const tA = a.created_at ? new Date(a.created_at).getTime() : 0
     const tB = b.created_at ? new Date(b.created_at).getTime() : 0
@@ -281,7 +284,7 @@ const resetAllFilters = () => {
   selectedMajor.value = ''
   selectedAdvisor.value = ''
   selectedYear.value = ''
-  if (route.query.q) {
+  if (route.query.q || route.query.major) {
     router.replace({ query: {} })
   }
 }
@@ -306,30 +309,30 @@ useHead({
 <template>
   <div class="bg-[#FAFAF9] min-h-screen text-slate-900 font-sans pb-24">
     <!-- ================= 1. PAGE HEADER BANNER ================= -->
-    <section class="relative bg-gradient-to-b from-white via-white to-[#FAFAF9] border-b border-slate-200/70 pt-10 sm:pt-14 pb-8 px-6">
+    <section class="relative bg-gradient-to-b from-white via-white to-[#FAFAF9] border-b border-slate-200/70 pt-8 sm:pt-14 pb-6 sm:pb-8 px-4 sm:px-6">
       <div class="max-w-7xl mx-auto">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/70 text-amber-700 text-xs font-bold mb-3">
               <BookOpen class="w-3.5 h-3.5 text-amber-500" />
-              <span>คลังโครงงานและเอกสารวิชาการ</span>
+              <span>Project Showcase & Digital Repository</span>
             </div>
             <h1 class="font-heading text-2xl sm:text-3xl md:text-[36px] font-extrabold text-slate-900 tracking-tight leading-tight">
-              โครงงานและผลงานนักศึกษา
+              {{ t('project.title') }}
             </h1>
             <p class="text-slate-500 text-xs sm:text-sm font-medium mt-1.5 max-w-2xl">
-              ค้นหาเล่มโครงงาน วิจัย และเอกสารสรุปวิชาเรียนของคณะวิทยาศาสตร์และเทคโนโลยี สามารถกรองตามปี สาขาวิชา และอาจารย์ที่ปรึกษาได้ทันที
+              {{ t('project.subtitle') }}
             </p>
           </div>
 
-          <!-- Right Action: Upload Project Button -->
+          <!-- Right Action: Upload Project + Banner Button -->
           <div class="flex items-center gap-3 shrink-0">
             <NuxtLink
               to="/Allearn_uploadui"
-              class="inline-flex items-center gap-2 bg-slate-900 hover:bg-amber-500 text-white hover:text-slate-950 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition-all shadow-sm hover:shadow-md active:scale-95"
+              class="inline-flex items-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 px-5 py-3 rounded-2xl font-extrabold text-xs sm:text-sm transition-all shadow-md shadow-amber-500/20 hover:shadow-lg hover:-translate-y-0.5 active:scale-95"
             >
               <Upload class="w-4 h-4" />
-              <span>อัปโหลดผลงาน</span>
+              <span>{{ t('sidebar.upload') }}</span>
             </NuxtLink>
           </div>
         </div>
@@ -346,7 +349,7 @@ useHead({
                 : 'bg-white text-slate-600 border-slate-200/90 hover:border-amber-400 hover:text-amber-600'
             ]"
           >
-            ทุกสาขาวิชา ({{ allProjects.length }})
+            {{ t('project.filterMajor') }} ({{ allProjects.length }})
           </button>
 
           <button
@@ -368,9 +371,9 @@ useHead({
     </section>
 
     <!-- ================= 3. MAIN FILTER BAR & RESULTS ================= -->
-    <main class="max-w-7xl mx-auto px-6 pt-6">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
       <!-- Filter Control Box -->
-      <div class="bg-white rounded-[24px] border border-slate-200/85 p-4 sm:p-5 shadow-[0_6px_24px_rgba(15,23,42,0.035)] mb-7">
+      <div class="bg-white rounded-[24px] border border-slate-200/85 p-4 sm:p-5 shadow-[0_6px_24px_rgba(15,23,42,0.035)] mb-8">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-center">
           <!-- 1. Search Input (4 cols) -->
           <div class="lg:col-span-4 relative">
@@ -378,7 +381,7 @@ useHead({
             <input
               v-model="searchQuery"
               type="text"
-              placeholder="ค้นหาชื่อโปรเจกต์, ผู้จัดทำ, รายวิชา..."
+              :placeholder="t('project.searchPlaceholder')"
               class="w-full pl-10 pr-9 py-2.5 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 rounded-xl text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 transition"
             />
             <button
@@ -386,7 +389,7 @@ useHead({
               type="button"
               @click="searchQuery = ''"
               class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition cursor-pointer"
-              title="ล้างคำค้นหา"
+              :title="t('hero.clearSearch')"
             >
               <X class="w-3.5 h-3.5" />
             </button>
@@ -401,7 +404,7 @@ useHead({
                 class="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-700 outline-none cursor-pointer truncate"
                 aria-label="กรองตามสาขาวิชา"
               >
-                <option value="">ทุกสาขาวิชา</option>
+                <option value="">{{ t('project.filterMajor') }}</option>
                 <option
                   v-for="m in majors"
                   :key="m.idmajor"
@@ -422,7 +425,7 @@ useHead({
                 class="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-700 outline-none cursor-pointer truncate"
                 aria-label="กรองตามอาจารย์ที่ปรึกษา"
               >
-                <option value="">อาจารย์ที่ปรึกษาทั้งหมด</option>
+                <option value="">{{ t('project.filterAdvisor') }}</option>
                 <option
                   v-for="p in professors"
                   :key="p.idprofessor"
@@ -443,17 +446,17 @@ useHead({
                 class="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-700 outline-none cursor-pointer truncate"
                 aria-label="กรองตามปีการศึกษาหรือชั้นปี"
               >
-                <option value="">ทุกปี / ชั้นปี</option>
-                <optgroup label="ปีการศึกษา (พ.ศ.)">
+                <option value="">{{ t('project.filterYear') }}</option>
+                <optgroup :label="currentLang === 'en' ? 'Academic Year (B.E.)' : 'ปีการศึกษา (พ.ศ.)'">
                   <option
                     v-for="beYr in academicBuddhistYears"
                     :key="`be-${beYr}`"
                     :value="`be:${beYr}`"
                   >
-                    ปี พ.ศ. {{ beYr }}
+                    {{ currentLang === 'en' ? `B.E. ${beYr}` : `ปี พ.ศ. ${beYr}` }}
                   </option>
                 </optgroup>
-                <optgroup v-if="years.length > 0" label="ชั้นปีการศึกษา">
+                <optgroup v-if="years.length > 0" :label="currentLang === 'en' ? 'Study Year' : 'ชั้นปีการศึกษา'">
                   <option
                     v-for="y in years"
                     :key="y.idyear"
@@ -469,18 +472,17 @@ useHead({
 
         <!-- Bottom Bar of Filter Box: Active Filter Chips + Sort & View Switcher -->
         <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <!-- Left: Result Count & Active Filter Tags -->
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-semibold text-slate-500">
-              แสดง <strong class="text-slate-900 font-extrabold">{{ filteredProjects.length }}</strong> จาก {{ allProjects.length }} รายการ
+              <span v-if="currentLang === 'en'">Showing <strong class="text-slate-900 font-extrabold">{{ filteredProjects.length }}</strong> of {{ allProjects.length }} projects</span>
+              <span v-else>แสดง <strong class="text-slate-900 font-extrabold">{{ filteredProjects.length }}</strong> จาก {{ allProjects.length }} รายการ</span>
             </span>
 
-            <!-- Active Chips -->
             <span
               v-if="searchQuery.trim()"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-bold"
             >
-              <span>คำค้น: "{{ searchQuery.trim() }}"</span>
+              <span>{{ currentLang === 'en' ? 'Query:' : 'คำค้น:' }} "{{ searchQuery.trim() }}"</span>
               <button type="button" @click="searchQuery = ''" class="hover:text-rose-600 cursor-pointer">
                 <X class="w-3 h-3" />
               </button>
@@ -490,7 +492,7 @@ useHead({
               v-if="selectedMajorLabel"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-[11px] font-bold"
             >
-              <span>สาขา: {{ selectedMajorLabel }}</span>
+              <span>{{ currentLang === 'en' ? 'Major:' : 'สาขา:' }} {{ selectedMajorLabel }}</span>
               <button type="button" @click="selectedMajor = ''" class="hover:text-rose-600 cursor-pointer">
                 <X class="w-3 h-3" />
               </button>
@@ -500,7 +502,7 @@ useHead({
               v-if="selectedAdvisorLabel"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-50 text-[#582C83] border border-purple-200/80 text-[11px] font-bold"
             >
-              <span>อ.ที่ปรึกษา: {{ selectedAdvisorLabel }}</span>
+              <span>{{ currentLang === 'en' ? 'Advisor:' : 'อ.ที่ปรึกษา:' }} {{ selectedAdvisorLabel }}</span>
               <button type="button" @click="selectedAdvisor = ''" class="hover:text-rose-600 cursor-pointer">
                 <X class="w-3 h-3" />
               </button>
@@ -523,26 +525,28 @@ useHead({
               class="inline-flex items-center gap-1 text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline ml-1 cursor-pointer"
             >
               <RotateCcw class="w-3 h-3" />
-              <span>ล้างตัวกรอง</span>
+              <span>{{ t('project.resetFilters') }}</span>
             </button>
           </div>
 
-          <!-- Right: Sort Dropdown & View Mode Switcher -->
           <div class="flex items-center gap-3 ml-auto">
             <div class="flex items-center gap-1.5 text-xs text-slate-500">
               <SlidersHorizontal class="w-3.5 h-3.5 text-slate-400" />
-              <span class="hidden sm:inline font-medium">เรียงตาม:</span>
+              <span class="hidden sm:inline font-medium">{{ currentLang === 'en' ? 'Sort by:' : 'เรียงตาม:' }}</span>
               <select
                 v-model="sortBy"
                 class="bg-slate-100/80 hover:bg-slate-100 text-slate-800 font-bold text-xs px-2.5 py-1.5 rounded-lg outline-none cursor-pointer"
               >
-                <option value="latest">อัปเดตล่าสุด</option>
-                <option value="popular">ความนิยมสูงสุด</option>
+                <option value="latest">{{ t('project.sortLatest') }}</option>
+                <option value="popular">{{ t('project.sortPopular') }}</option>
+                <option value="name">{{ t('project.sortName') }}</option>
+              </select>
+            </div>
                 <option value="name">ชื่อโครงงาน (ก-ฮ)</option>
               </select>
             </div>
 
-            <!-- View Switcher (Detailed Horizontal vs Portrait Book Grid) -->
+            <!-- View Switcher -->
             <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-1">
               <button
                 type="button"
@@ -553,20 +557,20 @@ useHead({
                     ? 'bg-white text-amber-600 shadow-sm'
                     : 'text-slate-400 hover:text-slate-600'
                 ]"
-                title="มุมมองการ์ดรายละเอียด (เหมือนหมวด Most Popular)"
+                title="มุมมองแบนเนอร์เต็มใบ (Immersive Banner Card)"
               >
                 <StretchHorizontal class="w-4 h-4" />
               </button>
               <button
                 type="button"
-                @click="viewMode = 'portrait'"
+                @click="viewMode = 'grid'"
                 :class="[
                   'p-1.5 rounded-lg transition cursor-pointer',
-                  viewMode === 'portrait'
+                  viewMode === 'grid'
                     ? 'bg-white text-amber-600 shadow-sm'
                     : 'text-slate-400 hover:text-slate-600'
                 ]"
-                title="มุมมองปกเล่มโครงงาน (เหมือนหมวด New Updates)"
+                title="มุมมองการ์ดแบนเนอร์ 3 คอลัมน์ (Grid View)"
               >
                 <LayoutGrid class="w-4 h-4" />
               </button>
@@ -578,22 +582,18 @@ useHead({
       <!-- ================= 4. LOADING SKELETON ================= -->
       <div v-if="loading" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div
-          v-for="n in 6"
+          v-for="n in 4"
           :key="`proj-skel-${n}`"
-          class="bg-white rounded-[24px] border border-slate-100 p-6 shadow-sm animate-pulse"
+          class="h-[310px] rounded-[28px] bg-slate-200/80 animate-pulse p-6 flex flex-col justify-between"
         >
-          <div class="flex gap-5 items-start">
-            <div class="w-28 h-38 rounded-xl bg-slate-200/80 shrink-0" />
-            <div class="flex-1 space-y-3 pt-2">
-              <div class="h-4 bg-slate-200/80 rounded-full w-1/3" />
-              <div class="h-5 bg-slate-200/80 rounded-lg w-4/5" />
-              <div class="h-3.5 bg-slate-100 rounded-lg w-1/2 mt-3" />
-              <div class="h-3.5 bg-slate-100 rounded-lg w-2/3" />
-            </div>
+          <div class="flex justify-between">
+            <div class="h-6 w-32 bg-white/60 rounded-full" />
+            <div class="h-6 w-16 bg-white/60 rounded-full" />
           </div>
-          <div class="mt-5 pt-3.5 border-t border-slate-100 flex justify-between">
-            <div class="h-4 w-24 bg-slate-100 rounded" />
-            <div class="h-4 w-28 bg-amber-100/70 rounded" />
+          <div class="bg-white/90 rounded-2xl p-4 space-y-3">
+            <div class="h-5 bg-slate-200 rounded w-2/3" />
+            <div class="h-3.5 bg-slate-100 rounded w-1/2" />
+            <div class="h-3.5 bg-slate-100 rounded w-3/5" />
           </div>
         </div>
       </div>
@@ -623,102 +623,115 @@ useHead({
         </button>
       </div>
 
-      <!-- ================= 6A. DETAILED HORIZONTAL CARDS (MATCHING HOMEPAGE MOST POPULAR) ================= -->
+      <!-- ================= 6A. IMMERSIVE BANNER BACKGROUND CARDS (2-COL) ================= -->
       <div
         v-else-if="viewMode === 'detailed'"
-        class="grid grid-cols-1 lg:grid-cols-2 gap-6"
+        class="grid grid-cols-1 lg:grid-cols-2 gap-7"
       >
         <article
           v-for="(item, idx) in filteredProjects"
           :key="item.idsheet || `det-${idx}`"
           @click="openProject(item)"
-          class="group bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_42px_rgba(15,23,42,0.095)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer overflow-hidden"
+          class="group relative rounded-[28px] overflow-hidden shadow-[0_12px_36px_rgba(15,23,42,0.08)] hover:shadow-[0_24px_52px_rgba(15,23,42,0.16)] hover:-translate-y-1.5 transition-all duration-500 cursor-pointer min-h-[300px] sm:min-h-[340px] flex flex-col justify-between p-4 sm:p-6 border border-slate-200/60"
         >
-          <!-- Card Main Body -->
-          <div class="p-5 sm:p-6 flex gap-4 sm:gap-6 items-start">
-            <!-- Left: Realistic Bound Thesis Cover -->
-            <div class="w-[105px] sm:w-[125px] shrink-0">
-              <ThesisCover :sheet="item" size="sm" />
+          <!-- Full-Card Project Banner Background -->
+          <div class="absolute inset-0 z-0">
+            <ProjectBanner :sheet="item" overlay="card" />
+          </div>
+
+          <!-- Top Floating Glass Badges over Banner Background -->
+          <div class="relative z-10 flex items-start justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                v-if="item.Subject?.subject_name"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white text-[11px] font-bold shadow-sm max-w-[240px] truncate"
+              >
+                <Sparkles class="w-3 h-3 text-amber-300 shrink-0" />
+                <span class="truncate">{{ item.Subject.subject_name }}</span>
+              </span>
+
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-amber-300 text-[11px] font-mono font-bold">
+                พ.ศ. {{ getBuddhistYear(item.created_at) }}
+              </span>
             </div>
 
-            <!-- Right: Project Metadata -->
-            <div class="flex-1 min-w-0 pt-0.5">
-              <!-- Badges Row: Subject & Buddhist Year -->
-              <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
-                <span
-                  v-if="item.Subject?.subject_name"
-                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-[10px] font-bold max-w-full truncate"
-                >
-                  <Sparkles class="w-2.5 h-2.5 text-amber-500 shrink-0" />
-                  <span class="truncate">{{ item.Subject.subject_name }}</span>
-                </span>
-
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-mono font-bold">
-                  พ.ศ. {{ getBuddhistYear(item.created_at) }}
-                </span>
-              </div>
-
-              <!-- Project Title -->
-              <h2 class="font-heading font-extrabold text-base sm:text-[18px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug line-clamp-2 mb-2.5">
-                {{ item.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
-              </h2>
-
-              <!-- Author, Advisor & Major -->
-              <div class="space-y-1 text-xs sm:text-[13px] text-slate-400 font-medium">
-                <p class="truncate">
-                  <span class="text-slate-400">โดย : </span>
-                  <span class="text-slate-700 font-semibold">{{ formatAuthor(item) }}</span>
-                </p>
-                <p class="truncate">
-                  <span class="text-slate-400">อ.ที่ปรึกษา : </span>
-                  <span class="text-slate-700">{{ formatAdvisor(item) }}</span>
-                </p>
-                <p v-if="item.Major?.major_name" class="truncate">
-                  <span class="text-slate-400">สาขา : </span>
-                  <span class="text-slate-600">{{ shortMajorName(item.Major.major_name) }}</span>
-                </p>
-              </div>
+            <!-- Right: Star Rating Badge -->
+            <div class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-amber-400/40 text-white text-xs font-bold shrink-0 shadow-sm">
+              <Star class="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <span>{{ item.ratingScore || '10/10' }}</span>
             </div>
           </div>
 
-          <!-- Card Footer: Rating/Date + Actions -->
-          <div class="px-5 sm:px-6 py-3.5 border-t border-slate-100 bg-gradient-to-r from-slate-50/50 via-white to-amber-50/20 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-3 text-xs">
-              <div class="flex items-center gap-1">
-                <Star class="w-3.5 h-3.5 fill-amber-400 text-amber-400 shrink-0" />
-                <span class="font-bold text-slate-700">{{ item.ratingScore || '10/10' }}</span>
-              </div>
-              <span class="text-slate-300">•</span>
-              <span class="text-[11px] text-slate-400 font-medium truncate">
-                {{ formatRelativeThaiDate(item.created_at) }}
-              </span>
+          <!-- Bottom Section over Banner: Title + Frosted Info Panel -->
+          <div class="relative z-10 mt-auto pt-10">
+            <!-- Project Title on Banner -->
+            <div class="mb-3.5 px-1">
+              <h2 class="font-heading font-extrabold text-xl sm:text-2xl text-white group-hover:text-amber-300 transition-colors leading-snug line-clamp-2 drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+                {{ item.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
+              </h2>
             </div>
 
-            <div class="flex items-center gap-3 shrink-0">
-              <a
-                v-if="item.file_url"
-                :href="item.file_url"
-                target="_blank"
-                rel="noopener noreferrer"
-                @click.stop
-                class="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-900 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition"
-                title="เปิดไฟล์ PDF ต้นฉบับ"
-              >
-                <FileText class="w-3.5 h-3.5" />
-                <span class="hidden sm:inline">PDF</span>
-                <ExternalLink class="w-3 h-3" />
-              </a>
+            <!-- Frosted Glass Info Dock -->
+            <div class="bg-white/95 backdrop-blur-xl rounded-2xl p-4 border border-white/90 shadow-[0_8px_30px_rgba(0,0,0,0.18)]">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+                    <UserIcon class="w-3.5 h-3.5" />
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-[10px] font-bold text-slate-400 leading-none">ผู้จัดทำ</p>
+                    <p class="font-bold text-slate-800 truncate mt-0.5">{{ formatAuthor(item) }}</p>
+                  </div>
+                </div>
 
-              <span class="inline-flex items-center gap-1.5 text-xs sm:text-[13px] font-bold text-amber-500 group-hover:text-amber-600 transition-colors">
-                <span>See original</span>
-                <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-              </span>
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-7 h-7 rounded-lg bg-purple-100 text-[#582C83] flex items-center justify-center shrink-0">
+                    <GraduationCap class="w-3.5 h-3.5" />
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-[10px] font-bold text-slate-400 leading-none">อ.ที่ปรึกษา</p>
+                    <p class="font-bold text-slate-700 truncate mt-0.5">{{ formatAdvisor(item) }}</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Footer inside Frosted Dock -->
+              <div class="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-[11px] text-slate-500 font-medium min-w-0">
+                  <span v-if="item.Major?.major_name" class="font-bold text-slate-600 truncate">
+                    {{ shortMajorName(item.Major.major_name) }}
+                  </span>
+                  <span v-if="item.Major?.major_name" class="text-slate-300">•</span>
+                  <span class="text-slate-400 shrink-0">{{ formatRelativeThaiDate(item.created_at) }}</span>
+                </div>
+
+                <div class="flex items-center gap-2.5 shrink-0">
+                  <a
+                    v-if="item.file_url"
+                    :href="item.file_url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    @click.stop
+                    class="inline-flex items-center gap-1 text-xs font-bold text-slate-600 hover:text-slate-950 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 transition"
+                    title="เปิดไฟล์ PDF ต้นฉบับ"
+                  >
+                    <FileText class="w-3.5 h-3.5" />
+                    <span>PDF</span>
+                    <ExternalLink class="w-3 h-3" />
+                  </a>
+
+                  <span class="inline-flex items-center gap-1 text-xs sm:text-[13px] font-extrabold text-amber-600 group-hover:text-amber-500 transition-colors">
+                    <span>ดูโปรเจกต์</span>
+                    <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
         </article>
       </div>
 
-      <!-- ================= 6B. PORTRAIT BOOK GRID (MATCHING HOMEPAGE NEW UPDATES) ================= -->
+      <!-- ================= 6B. 3-COLUMN BANNER SHOWCASE GRID ================= -->
       <div
         v-else
         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
@@ -727,48 +740,57 @@ useHead({
           v-for="(item, idx) in filteredProjects"
           :key="item.idsheet || `port-${idx}`"
           @click="openProject(item)"
-          class="group bg-white rounded-[24px] border border-slate-200/85 p-4 sm:p-5 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_20px_42px_rgba(15,23,42,0.095)] hover:border-amber-300/80 hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full cursor-pointer"
+          class="group bg-white rounded-[26px] border border-slate-200/85 overflow-hidden shadow-[0_8px_28px_rgba(15,23,42,0.045)] hover:shadow-[0_22px_44px_rgba(15,23,42,0.11)] hover:border-amber-300/80 hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full cursor-pointer"
         >
-          <!-- Top: Large Vertical Thesis Book Cover -->
-          <div class="relative">
-            <ThesisCover :sheet="item" size="lg" />
-          </div>
+          <!-- Top: 16:9 Project Banner Stage -->
+          <div class="relative aspect-[16/10] w-full overflow-hidden">
+            <ProjectBanner :sheet="item" overlay="portrait" />
 
-          <!-- Middle: Metadata -->
-          <div class="pt-4 pb-3.5 px-1 flex-1 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <span
-                  v-if="item.Subject?.subject_name"
-                  class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-[10px] font-bold truncate"
-                >
-                  {{ item.Subject.subject_name }}
-                </span>
-                <span class="text-[10px] font-mono font-bold text-slate-400 shrink-0">
-                  พ.ศ. {{ getBuddhistYear(item.created_at) }}
-                </span>
-              </div>
+            <!-- Top Floating Badges -->
+            <div class="absolute top-3.5 inset-x-3.5 flex items-center justify-between gap-2 z-10">
+              <span
+                v-if="item.Subject?.subject_name"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-md border border-white/30 text-white text-[10px] font-bold truncate max-w-[70%]"
+              >
+                <Sparkles class="w-2.5 h-2.5 text-amber-300 shrink-0" />
+                <span class="truncate">{{ item.Subject.subject_name }}</span>
+              </span>
 
-              <h2 class="font-heading font-extrabold text-[15px] sm:text-[17px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug line-clamp-1">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/45 backdrop-blur-md border border-white/20 text-amber-300 text-[10px] font-mono font-bold shrink-0">
+                พ.ศ. {{ getBuddhistYear(item.created_at) }}
+              </span>
+            </div>
+
+            <!-- Bottom Title over Banner -->
+            <div class="absolute bottom-3 inset-x-4 z-10">
+              <h2 class="font-heading font-extrabold text-base sm:text-lg text-white group-hover:text-amber-300 transition-colors leading-snug line-clamp-2 drop-shadow-[0_2px_8px_rgba(0,0,0,0.75)]">
                 {{ item.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
               </h2>
-
-              <p class="text-xs text-slate-500 font-medium mt-1.5 truncate">
-                โดย {{ formatAuthor(item) }}
-              </p>
-              <p class="text-xs text-slate-400 font-normal mt-0.5 truncate">
-                อ.ที่ปรึกษา: {{ formatAdvisor(item) }}
-              </p>
             </div>
           </div>
 
-          <!-- Bottom: Relative Update Time & Chevron -->
-          <div class="pt-3 px-1 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs text-slate-400 font-medium">
-            <span>{{ formatRelativeThaiDate(item.created_at) }}</span>
-            <span class="inline-flex items-center gap-1 font-bold text-amber-500 group-hover:text-amber-600">
-              <span>ดูรายละเอียด</span>
-              <ChevronRight class="w-4 h-4 group-hover:translate-x-0.5 transition-transform shrink-0" />
-            </span>
+          <!-- Card Body -->
+          <div class="p-5 flex-1 flex flex-col justify-between">
+            <div class="space-y-2 text-xs">
+              <div class="flex items-center gap-2 text-slate-600">
+                <UserIcon class="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                <span class="text-slate-400">โดย:</span>
+                <span class="font-bold text-slate-800 truncate">{{ formatAuthor(item) }}</span>
+              </div>
+              <div class="flex items-center gap-2 text-slate-600">
+                <GraduationCap class="w-3.5 h-3.5 text-[#582C83] shrink-0" />
+                <span class="text-slate-400">อ.ที่ปรึกษา:</span>
+                <span class="font-semibold text-slate-700 truncate">{{ formatAdvisor(item) }}</span>
+              </div>
+            </div>
+
+            <div class="pt-3.5 mt-4 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs text-slate-400 font-medium">
+              <span>{{ formatRelativeThaiDate(item.created_at) }}</span>
+              <span class="inline-flex items-center gap-1 font-extrabold text-amber-600 group-hover:text-amber-500">
+                <span>ดูโปรเจกต์</span>
+                <ChevronRight class="w-4 h-4 group-hover:translate-x-0.5 transition-transform shrink-0" />
+              </span>
+            </div>
           </div>
         </article>
       </div>

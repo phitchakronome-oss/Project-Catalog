@@ -107,35 +107,38 @@ const formatAuthor = (item: Sheet): string => {
       <div
         v-for="(s, idx) in sheetsToDisplay"
         :key="s.idsheet || s.created_at || idx"
-        class="group bg-white rounded-[24px] border border-slate-200/85 p-4 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_18px_38px_rgba(15,23,42,0.085)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
+        class="group bg-white rounded-[24px] border border-slate-200/85 overflow-hidden shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_18px_38px_rgba(15,23,42,0.085)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
       >
         <NuxtLink
           :to="s.idsheet ? `/content/${s.idsheet}` : s.file_url"
           :target="s.idsheet ? undefined : '_blank'"
           class="flex flex-col h-full justify-between"
         >
-          <!-- Realistic Thesis Book Cover -->
+          <!-- 16:9 Project Banner Header -->
           <div>
-            <ThesisCover :sheet="s" size="lg" />
+            <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+              <ProjectBanner :sheet="s" overlay="portrait" />
 
-            <div class="pt-3.5 pb-2 px-1">
               <span
                 v-if="s.Subject?.subject_name"
-                class="inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-[10px] font-bold mb-1.5 max-w-full truncate"
+                class="absolute top-3 left-3 z-10 inline-block px-2.5 py-0.5 rounded-full bg-slate-950/60 text-amber-300 border border-white/15 backdrop-blur-md text-[10px] font-bold max-w-[80%] truncate"
               >
                 {{ s.Subject.subject_name }}
               </span>
-              <h3 class="font-heading font-extrabold text-slate-900 group-hover:text-amber-600 transition-colors text-sm sm:text-base leading-snug line-clamp-1">
+            </div>
+
+            <div class="p-4 pb-2">
+              <h3 class="font-heading font-extrabold text-slate-900 group-hover:text-amber-600 transition-colors text-sm sm:text-base leading-snug line-clamp-2">
                 {{ s.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
               </h3>
-              <p class="text-xs text-slate-400 font-medium mt-1 truncate">
+              <p class="text-xs text-slate-400 font-medium mt-1.5 truncate">
                 โดย {{ formatAuthor(s) }}
               </p>
             </div>
           </div>
 
           <!-- Footer Action Row -->
-          <div class="pt-3 mt-2 px-1 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500 group-hover:text-amber-600 transition-colors">
+          <div class="px-4 py-3 mt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-slate-500 group-hover:text-amber-600 transition-colors">
             <span class="flex items-center gap-1.5">
               <FileText class="w-3.5 h-3.5" />
               <span>{{ s.idsheet ? 'ดูรายละเอียด' : 'เปิดดูไฟล์ PDF' }}</span>
