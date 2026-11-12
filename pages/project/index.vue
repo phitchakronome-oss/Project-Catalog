@@ -542,9 +542,6 @@ useHead({
                 <option value="name">{{ t('project.sortName') }}</option>
               </select>
             </div>
-                <option value="name">ชื่อโครงงาน (ก-ฮ)</option>
-              </select>
-            </div>
 
             <!-- View Switcher -->
             <div class="bg-slate-100 p-1 rounded-xl flex items-center gap-1">

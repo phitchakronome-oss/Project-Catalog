@@ -59,10 +59,6 @@ watch(
   }
 )
 
-const toggleLanguage = () => {
-  lang.value = lang.value === 'th' ? 'en' : 'th'
-}
-
 const toggleSidebar = () => {
   isSidebarOpen.value = !isSidebarOpen.value
 }

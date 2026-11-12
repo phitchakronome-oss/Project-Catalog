@@ -1051,10 +1051,6 @@ useHead({
             </a>
           </div>
         </div>
-              <ExternalLink class="w-3 h-3" />
-            </a>
-          </div>
-        </div>
 
         <div class="md:w-1/2 w-full relative z-10">
           <img
