@@ -117,11 +117,10 @@ const sendMessage = async (textToSend?: string) => {
   }
 }
 
-// ฟังก์ชันแปลงข้อความธรรมดาให้แสดงเป็นย่อหน้าและ bullet สวยงาม
-const formatReply = (text: string) => {
-  // แทนที่ markdown link เบื้องต้น หรือเว้นบรรทัด
-  return text
-}
+import { formatChatMarkdown } from '~/utils/formatChatMarkdown'
+
+// ฟังก์ชันแปลง Markdown ในคำตอบของ AI ให้แสดงผลสวยงามปลอดภัย
+const formatReply = (text: string) => formatChatMarkdown(text)
 </script>
 
 <template>
@@ -277,7 +276,8 @@ const formatReply = (text: string) => {
                     : 'bg-white text-slate-800 border border-slate-200/80 rounded-tl-xs'
                 ]"
               >
-                <div>{{ msg.text }}</div>
+                <div v-if="msg.role === 'model'" v-html="formatReply(msg.text)" />
+                <div v-else>{{ msg.text }}</div>
 
                 <!-- Web Search Sources -->
                 <div v-if="msg.sources && msg.sources.length > 0" class="mt-2.5 pt-2 border-t border-slate-100 space-y-1">

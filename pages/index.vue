@@ -24,6 +24,7 @@ import type { Swiper as SwiperClass } from 'swiper'
 import 'swiper/css'
 
 import { supabase } from '~/composables/useSupabase'
+import { professorService } from '~/services'
 import { useLanguage } from '~/composables/useLanguage'
 import type { Sheet } from '~/model'
 
@@ -98,14 +99,14 @@ const animateCounter = (refVal: { value: number }, target: number, duration = 80
 
 const fetchHeroStats = async () => {
   try {
-    const [sheetsRes, profRes, accRes] = await Promise.all([
+    const [sheetsRes, profList, accRes] = await Promise.all([
       supabase.from('Sheet').select('*', { count: 'exact', head: true }),
-      supabase.from('Professor').select('*', { count: 'exact', head: true }),
+      professorService.getAllWithDetails(),
       supabase.from('Account').select('*', { count: 'exact', head: true })
     ])
 
     const p = sheetsRes.count ?? 0
-    const prof = profRes.count ?? 0
+    const prof = profList.length
     const s = accRes.count ?? 0
 
     animateCounter(projectCount, p)

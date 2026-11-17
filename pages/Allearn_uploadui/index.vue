@@ -20,6 +20,7 @@ import {
 } from 'lucide-vue-next'
 import { useAcademic } from '~/composables/useAcademic'
 import { useSheets } from '~/composables/useSheets'
+import { useAuth } from '~/composables/useAuth'
 import {
   DEFAULT_BANNER_PRESETS,
   BANNER_RECOMMENDED_WIDTH,
@@ -38,6 +39,7 @@ const bannerInputRef = ref<HTMLInputElement | null>(null)
 
 const { fetchSubjects, fetchMajorsAndYears, fetchProfessorsBySubject } = useAcademic()
 const { uploadAndCreateSheet } = useSheets()
+const { currentUser, checkAuth } = useAuth()
 
 const subjects = ref<Subject[]>([])
 const professors = ref<FormProf[]>([])
@@ -80,18 +82,21 @@ const fetchData = async () => {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
   if (import.meta.client) {
-    const idacc = sessionStorage.getItem('idacc')
-    const savedName = sessionStorage.getItem('name') || sessionStorage.getItem('username')
-    if (savedName) {
-      currentUserName.value = savedName
-    }
+    const user = await checkAuth()
+    const idacc = user?.idacc || sessionStorage.getItem('idacc') || localStorage.getItem('idacc')
     if (!idacc) {
-      navigateTo('/login')
-    } else {
-      fetchData()
+      navigateTo('/login?redirect=/Allearn_uploadui')
+      return
     }
+    const fullName = user
+      ? `${user.name || ''} ${user.surname || ''}`.trim()
+      : sessionStorage.getItem('name') || localStorage.getItem('name') || ''
+    if (fullName) {
+      currentUserName.value = fullName
+    }
+    fetchData()
   }
 })
 
@@ -208,7 +213,7 @@ const handleUpload = async () => {
   errorMsg.value = ''
 
   if (!import.meta.client) return
-  const idacc = sessionStorage.getItem('idacc')
+  const idacc = currentUser.value?.idacc || sessionStorage.getItem('idacc') || localStorage.getItem('idacc')
 
   if (!idacc) {
     errorMsg.value = 'Session หมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง'

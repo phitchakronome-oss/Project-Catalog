@@ -11,15 +11,15 @@ const { t, currentLang } = useLanguage()
       <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-slate-800">
         <!-- Faculty Brand Column -->
         <div class="md:col-span-5 space-y-4">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-rmutp-violet text-white flex items-center justify-center font-heading font-black text-sm shadow-sm">
-              SCI
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-full overflow-hidden ring-2 ring-amber-400 shadow-sm shrink-0 bg-white">
+              <img src="/images/logosci.jpg" alt="Science and Technology Logo" class="w-full h-full object-cover" />
             </div>
             <div class="flex flex-col">
               <span class="font-heading text-lg font-black text-white tracking-tight leading-none">
-                RMUTP<span class="text-rmutp-amber">.SCI</span>
+                RMUTP<span class="text-amber-400">.SCI</span>
               </span>
-              <span class="text-[11px] text-slate-400 font-medium">{{ t('footer.facultyName') }}</span>
+              <span class="text-[11px] text-slate-400 font-medium mt-0.5">{{ t('footer.facultyName') }}</span>
             </div>
           </div>
           <p class="text-slate-400 text-xs leading-relaxed max-w-sm">

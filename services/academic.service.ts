@@ -1,4 +1,5 @@
 import { supabase } from '~/composables/useSupabase'
+import { professorService } from './professor.service'
 import type { Major, Year, Subject } from '~/model'
 
 export const academicService = {
@@ -33,19 +34,23 @@ export const academicService = {
   },
 
   async getProfessorsBySubject(idsubject: string | number): Promise<{ id: string | number; name: string }[]> {
-    const { data, error } = await supabase
-      .from('professor_subject')
-      .select('idprofessor, Professor(name, surname)')
-      .eq('idsubject', idsubject)
-
-    if (error) throw error
-
-    return (
-      data?.map((p: any) => ({
-        id: p.idprofessor,
-        name: p.Professor ? `${p.Professor.name} ${p.Professor.surname}` : 'ไม่ระบุชื่อ'
-      })) || []
+    const allProfs = await professorService.getAllWithDetails()
+    const matched = allProfs.filter((p) =>
+      (p.subjectsList || []).some((s) => String(s.idsubject) === String(idsubject))
     )
+
+    if (matched.length > 0) {
+      return matched.map((p) => ({
+        id: p.idprofessor,
+        name: `${p.name || ''} ${p.surname || ''}`.trim() || 'ไม่ระบุชื่อ'
+      }))
+    }
+
+    // Fallback to all faculty advisors if subject has no explicit mapping yet
+    return allProfs.map((p) => ({
+      id: p.idprofessor,
+      name: `${p.name || ''} ${p.surname || ''}`.trim() || 'ไม่ระบุชื่อ'
+    }))
   },
 
   async createSubject(subject_name: string): Promise<Subject> {

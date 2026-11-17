@@ -13,6 +13,7 @@ import {
   Globe,
   ExternalLink
 } from 'lucide-vue-next'
+import { formatChatMarkdown } from '~/utils/formatChatMarkdown'
 
 interface SourceItem {
   title: string
@@ -222,7 +223,8 @@ useHead({
                     : 'bg-white text-slate-800 border border-slate-200/80 rounded-tl-xs'
                 ]"
               >
-                <div>{{ msg.text }}</div>
+                <div v-if="msg.role === 'model'" v-html="formatChatMarkdown(msg.text)" />
+                <div v-else>{{ msg.text }}</div>
 
                 <!-- Web Search Sources -->
                 <div v-if="msg.sources && msg.sources.length > 0" class="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5">

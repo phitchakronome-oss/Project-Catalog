@@ -1,9 +1,14 @@
 import { supabase } from '~/composables/useSupabase'
 import type { Account, RegisterPayload } from '~/model'
 
+const sanitizeFilterValue = (val: string): string => {
+  return val.replace(/[,()"'\\]/g, '').trim()
+}
+
 export const authService = {
   async login(identifier: string, password: string): Promise<Account | null> {
-    const cleanId = identifier.trim()
+    const cleanId = sanitizeFilterValue(identifier)
+    if (!cleanId) return null
     const idNoHyphen = cleanId.replace(/-/g, '')
     const idWithHyphen = cleanId.includes('-')
       ? cleanId
@@ -13,7 +18,7 @@ export const authService = {
     try {
       const { data, error } = await supabase
         .from('Account')
-        .select('idacc, role, profile_img, auser, name, surname, student_id')
+        .select('idacc, role, profile_img, auser, name, surname, student_id, idmajor, idyear')
         .or(`auser.eq.${cleanId},student_id.eq.${cleanId},student_id.eq.${idNoHyphen},student_id.eq.${idWithHyphen}`)
         .eq('apass', password)
         .limit(1)
@@ -28,7 +33,7 @@ export const authService = {
     // 2. Fallback to auser
     const { data: userData, error: userError } = await supabase
       .from('Account')
-      .select('idacc, role, profile_img, auser, name, surname')
+      .select('idacc, role, profile_img, auser, name, surname, idmajor, idyear')
       .or(`auser.eq.${cleanId},auser.eq.${idNoHyphen},auser.eq.${idWithHyphen}`)
       .eq('apass', password)
       .limit(1)
@@ -179,7 +184,7 @@ export const authService = {
   async getAllUsersForAdmin(): Promise<Account[]> {
     const { data, error } = await supabase
       .from('Account')
-      .select('*, Sheet(count)')
+      .select('idacc, auser, name, surname, role, student_id, profile_img, idmajor, idyear, created_at, Sheet(count)')
       .order('role', { ascending: true })
 
     if (error) throw error

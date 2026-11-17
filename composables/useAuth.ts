@@ -1,14 +1,37 @@
-import { supabase } from '~/composables/useSupabase'
-import type { Account } from '~/model'
+import { authService } from '~/services'
+import type { Account, RegisterPayload } from '~/model'
 
-export interface RegisterPayload {
-  username: string
-  studentId?: string
-  password: string
-  fname: string
-  lname: string
-  idmajor: string | number
-  idyear: string | number
+export type { RegisterPayload }
+
+const getStoredItem = (key: string): string | null => {
+  if (!import.meta.client) return null
+  return sessionStorage.getItem(key) || localStorage.getItem(key)
+}
+
+const setStoredItem = (key: string, value: string) => {
+  if (!import.meta.client) return
+  sessionStorage.setItem(key, value)
+  localStorage.setItem(key, value)
+}
+
+const clearStoredAuth = () => {
+  if (!import.meta.client) return
+  const keys = ['idacc', 'role', 'name', 'profile_img']
+  keys.forEach((k) => {
+    sessionStorage.removeItem(k)
+    localStorage.removeItem(k)
+  })
+}
+
+const syncAccountToStorage = (acc: Account) => {
+  if (!import.meta.client) return
+  setStoredItem('idacc', acc.idacc)
+  if (acc.role) setStoredItem('role', acc.role)
+  const fullName = `${acc.name || ''} ${acc.surname || ''}`.trim()
+  if (fullName) setStoredItem('name', fullName)
+  if (acc.profile_img) {
+    setStoredItem('profile_img', acc.profile_img)
+  }
 }
 
 export function useAuth() {
@@ -20,7 +43,7 @@ export function useAuth() {
 
   const checkAuth = async (): Promise<Account | null> => {
     if (!import.meta.client) return null
-    const idacc = sessionStorage.getItem('idacc')
+    const idacc = getStoredItem('idacc')
     if (!idacc) {
       isAuthenticated.value = false
       currentUser.value = null
@@ -30,22 +53,18 @@ export function useAuth() {
     try {
       isLoading.value = true
       error.value = null
-      const { data, error: err } = await supabase
-        .from('Account')
-        .select('*, Major(major_name), Year(year)')
-        .eq('idacc', idacc)
-        .single()
+      const account = await authService.getAccountById(idacc)
 
-      if (err || !data) {
-        logout()
+      if (!account) {
+        clearStoredAuth()
+        currentUser.value = null
+        isAuthenticated.value = false
         return null
       }
 
-      currentUser.value = data as unknown as Account
+      currentUser.value = account
       isAuthenticated.value = true
-      if (data.profile_img) {
-        sessionStorage.setItem('profile_img', data.profile_img)
-      }
+      syncAccountToStorage(account)
       return currentUser.value
     } catch (err: any) {
       error.value = err.message || 'Error verifying auth'
@@ -61,65 +80,17 @@ export function useAuth() {
     isLoading.value = true
     error.value = null
 
-    const cleanId = identifier.trim()
-    const idNoHyphen = cleanId.replace(/-/g, '')
-    const idWithHyphen = cleanId.includes('-')
-      ? cleanId
-      : (cleanId.length === 13 ? `${cleanId.slice(0, 12)}-${cleanId.slice(12)}` : cleanId)
-
     try {
-      // 1. ลองค้นหาด้วยทั้ง auser และ student_id (กรณีตารางมีคอลัมน์ student_id)
-      try {
-        const { data: accountsWithStudentId, error: studentIdErr } = await supabase
-          .from('Account')
-          .select('idacc, role, name, surname, profile_img, auser')
-          .or(`auser.eq.${cleanId},student_id.eq.${cleanId},student_id.eq.${idNoHyphen},student_id.eq.${idWithHyphen}`)
-          .eq('apass', password)
-          .limit(1)
-
-        if (!studentIdErr && accountsWithStudentId && accountsWithStudentId.length > 0) {
-          const acc = accountsWithStudentId[0] as unknown as Account
-          currentUser.value = acc
-          isAuthenticated.value = true
-
-          if (import.meta.client) {
-            sessionStorage.setItem('idacc', acc.idacc)
-            sessionStorage.setItem('role', acc.role)
-            if (acc.profile_img) {
-              sessionStorage.setItem('profile_img', acc.profile_img)
-            }
-          }
-          return acc
-        }
-      } catch {
-        // ข้ามหากคอลัมน์ student_id ยังไม่ได้สร้างในฐานข้อมูล
+      const acc = await authService.login(identifier, password)
+      if (!acc) {
+        error.value = 'ชื่อผู้ใช้/รหัสนักศึกษา หรือรหัสผ่านไม่ถูกต้อง'
+        return null
       }
 
-      // 2. ค้นหาด้วย auser (รองรับทั้งแบบมีขีดและไม่มีขีด)
-      const { data: accountsByUser, error: userErr } = await supabase
-        .from('Account')
-        .select('idacc, role, name, surname, profile_img, auser')
-        .or(`auser.eq.${cleanId},auser.eq.${idNoHyphen},auser.eq.${idWithHyphen}`)
-        .eq('apass', password)
-        .limit(1)
-
-      if (!userErr && accountsByUser && accountsByUser.length > 0) {
-        const acc = accountsByUser[0] as unknown as Account
-        currentUser.value = acc
-        isAuthenticated.value = true
-
-        if (import.meta.client) {
-          sessionStorage.setItem('idacc', acc.idacc)
-          sessionStorage.setItem('role', acc.role)
-          if (acc.profile_img) {
-            sessionStorage.setItem('profile_img', acc.profile_img)
-          }
-        }
-        return acc
-      }
-
-      error.value = 'ชื่อผู้ใช้/รหัสนักศึกษา หรือรหัสผ่านไม่ถูกต้อง'
-      return null
+      currentUser.value = acc
+      isAuthenticated.value = true
+      syncAccountToStorage(acc)
+      return acc
     } catch (err: any) {
       error.value = err.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ'
       console.error(err)
@@ -133,35 +104,7 @@ export function useAuth() {
     isLoading.value = true
     error.value = null
     try {
-      const baseData: any = {
-        idacc: crypto.randomUUID(),
-        auser: payload.username,
-        apass: payload.password,
-        name: payload.fname,
-        surname: payload.lname,
-        idmajor: payload.idmajor,
-        idyear: payload.idyear,
-        role: 'user'
-      }
-
-      if (payload.studentId) {
-        // Try insert with student_id column if present in table
-        const { error: errWithStudentId } = await supabase.from('Account').insert({
-          ...baseData,
-          student_id: payload.studentId
-        })
-        if (!errWithStudentId) {
-          return true
-        }
-      }
-
-      const { error: err } = await supabase.from('Account').insert(baseData)
-
-      if (err) {
-        error.value = err.message
-        throw err
-      }
-
+      await authService.register(payload)
       return true
     } catch (err: any) {
       error.value = err.message || 'Error registering account'
@@ -173,6 +116,7 @@ export function useAuth() {
 
   const logout = () => {
     if (import.meta.client) {
+      clearStoredAuth()
       sessionStorage.clear()
       currentUser.value = null
       isAuthenticated.value = false

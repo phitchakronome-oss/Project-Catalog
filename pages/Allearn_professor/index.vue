@@ -17,6 +17,7 @@ import {
   ChevronRight
 } from 'lucide-vue-next'
 import { supabase } from '~/composables/useSupabase'
+import { professorService } from '~/services'
 import type { Professor, Major, Sheet, Subject } from '~/model'
 
 interface EnrichedProfessor extends Professor {
@@ -95,9 +96,8 @@ const handleImgError = (e: Event, profId?: string | number) => {
 const fetchAdvisorDirectory = async () => {
   loading.value = true
   try {
-    const [profRes, profSubRes, sheetsRes, majorsRes] = await Promise.all([
-      supabase.from('Professor').select('*, Major(idmajor, major_name)').order('idprofessor'),
-      supabase.from('professor_subject').select('idprofessor, Subject(idsubject, subject_name, idyear)'),
+    const [detailedProfs, sheetsRes, majorsRes] = await Promise.all([
+      professorService.getAllWithDetails(),
       supabase
         .from('Sheet')
         .select('*, Account(name, surname, idyear), Subject(subject_name, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)')
@@ -105,25 +105,9 @@ const fetchAdvisorDirectory = async () => {
       supabase.from('Major').select('*').order('idmajor')
     ])
 
-    const rawProfs = (profRes.data as any[]) || []
-    const rawProfSubs = (profSubRes.data as any[]) || []
     const rawSheets = (sheetsRes.data as unknown as Sheet[]) || []
-
     allSheets.value = rawSheets
     majors.value = (majorsRes.data as Major[]) || []
-
-    // Map subjects by professor ID
-    const subMap = new Map<string, Subject[]>()
-    rawProfSubs.forEach((row) => {
-      const pid = String(row.idprofessor || '')
-      if (pid && row.Subject) {
-        const list = subMap.get(pid) || []
-        if (!list.some((s) => s.idsubject === row.Subject.idsubject)) {
-          list.push(row.Subject)
-        }
-        subMap.set(pid, list)
-      }
-    })
 
     // Count projects supervised by each professor
     const projCountMap = new Map<string, number>()
@@ -134,7 +118,7 @@ const fetchAdvisorDirectory = async () => {
       }
     })
 
-    allProfessors.value = rawProfs.map((p) => {
+    allProfessors.value = detailedProfs.map((p) => {
       const pid = String(p.idprofessor || '')
       const cName = cleanText(p.name)
       const cSurname = cleanText(p.surname)
@@ -147,7 +131,7 @@ const fetchAdvisorDirectory = async () => {
         name: cName,
         surname: cSurname,
         professor_email: cleanEmail(p.professor_email),
-        subjectsList: subMap.get(pid) || [],
+        subjectsList: p.subjectsList || [],
         projectCount: projCountMap.get(pid) || 0,
         isGeneralGroup
       }

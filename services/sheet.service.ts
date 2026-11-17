@@ -53,7 +53,7 @@ export const sheetService = {
   async getAllForAdmin(): Promise<Sheet[]> {
     const { data, error } = await supabase
       .from('Sheet')
-      .select('*, Account(name, surname), Subject(subject_name)')
+      .select('*, Account(name, surname), Subject(subject_name), Professor(idprofessor, name, surname), Major(idmajor, major_name)')
       .order('created_at', { ascending: false })
 
     if (error) throw error
@@ -156,5 +156,47 @@ export const sheetService = {
       .eq('idsheet', idsheet)
 
     if (error) throw error
+  },
+
+  async getFavoriteStatus(idsheet: string | number, idacc?: string | null): Promise<{ count: number; isFavorited: boolean }> {
+    const { data, error } = await supabase
+      .from('favsheet')
+      .select('idacc')
+      .eq('idsheet', idsheet)
+
+    if (error) throw error
+    const rows = data || []
+    return {
+      count: rows.length,
+      isFavorited: idacc ? rows.some((r: any) => String(r.idacc) === String(idacc)) : false
+    }
+  },
+
+  async toggleFavorite(idsheet: string | number, idacc: string): Promise<{ isFavorited: boolean; count: number }> {
+    const { data: existing, error: checkErr } = await supabase
+      .from('favsheet')
+      .select('idfav')
+      .eq('idsheet', idsheet)
+      .eq('idacc', idacc)
+      .limit(1)
+
+    if (checkErr) throw checkErr
+
+    if (existing && existing.length > 0) {
+      const { error: delErr } = await supabase
+        .from('favsheet')
+        .delete()
+        .eq('idsheet', idsheet)
+        .eq('idacc', idacc)
+      if (delErr) throw delErr
+    } else {
+      const { error: insErr } = await supabase
+        .from('favsheet')
+        .insert([{ idsheet, idacc }])
+      if (insErr) throw insErr
+    }
+
+    const updated = await this.getFavoriteStatus(idsheet, idacc)
+    return updated
   }
 }

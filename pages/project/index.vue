@@ -22,6 +22,7 @@ import {
   Image as ImageIcon
 } from 'lucide-vue-next'
 import { supabase } from '~/composables/useSupabase'
+import { professorService } from '~/services'
 import { useLanguage } from '~/composables/useLanguage'
 import type { Sheet, Major, Professor, Year } from '~/model'
 
@@ -123,13 +124,13 @@ const shortMajorName = (name?: string): string => {
 const fetchCatalogData = async () => {
   loading.value = true
   try {
-    const [sheetsRes, majorsRes, profsRes, yearsRes, favRes, commentRes] = await Promise.all([
+    const [sheetsRes, majorsRes, profList, yearsRes, favRes, commentRes] = await Promise.all([
       supabase
         .from('Sheet')
         .select('*, Account(name, surname, idyear), Subject(subject_name, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)')
         .order('created_at', { ascending: false }),
       supabase.from('Major').select('*').order('idmajor'),
-      supabase.from('Professor').select('idprofessor, name, surname').order('idprofessor'),
+      professorService.getAllWithDetails(),
       supabase.from('Year').select('*').order('idyear'),
       supabase.from('favsheet').select('idsheet'),
       supabase.from('comment').select('idsheet')
@@ -161,7 +162,7 @@ const fetchCatalogData = async () => {
     })
 
     majors.value = (majorsRes.data as Major[]) || []
-    professors.value = ((profsRes.data as Professor[]) || []).filter(
+    professors.value = (profList || []).filter(
       (p) => !cleanText(p.name).startsWith('อาจารย์ หมวด') && cleanText(p.surname) !== 'ที่ปรึกษา'
     )
     years.value = (yearsRes.data as Year[]) || []

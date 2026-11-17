@@ -112,12 +112,7 @@ watch(
           ]"
         >
           <FileCheck2 class="w-4 h-4 text-amber-500 shrink-0 group-hover:scale-110 transition-transform" />
-          <div class="flex items-center gap-2">
-            <span>{{ t('sidebar.pdfprint') }}</span>
-            <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
-              NEW
-            </span>
-          </div>
+          <span>{{ t('sidebar.pdfprint') }}</span>
         </a>
 
         <!-- Upload -->

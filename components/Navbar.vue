@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { User, Search, Menu, X, LogOut, LayoutGrid } from 'lucide-vue-next'
+import { User, Search, Menu, X, LogOut, LayoutGrid, ShieldCheck } from 'lucide-vue-next'
 import { useAuth } from '~/composables/useAuth'
 import { useLanguage } from '~/composables/useLanguage'
 
@@ -12,23 +12,36 @@ const isSidebarOpen = useState<boolean>('sidebar_open', () => false)
 const isMobileOpen = ref<boolean>(false)
 const localProfileImg = ref<string>('')
 
+const isAdmin = computed(() => {
+  const role =
+    currentUser.value?.role ||
+    (import.meta.client ? sessionStorage.getItem('role') || localStorage.getItem('role') : '') ||
+    ''
+  return role.toLowerCase() === 'admin'
+})
+
 // Computed avatar image: checks currentUser state first, then local/sessionStorage
 const userProfileImg = computed(() => {
   if (currentUser.value?.profile_img) return currentUser.value.profile_img
   if (localProfileImg.value) return localProfileImg.value
   if (import.meta.client) {
-    return sessionStorage.getItem('profile_img') || ''
+    return sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
   }
   return ''
 })
 
 const displayName = computed(() => {
-  return currentUser.value?.name || currentUser.value?.auser || (import.meta.client ? sessionStorage.getItem('name') : '') || 'User'
+  return (
+    currentUser.value?.name ||
+    currentUser.value?.auser ||
+    (import.meta.client ? sessionStorage.getItem('name') || localStorage.getItem('name') : '') ||
+    'User'
+  )
 })
 
 const handleProfileUpdated = async () => {
   if (import.meta.client) {
-    localProfileImg.value = sessionStorage.getItem('profile_img') || ''
+    localProfileImg.value = sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
     await checkAuth()
   }
 }
@@ -36,7 +49,7 @@ const handleProfileUpdated = async () => {
 onMounted(async () => {
   initLanguage()
   if (import.meta.client) {
-    localProfileImg.value = sessionStorage.getItem('profile_img') || ''
+    localProfileImg.value = sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
     window.addEventListener('profile-updated', handleProfileUpdated)
   }
   await checkAuth()
@@ -52,8 +65,8 @@ onUnmounted(() => {
 watch(
   () => route.path,
   async () => {
-    if (import.meta.client && sessionStorage.getItem('idacc')) {
-      localProfileImg.value = sessionStorage.getItem('profile_img') || ''
+    if (import.meta.client && (sessionStorage.getItem('idacc') || localStorage.getItem('idacc'))) {
+      localProfileImg.value = sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
       await checkAuth()
     }
   }
@@ -139,8 +152,19 @@ const toggleSidebar = () => {
           </NuxtLink>
         </div>
 
-        <!-- Action Icons (EN, Grid, Profile) -->
+        <!-- Action Icons (Admin, EN, Grid, Profile) -->
         <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <!-- Admin Dashboard Shortcut (Visible for Admin) -->
+          <NuxtLink
+            v-if="isAdmin"
+            to="/admin"
+            class="px-3 py-1 bg-gradient-to-r from-[#582C83] to-purple-800 hover:from-purple-800 hover:to-[#582C83] text-amber-300 rounded-lg text-xs font-extrabold transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+            title="เข้าสู่หน้าจัดการระบบ (Admin Panel)"
+          >
+            <ShieldCheck class="w-3.5 h-3.5 text-amber-400" />
+            <span class="hidden sm:inline">Admin</span>
+          </NuxtLink>
+
           <!-- Language Switcher -->
           <button
             type="button"

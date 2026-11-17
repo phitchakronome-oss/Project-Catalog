@@ -13,9 +13,12 @@ import {
   Upload,
   Sparkles,
   CheckCircle2,
-  X
+  X,
+  Heart
 } from 'lucide-vue-next'
 import { useSheets } from '~/composables/useSheets'
+import { useAuth } from '~/composables/useAuth'
+import { sheetService } from '~/services'
 import {
   DEFAULT_BANNER_PRESETS,
   BANNER_RECOMMENDED_WIDTH,
@@ -27,6 +30,20 @@ const route = useRoute()
 const idsheet = computed(() => route.params.idsheet as string)
 
 const { currentSheet: sheet, loading, fetchSheetDetail, updateSheetBanner } = useSheets()
+const { currentUser, checkAuth } = useAuth()
+
+// Ownership & Admin check for banner editing
+const canEditSheet = computed(() => {
+  if (!currentUser.value || !sheet.value) return false
+  const isAdmin = currentUser.value.role?.toLowerCase() === 'admin'
+  const isOwner = String(sheet.value.idacc || '') === String(currentUser.value.idacc || '')
+  return isAdmin || isOwner
+})
+
+// Favorite state
+const isFavorited = ref(false)
+const favoriteCount = ref(0)
+const isTogglingFavorite = ref(false)
 
 // Banner editor state on detail page
 const showBannerPanel = ref(false)
@@ -68,10 +85,12 @@ const buddhistYear = computed(() => {
 const currentBannerInfo = computed(() => resolveBannerForSheet(sheet.value))
 
 const triggerBannerFileSelect = () => {
+  if (!canEditSheet.value) return
   bannerInputRef.value?.click()
 }
 
 const onBannerFileSelected = (e: Event) => {
+  if (!canEditSheet.value) return
   const target = e.target as HTMLInputElement
   const file = target.files?.[0]
   if (!file) return
@@ -89,7 +108,7 @@ const onBannerFileSelected = (e: Event) => {
 
 const onBannerCropped = async (payload: { file: File; previewUrl: string }) => {
   showCropperModal.value = false
-  if (!sheet.value?.idsheet) return
+  if (!sheet.value?.idsheet || !canEditSheet.value) return
 
   isSavingBanner.value = true
   try {
@@ -107,7 +126,7 @@ const onBannerCropped = async (payload: { file: File; previewUrl: string }) => {
 }
 
 const applyPresetBanner = async (presetId: string | null) => {
-  if (!sheet.value?.idsheet) return
+  if (!sheet.value?.idsheet || !canEditSheet.value) return
   isSavingBanner.value = true
   try {
     await updateSheetBanner(sheet.value.idsheet, null, presetId)
@@ -123,9 +142,40 @@ const applyPresetBanner = async (presetId: string | null) => {
   }
 }
 
+const loadFavoriteStatus = async () => {
+  if (!idsheet.value) return
+  try {
+    const status = await sheetService.getFavoriteStatus(idsheet.value, currentUser.value?.idacc)
+    isFavorited.value = status.isFavorited
+    favoriteCount.value = status.count
+  } catch (err) {
+    console.error('Failed to load favorite status:', err)
+  }
+}
+
+const handleToggleFavorite = async () => {
+  if (!currentUser.value?.idacc) {
+    navigateTo(`/login?redirect=${encodeURIComponent(route.fullPath)}`)
+    return
+  }
+  if (!sheet.value?.idsheet || isTogglingFavorite.value) return
+
+  isTogglingFavorite.value = true
+  try {
+    const res = await sheetService.toggleFavorite(sheet.value.idsheet, currentUser.value.idacc)
+    isFavorited.value = res.isFavorited
+    favoriteCount.value = res.count
+  } catch (err) {
+    console.error('Failed to toggle favorite:', err)
+  } finally {
+    isTogglingFavorite.value = false
+  }
+}
+
 onMounted(async () => {
+  await checkAuth()
   if (idsheet.value) {
-    await fetchSheetDetail(idsheet.value)
+    await Promise.all([fetchSheetDetail(idsheet.value), loadFavoriteStatus()])
   }
 })
 
@@ -220,8 +270,9 @@ useHead({
               </span>
             </div>
 
-            <!-- Customize Banner Trigger Button -->
+            <!-- Customize Banner Trigger Button (Only Owner or Admin) -->
             <button
+              v-if="canEditSheet"
               type="button"
               @click="showBannerPanel = !showBannerPanel"
               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-950/65 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/20 hover:border-amber-400 backdrop-blur-md text-xs font-bold transition shadow-sm cursor-pointer"
@@ -251,7 +302,7 @@ useHead({
 
         <!-- ================= COLLAPSIBLE BANNER CUSTOMIZER BAR ================= -->
         <div
-          v-if="showBannerPanel"
+          v-if="showBannerPanel && canEditSheet"
           class="bg-slate-900 text-white px-6 sm:px-10 py-6 border-b border-slate-800 space-y-4"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -375,6 +426,24 @@ useHead({
                 <ExternalLink class="w-3.5 h-3.5" />
               </a>
 
+              <button
+                type="button"
+                :disabled="isTogglingFavorite"
+                @click="handleToggleFavorite"
+                :class="[
+                  'inline-flex items-center gap-2 font-bold text-xs sm:text-sm px-5 py-3.5 rounded-xl border transition active:scale-95 cursor-pointer disabled:opacity-50',
+                  isFavorited
+                    ? 'bg-rose-50 border-rose-200 text-rose-600 hover:bg-rose-100'
+                    : 'bg-white border-slate-200 text-slate-700 hover:border-rose-300 hover:text-rose-600'
+                ]"
+              >
+                <Heart :class="['w-4 h-4', isFavorited ? 'fill-rose-500 text-rose-500' : '']" />
+                <span>{{ isFavorited ? 'ถูกใจแล้ว' : 'ถูกใจ' }}</span>
+                <span class="font-mono text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                  {{ favoriteCount }}
+                </span>
+              </button>
+
               <NuxtLink
                 to="/project"
                 class="inline-flex items-center gap-2 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm px-5 py-3.5 rounded-xl transition"
@@ -384,6 +453,7 @@ useHead({
             </div>
 
             <button
+              v-if="canEditSheet"
               type="button"
               @click="showBannerPanel = !showBannerPanel"
               class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-amber-600 transition cursor-pointer"

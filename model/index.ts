@@ -21,7 +21,10 @@ export interface Professor {
   Eng_name?: string;
   professor_email?: string;
   img_professor?: string | null;
+  idmajor?: number | string | null;
   Major?: Major | null;
+  subjectsList?: Subject[];
+  projectCount?: number;
 }
 
 export interface ProfessorSubject {

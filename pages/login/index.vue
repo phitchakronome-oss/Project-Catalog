@@ -12,37 +12,42 @@
     <!-- Back Button -->
     <NuxtLink
       to="/"
-      class="absolute top-8 left-8 z-20 bg-yellow-400 hover:bg-yellow-300 text-slate-900 px-5 py-2.5 rounded-full font-bold transition shadow-lg text-xs flex items-center gap-2 active:scale-95"
+      class="absolute top-6 left-6 sm:top-8 sm:left-8 z-20 bg-white/95 hover:bg-amber-500 text-slate-900 hover:text-white px-5 py-2.5 rounded-full font-bold transition shadow-lg text-xs flex items-center gap-2 active:scale-95"
     >
       <span>←</span> กลับหน้าหลัก
     </NuxtLink>
 
     <!-- Auth Card -->
-    <div class="relative z-20 bg-white p-6 sm:p-10 rounded-[2.5rem] shadow-2xl w-full max-w-lg border border-slate-100 my-8 transition-all">
+    <div class="relative z-20 bg-white p-6 sm:p-10 rounded-[28px] shadow-2xl w-full max-w-lg border border-slate-100 my-8 transition-all overflow-hidden">
+      <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#582C83] via-amber-500 to-amber-400" />
+
       <!-- Logo & Header -->
-      <div class="text-center mb-6">
-        <NuxtLink to="/" class="inline-block mb-2">
+      <div class="text-center mb-6 pt-1">
+        <NuxtLink to="/" class="inline-flex items-center justify-center gap-2.5 mb-3">
+          <div class="w-10 h-10 rounded-full overflow-hidden ring-2 ring-amber-400 shadow-sm bg-white">
+            <img src="/images/logosci.jpg" alt="RMUTP.SCI" class="w-full h-full object-cover" />
+          </div>
           <span class="font-heading text-2xl font-black text-slate-900 tracking-tight">
-            RMUTP.<span class="text-yellow-500">SCI</span>
+            RMUTP.<span class="text-amber-500">SCI</span>
           </span>
         </NuxtLink>
-        <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-800">
+        <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900">
           {{ isLogin ? 'เข้าสู่ระบบ' : 'สมัครสมาชิกนักศึกษา' }}
         </h2>
         <p class="text-slate-500 text-xs mt-1 font-medium">
-          {{ isLogin ? 'ยินดีต้อนรับสู่ระบบ RMUTP.SCI Platform' : 'สร้างบัญชีเพื่อเข้าถึงคลังชีทสรุปและบริการเฉพาะนักศึกษา คณะวิทย์' }}
+          {{ isLogin ? 'ยินดีต้อนรับสู่ระบบคลังโครงงานและบริการ คณะวิทยาศาสตร์และเทคโนโลยี' : 'สร้างบัญชีเพื่อเข้าถึงคลังโครงงานและบริการเฉพาะนักศึกษา คณะวิทย์ฯ' }}
         </p>
-        <div class="h-1 w-10 bg-yellow-400 mx-auto mt-3 rounded-full" />
+        <div class="h-1 w-12 bg-gradient-to-r from-[#582C83] to-amber-500 mx-auto mt-3 rounded-full" />
       </div>
 
       <!-- Success Alert -->
-      <div v-if="successMessage" class="mb-5 p-3.5 bg-green-50 border border-green-200 text-green-700 rounded-2xl text-xs font-medium text-center flex items-center justify-center gap-2">
+      <div v-if="successMessage" class="mb-5 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-xs font-medium text-center flex items-center justify-center gap-2">
         <span>✓</span>
         <span>{{ successMessage }}</span>
       </div>
 
       <!-- Error Alert -->
-      <div v-if="errorMessage" class="mb-5 p-3.5 bg-red-50 border border-red-200 text-red-600 rounded-2xl text-xs font-medium text-center">
+      <div v-if="errorMessage" class="mb-5 p-3.5 bg-rose-50 border border-rose-200 text-rose-600 rounded-2xl text-xs font-medium text-center">
         {{ errorMessage }}
       </div>
 
@@ -58,7 +63,7 @@
             required
             autocomplete="username"
             placeholder="เช่น 016630204001-1 หรือ username"
-            class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-yellow-400 focus:bg-white text-slate-900 transition shadow-xs"
+            class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 focus:bg-white text-slate-900 transition shadow-xs"
           />
         </div>
 
@@ -73,7 +78,7 @@
               required
               autocomplete="current-password"
               placeholder="••••••••"
-              class="w-full pl-4 pr-11 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-yellow-400 focus:bg-white text-slate-900 transition shadow-xs"
+              class="w-full pl-4 pr-11 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 focus:bg-white text-slate-900 transition shadow-xs"
             />
             <button
               type="button"
@@ -89,7 +94,7 @@
         <button
           type="submit"
           :disabled="loading"
-          class="w-full bg-yellow-400 hover:bg-yellow-500 text-slate-900 font-bold py-3.5 rounded-xl transition text-sm mt-3 shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+          class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold py-3.5 rounded-xl transition text-sm mt-3 shadow-md shadow-amber-500/20 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
         >
           <span v-if="loading" class="animate-spin text-base">⏳</span>
           <span>{{ loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ' }}</span>
@@ -101,7 +106,7 @@
             <button
               type="button"
               @click="switchToSignUp"
-              class="text-yellow-600 hover:text-yellow-700 font-bold ml-1 hover:underline cursor-pointer"
+              class="text-[#582C83] hover:text-amber-600 font-bold ml-1 hover:underline cursor-pointer"
             >
               สมัครสมาชิกที่นี่
             </button>
@@ -278,7 +283,7 @@
         <button
           type="submit"
           :disabled="loading"
-          class="w-full bg-yellow-400 hover:bg-yellow-500 text-slate-900 font-bold py-3.5 rounded-xl transition text-xs mt-3 shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+          class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold py-3.5 rounded-xl transition text-xs mt-3 shadow-md shadow-amber-500/20 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
         >
           <span v-if="loading" class="animate-spin text-base">⏳</span>
           <span>{{ loading ? 'กำลังบันทึกข้อมูล...' : 'ยืนยันการสมัครสมาชิก' }}</span>
