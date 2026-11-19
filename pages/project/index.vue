@@ -10,6 +10,7 @@ import {
   ArrowRight,
   FileText,
   Star,
+  Heart,
   Sparkles,
   RotateCcw,
   LayoutGrid,
@@ -24,6 +25,14 @@ import {
 import { supabase } from '~/composables/useSupabase'
 import { professorService } from '~/services'
 import { useLanguage } from '~/composables/useLanguage'
+import {
+  cleanWhitespace,
+  formatProjectAuthor,
+  formatProjectAdvisor,
+  getBuddhistYear,
+  shortMajorName,
+  formatRelativeProjectDate
+} from '~/utils/projectFormatters'
 import type { Sheet, Major, Professor, Year } from '~/model'
 
 const route = useRoute()
@@ -60,65 +69,10 @@ watch(
 )
 
 // ================= HELPERS =================
-const cleanText = (str?: string | null): string => {
-  if (!str) return ''
-  return str.replace(/\s+/g, ' ').trim()
-}
-
-const formatAuthor = (item: Sheet): string => {
-  const acc = item.Account
-  if (acc?.name || acc?.surname) {
-    return cleanText(`${acc.name || ''} ${acc.surname || ''}`)
-  }
-  return 'นักศึกษาคณะวิทยาศาสตร์ฯ'
-}
-
-const formatAdvisor = (item: Sheet): string => {
-  const prof = item.Professor
-  if (prof?.name || prof?.surname) {
-    return cleanText(`${prof.name || ''} ${prof.surname || ''}`)
-  }
-  return 'คณาจารย์ประจำสาขาวิชา'
-}
-
-const formatProfessorOption = (prof: Professor): string => {
-  return cleanText(`${prof.name || ''} ${prof.surname || ''}`)
-}
-
-const getBuddhistYear = (dateStr?: string): string => {
-  if (!dateStr) return '2569'
-  const d = new Date(dateStr)
-  if (Number.isNaN(d.getTime())) return '2569'
-  const yr = d.getFullYear()
-  return yr > 2400 ? String(yr) : String(yr + 543)
-}
-
-const formatRelativeThaiDate = (dateStr?: string): string => {
-  if (!dateStr) return 'อัปเดตล่าสุด'
-  const created = new Date(dateStr)
-  if (Number.isNaN(created.getTime())) return 'อัปเดตล่าสุด'
-
-  const now = new Date()
-  const diffMs = Math.max(0, now.getTime() - created.getTime())
-  const diffMins = Math.floor(diffMs / (1000 * 60))
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60))
-  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
-
-  if (diffMins < 1) return 'อัปเดตเมื่อสักครู่'
-  if (diffMins < 60) return `อัปเดต ${diffMins} นาทีที่แล้ว`
-  if (diffHours < 24) return `อัปเดต ${diffHours} ชั่วโมงที่แล้ว`
-  if (diffDays === 1) return 'อัปเดตเมื่อวานนี้'
-  if (diffDays < 30) return `อัปเดต ${diffDays} วันที่แล้ว`
-  const diffMonths = Math.floor(diffDays / 30)
-  if (diffMonths < 12) return `อัปเดต ${diffMonths} เดือนที่แล้ว`
-  const diffYears = Math.floor(diffDays / 365)
-  return `อัปเดต ${diffYears} ปีที่แล้ว`
-}
-
-const shortMajorName = (name?: string): string => {
-  if (!name) return 'ไม่ระบุสาขา'
-  return name.replace(/^วท\.บ\.\s*(สาขาวิชา|สาขา)?/i, '').trim() || name
-}
+const formatAuthor = (item: Sheet): string => formatProjectAuthor(item, t('home.unknownAuthor'))
+const formatAdvisor = (item: Sheet): string => formatProjectAdvisor(item, currentLang.value, t('home.unknownAdvisor'))
+const formatProfessorOption = (prof: Professor): string => cleanWhitespace(`${prof.name || ''} ${prof.surname || ''}`)
+const formatRelativeThaiDate = (dateStr?: string): string => formatRelativeProjectDate(dateStr, currentLang.value)
 
 // ================= FETCH CATALOG DATA =================
 const fetchCatalogData = async () => {
@@ -653,10 +607,10 @@ useHead({
               </span>
             </div>
 
-            <!-- Right: Star Rating Badge -->
-            <div class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-black/45 backdrop-blur-md border border-amber-400/40 text-white text-xs font-bold shrink-0 shadow-sm">
-              <Star class="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              <span>{{ item.ratingScore || '10/10' }}</span>
+            <!-- Right: Heart / Like Count Badge -->
+            <div class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/95 text-slate-900 border border-rose-200/80 text-xs font-extrabold shrink-0 shadow-sm">
+              <Heart class="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
+              <span>{{ item.favCount ?? 0 }}</span>
             </div>
           </div>
 

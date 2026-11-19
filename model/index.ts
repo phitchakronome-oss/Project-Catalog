@@ -105,7 +105,7 @@ export interface RegisterPayload {
 export interface UploadSheetPayload {
   sheet_name: string;
   description?: string;
-  idsubject: string | number;
+  idsubject?: string | number | null;
   idprofessor?: string | number | null;
   idmajor?: string | number;
   idacc: string;

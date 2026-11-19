@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { User, Search, Menu, X, LogOut, LayoutGrid, ShieldCheck } from 'lucide-vue-next'
+import { User, Search, Menu, X, LogOut, ShieldCheck } from 'lucide-vue-next'
 import { useAuth } from '~/composables/useAuth'
 import { useLanguage } from '~/composables/useLanguage'
 
@@ -9,32 +9,34 @@ const { currentUser, isAuthenticated, checkAuth, logout } = useAuth()
 const { currentLang, toggleLanguage, t, initLanguage } = useLanguage()
 
 const isSidebarOpen = useState<boolean>('sidebar_open', () => false)
-const isMobileOpen = ref<boolean>(false)
+const isMounted = ref<boolean>(false)
 const localProfileImg = ref<string>('')
 
 const isAdmin = computed(() => {
+  if (!isMounted.value) return false
   const role =
     currentUser.value?.role ||
-    (import.meta.client ? sessionStorage.getItem('role') || localStorage.getItem('role') : '') ||
+    sessionStorage.getItem('role') ||
+    localStorage.getItem('role') ||
     ''
   return role.toLowerCase() === 'admin'
 })
 
 // Computed avatar image: checks currentUser state first, then local/sessionStorage
 const userProfileImg = computed(() => {
+  if (!isMounted.value) return ''
   if (currentUser.value?.profile_img) return currentUser.value.profile_img
   if (localProfileImg.value) return localProfileImg.value
-  if (import.meta.client) {
-    return sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
-  }
-  return ''
+  return sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
 })
 
 const displayName = computed(() => {
+  if (!isMounted.value) return 'User'
   return (
     currentUser.value?.name ||
     currentUser.value?.auser ||
-    (import.meta.client ? sessionStorage.getItem('name') || localStorage.getItem('name') : '') ||
+    sessionStorage.getItem('name') ||
+    localStorage.getItem('name') ||
     'User'
   )
 })
@@ -47,6 +49,7 @@ const handleProfileUpdated = async () => {
 }
 
 onMounted(async () => {
+  isMounted.value = true
   initLanguage()
   if (import.meta.client) {
     localProfileImg.value = sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
@@ -174,15 +177,6 @@ const toggleSidebar = () => {
           >
             {{ currentLang === 'th' ? 'EN' : 'TH' }}
           </button>
-
-          <!-- All Projects Grid Icon Button -->
-          <NuxtLink
-            to="/project"
-            class="w-8 h-8 rounded-full bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center transition shadow-sm cursor-pointer"
-            :title="t('nav.allProjectsTooltip')"
-          >
-            <LayoutGrid class="w-4 h-4" />
-          </NuxtLink>
 
           <!-- User Profile Avatar Button -->
           <div class="flex items-center gap-1.5">

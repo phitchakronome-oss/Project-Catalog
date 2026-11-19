@@ -121,7 +121,7 @@ export const sheetService = {
     file_path: string
     file_url: string
     sheet_cover?: string | null
-    idsubject: string | number
+    idsubject?: string | number | null
     idprofessor?: string | number | null
     idmajor: string | number | undefined
     idacc: string
@@ -175,7 +175,7 @@ export const sheetService = {
   async toggleFavorite(idsheet: string | number, idacc: string): Promise<{ isFavorited: boolean; count: number }> {
     const { data: existing, error: checkErr } = await supabase
       .from('favsheet')
-      .select('idfav')
+      .select('idacc')
       .eq('idsheet', idsheet)
       .eq('idacc', idacc)
       .limit(1)

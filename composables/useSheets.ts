@@ -97,7 +97,7 @@ export function useSheets() {
         file_path: fileName,
         file_url: publicUrl,
         sheet_cover: coverUrl,
-        idsubject: payload.idsubject,
+        idsubject: payload.idsubject ?? null,
         idprofessor: payload.idprofessor || null,
         idmajor: payload.idmajor,
         idacc: payload.idacc

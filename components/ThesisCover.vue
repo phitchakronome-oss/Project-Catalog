@@ -43,6 +43,18 @@ const callCode = computed(() => {
   const raw = String(props.sheet?.idsheet || 'SCI01').replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
   return `QA76.${raw.slice(0, 4)}`
 })
+
+const hasCustomCover = computed(() => {
+  const cover = props.sheet?.sheet_cover?.trim() || ''
+  return Boolean(
+    cover &&
+      !cover.startsWith('preset:') &&
+      (cover.startsWith('http://') ||
+        cover.startsWith('https://') ||
+        cover.startsWith('data:image/') ||
+        cover.startsWith('/'))
+  )
+})
 </script>
 
 <template>
@@ -55,9 +67,9 @@ const callCode = computed(() => {
     ]"
   >
     <!-- Uploaded Custom Cover Image (if available) -->
-    <template v-if="sheet?.sheet_cover">
+    <template v-if="hasCustomCover">
       <img
-        :src="sheet.sheet_cover"
+        :src="sheet.sheet_cover!"
         :alt="sheet.sheet_name || 'Project Cover'"
         class="w-full h-full object-cover"
       />
