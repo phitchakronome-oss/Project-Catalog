@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
-import { Camera, Pencil, LogOut, IdCard, User as UserIcon, GraduationCap, Calendar, ShieldCheck } from 'lucide-vue-next'
+import { Camera, Pencil, LogOut, IdCard, Mail, GraduationCap, Calendar, ShieldCheck } from 'lucide-vue-next'
 import { authService, sheetService } from '~/services'
 import { useAuth } from '~/composables/useAuth'
 import type { Account, Sheet } from '~/model'
 
-const { logout } = useAuth()
+definePageMeta({
+  middleware: 'auth'
+})
+
+const { currentUser, checkAuth, logout } = useAuth()
 const user = ref<Account | null>(null)
 const mySheets = ref<Sheet[]>([])
 const favSheets = ref<Sheet[]>([])
@@ -22,20 +26,13 @@ const formatYear = (yearVal?: string | number) => {
 const fetchData = async (id: string) => {
   loading.value = true
   try {
-    const [userData, userSheets, userFavs] = await Promise.all([
-      authService.getAccountById(id),
+    const [freshUser, userSheets, userFavs] = await Promise.all([
+      checkAuth(),
       sheetService.getUserSheets(id),
       sheetService.getUserFavoriteSheets(id)
     ])
 
-    user.value = userData
-
-    if (userData?.profile_img && import.meta.client) {
-      sessionStorage.setItem('profile_img', userData.profile_img)
-      localStorage.setItem('profile_img', userData.profile_img)
-      window.dispatchEvent(new Event('profile-updated'))
-    }
-
+    user.value = freshUser || currentUser.value
     mySheets.value = userSheets
     favSheets.value = userFavs
   } catch (err) {
@@ -45,16 +42,14 @@ const fetchData = async (id: string) => {
   }
 }
 
-onMounted(() => {
-  if (import.meta.client) {
-    const id = sessionStorage.getItem('idacc') || localStorage.getItem('idacc')
-    if (!id) {
-      navigateTo('/login?redirect=/Allearn_profile')
-      return
-    }
-    idAcc.value = id
-    fetchData(id)
+onMounted(async () => {
+  const acc = currentUser.value || (await checkAuth())
+  if (!acc?.idacc) {
+    navigateTo('/login?redirect=/Allearn_profile')
+    return
   }
+  idAcc.value = acc.idacc
+  await fetchData(acc.idacc)
 })
 
 const handleLogout = () => {
@@ -159,7 +154,7 @@ useHead({
           </div>
 
           <!-- Student Information Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl mx-auto md:mx-0">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto md:mx-0">
             <!-- Student ID Card -->
             <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 text-left flex items-center gap-3 hover:bg-slate-100/70 transition">
               <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
@@ -173,15 +168,17 @@ useHead({
               </div>
             </div>
 
-            <!-- Username Card -->
+            <!-- Email Card -->
             <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 text-left flex items-center gap-3 hover:bg-slate-100/70 transition">
               <div class="w-10 h-10 rounded-xl bg-purple-100 text-[#582C83] flex items-center justify-center shrink-0">
-                <UserIcon class="w-5 h-5" />
+                <Mail class="w-5 h-5" />
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">ชื่อผู้ใช้ (Username)</p>
-                <p class="text-sm font-extrabold text-slate-800 font-mono truncate">
-                  @{{ user?.auser || '-' }}
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  อีเมลมหาลัย
+                </p>
+                <p class="text-sm font-extrabold text-slate-800 font-mono break-all">
+                  {{ user?.email || 'ยังไม่ได้ระบุอีเมล' }}
                 </p>
               </div>
             </div>

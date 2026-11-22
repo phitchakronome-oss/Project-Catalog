@@ -19,6 +19,10 @@ import { useSheets } from '~/composables/useSheets'
 import { useAuth } from '~/composables/useAuth'
 import type { Major, Professor } from '~/model'
 
+definePageMeta({
+  middleware: 'verified'
+})
+
 interface DropdownProfessor {
   id: number | string
   name: string

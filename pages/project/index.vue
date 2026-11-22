@@ -279,17 +279,6 @@ useHead({
               {{ t('project.subtitle') }}
             </p>
           </div>
-
-          <!-- Right Action: Upload Project + Banner Button -->
-          <div class="flex items-center gap-3 shrink-0">
-            <NuxtLink
-              to="/Allearn_uploadui"
-              class="inline-flex items-center gap-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 px-5 py-3 rounded-2xl font-extrabold text-xs sm:text-sm transition-all shadow-md shadow-amber-500/20 hover:shadow-lg hover:-translate-y-0.5 active:scale-95"
-            >
-              <Upload class="w-4 h-4" />
-              <span>{{ t('sidebar.upload') }}</span>
-            </NuxtLink>
-          </div>
         </div>
 
         <!-- ================= 2. QUICK MAJOR PILLS ================= -->

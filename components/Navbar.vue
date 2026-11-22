@@ -5,45 +5,24 @@ import { useAuth } from '~/composables/useAuth'
 import { useLanguage } from '~/composables/useLanguage'
 
 const route = useRoute()
-const { currentUser, isAuthenticated, checkAuth, logout } = useAuth()
+const { currentUser, isAuthenticated, isAdmin, checkAuth, logout } = useAuth()
 const { currentLang, toggleLanguage, t, initLanguage } = useLanguage()
 
 const isSidebarOpen = useState<boolean>('sidebar_open', () => false)
 const isMounted = ref<boolean>(false)
-const localProfileImg = ref<string>('')
 
-const isAdmin = computed(() => {
-  if (!isMounted.value) return false
-  const role =
-    currentUser.value?.role ||
-    sessionStorage.getItem('role') ||
-    localStorage.getItem('role') ||
-    ''
-  return role.toLowerCase() === 'admin'
-})
-
-// Computed avatar image: checks currentUser state first, then local/sessionStorage
 const userProfileImg = computed(() => {
   if (!isMounted.value) return ''
-  if (currentUser.value?.profile_img) return currentUser.value.profile_img
-  if (localProfileImg.value) return localProfileImg.value
-  return sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
+  return currentUser.value?.profile_img || ''
 })
 
 const displayName = computed(() => {
   if (!isMounted.value) return 'User'
-  return (
-    currentUser.value?.name ||
-    currentUser.value?.auser ||
-    sessionStorage.getItem('name') ||
-    localStorage.getItem('name') ||
-    'User'
-  )
+  return currentUser.value?.name || currentUser.value?.email || 'User'
 })
 
 const handleProfileUpdated = async () => {
   if (import.meta.client) {
-    localProfileImg.value = sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
     await checkAuth()
   }
 }
@@ -52,7 +31,6 @@ onMounted(async () => {
   isMounted.value = true
   initLanguage()
   if (import.meta.client) {
-    localProfileImg.value = sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
     window.addEventListener('profile-updated', handleProfileUpdated)
   }
   await checkAuth()
@@ -64,12 +42,10 @@ onUnmounted(() => {
   }
 })
 
-// Refresh auth on route change
 watch(
   () => route.path,
   async () => {
-    if (import.meta.client && (sessionStorage.getItem('idacc') || localStorage.getItem('idacc'))) {
-      localProfileImg.value = sessionStorage.getItem('profile_img') || localStorage.getItem('profile_img') || ''
+    if (import.meta.client && isAuthenticated.value) {
       await checkAuth()
     }
   }

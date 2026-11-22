@@ -36,7 +36,8 @@ import { useAuth } from '~/composables/useAuth'
 import type { Account, Sheet, Subject, Major, Professor } from '~/model'
 
 definePageMeta({
-  layout: false
+  layout: false,
+  middleware: 'admin'
 })
 
 Chart.register(...registerables)
@@ -304,7 +305,7 @@ const topUploaders = computed(() => {
               idacc: p.idacc,
               name: p.Account?.name || 'นักศึกษา',
               surname: p.Account?.surname || '',
-              auser: '',
+              email: '',
               role: 'user'
             },
           count: 0
@@ -332,7 +333,7 @@ const filteredUsers = computed(() => {
 
     if (q) {
       return (
-        (u.auser || '').toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q) ||
         (u.name || '').toLowerCase().includes(q) ||
         (u.surname || '').toLowerCase().includes(q) ||
         (u.student_id || '').toLowerCase().includes(q)
@@ -843,7 +844,7 @@ useHead({
               {{ currentUser ? `${currentUser.name} ${currentUser.surname}` : 'ผู้ดูแลระบบ' }}
             </span>
             <span class="text-[10px] font-mono text-amber-600 font-bold">
-              @{{ currentUser?.auser || 'admin' }}
+              {{ currentUser?.email || 'admin' }}
             </span>
           </div>
           <button
@@ -1202,7 +1203,7 @@ useHead({
                       {{ item.user.name }} {{ item.user.surname }}
                     </p>
                     <p class="text-[11px] text-slate-400 font-mono truncate">
-                      @{{ item.user.auser || 'student' }}
+                      {{ item.user.email || '-' }}
                     </p>
                   </div>
                   <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-xs font-mono font-bold">
@@ -1734,7 +1735,7 @@ useHead({
                   <input
                     v-model="userSearch"
                     type="text"
-                    placeholder="ค้นหาชื่อผู้ใช้, รหัสนักศึกษา..."
+                    placeholder="ค้นหาอีเมล, ชื่อ-นามสกุล, รหัสนักศึกษา..."
                     class="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl pl-9 pr-4 py-2 text-xs outline-none focus:border-amber-500 transition"
                   />
                 </div>
@@ -1745,7 +1746,7 @@ useHead({
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="bg-slate-50/80 text-[11px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-200/80">
-                    <th class="p-4">ชื่อผู้ใช้งาน (Username)</th>
+                    <th class="p-4">อีเมล (@rmutp.ac.th)</th>
                     <th class="p-4">ชื่อ-นามสกุล</th>
                     <th class="p-4">รหัสนักศึกษา</th>
                     <th class="p-4 text-center">โครงงานที่อัปโหลด</th>
@@ -1767,9 +1768,13 @@ useHead({
                             :alt="u.name"
                             class="w-full h-full object-cover"
                           />
-                          <span v-else>{{ (u.name || u.auser || 'U').charAt(0).toUpperCase() }}</span>
+                          <span v-else>{{ (u.name || u.email || 'U').charAt(0).toUpperCase() }}</span>
                         </div>
-                        <span class="font-mono font-bold text-slate-700">@{{ u.auser || '-' }}</span>
+                        <div class="min-w-0">
+                          <p class="font-mono font-bold text-slate-700 truncate">{{ u.email || 'ยังไม่ยืนยันอีเมล' }}</p>
+                          <span v-if="u.email_verified_at" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-full">✓ ยืนยันแล้ว</span>
+                          <span v-else class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-full">ยังไม่ยืนยัน</span>
+                        </div>
                       </div>
                     </td>
                     <td class="p-4 font-bold text-slate-900">

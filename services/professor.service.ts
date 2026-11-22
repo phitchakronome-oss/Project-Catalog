@@ -265,128 +265,36 @@ export const professorService = {
     return `P${String(next).padStart(2, '0')}`
   },
 
-  async uploadPhoto(file: File, idprofessor: string): Promise<string> {
-    const fileExt = file.name.split('.').pop() || 'jpg'
-    const safeId = String(idprofessor || 'prof').replace(/[^a-zA-Z0-9_-]/g, '')
-    const fileName = `professors/prof_${safeId}_${Date.now()}.${fileExt}`
-
-    try {
-      const { error: uploadError } = await supabase.storage
-        .from(REGISTRY_BUCKET)
-        .upload(fileName, file, { upsert: true })
-
-      if (!uploadError) {
-        const { data: urlData } = supabase.storage
-          .from(REGISTRY_BUCKET)
-          .getPublicUrl(fileName)
-
-        if (urlData?.publicUrl) {
-          return urlData.publicUrl
-        }
-      }
-    } catch (err) {
-      console.warn('Storage photo upload fallback to DataURL:', err)
-    }
-
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => resolve(reader.result as string)
-      reader.onerror = () => reject(new Error('ไม่สามารถแปลงรูปภาพอาจารย์ได้'))
-      reader.readAsDataURL(file)
-    })
+  async uploadPhoto(file: File, _idprofessor: string): Promise<string> {
+    const { uploadViaSignedUrl } = await import('./upload.helper')
+    const { publicUrl } = await uploadViaSignedUrl(file, 'professor')
+    return publicUrl
   },
 
   async create(payload: ProfessorUpsertPayload): Promise<Professor> {
-    const idprofessor = cleanText(payload.idprofessor) || (await this.getNextProfessorId())
-    const cleanRow = {
-      idprofessor,
-      name: cleanText(payload.name),
-      surname: cleanText(payload.surname),
-      Eng_name: cleanText(payload.Eng_name),
-      professor_email: cleanEmail(payload.professor_email),
-      idmajor: payload.idmajor || 'M01',
-      img_professor: payload.img_professor || `/images/Exprofile.png`
-    }
-
-    // 1. Try direct DB insert (succeeds when RLS policy allows it)
-    try {
-      await supabase.from('Professor').upsert(cleanRow, { onConflict: 'idprofessor' })
-    } catch {
-      // Handled via Cloud Registry below
-    }
-
-    // 2. Sync subjects in DB if professor row exists in DB
-    const subjectIds = (payload.subjectIds || []).map(String)
-    await syncProfessorSubjectsInDb(idprofessor, subjectIds)
-
-    // 3. Persist to Cloud Registry so it works across all sessions regardless of Professor RLS
-    const registry = await getCloudRegistry()
-    registry.deleted = registry.deleted.filter((id) => id !== idprofessor)
-    registry.upserted[idprofessor] = {
-      ...cleanRow,
-      subjectIds,
-      updated_at: new Date().toISOString()
-    }
-    await saveCloudRegistry(registry)
-
-    return (await this.getById(idprofessor)) || (cleanRow as Professor)
+    const res = await $fetch<{ ok: boolean; professor: Professor }>('/api/admin/professors', {
+      method: 'POST',
+      body: payload
+    })
+    return res.professor
   },
 
   async update(idprofessor: string, payload: ProfessorUpsertPayload): Promise<Professor> {
     const pid = cleanText(idprofessor)
-    const cleanRow = {
-      name: cleanText(payload.name),
-      surname: cleanText(payload.surname),
-      Eng_name: cleanText(payload.Eng_name),
-      professor_email: cleanEmail(payload.professor_email),
-      idmajor: payload.idmajor || 'M01',
-      img_professor: payload.img_professor || `/images/${pid}.jpg`
-    }
-
-    // 1. Try direct DB update
-    try {
-      await supabase.from('Professor').update(cleanRow).eq('idprofessor', pid)
-    } catch {
-      // Handled via Cloud Registry below
-    }
-
-    // 2. Sync subjects in DB
-    const subjectIds = (payload.subjectIds || []).map(String)
-    if (payload.subjectIds !== undefined) {
-      await syncProfessorSubjectsInDb(pid, subjectIds)
-    }
-
-    // 3. Persist to Cloud Registry
-    const registry = await getCloudRegistry()
-    registry.deleted = registry.deleted.filter((id) => id !== pid)
-    registry.upserted[pid] = {
-      idprofessor: pid,
-      ...cleanRow,
-      subjectIds: payload.subjectIds !== undefined ? subjectIds : registry.upserted[pid]?.subjectIds,
-      updated_at: new Date().toISOString()
-    }
-    await saveCloudRegistry(registry)
-
-    return (await this.getById(pid)) || ({ idprofessor: pid, ...cleanRow } as Professor)
+    const res = await $fetch<{ ok: boolean; professor: Professor }>(
+      `/api/admin/professors/${encodeURIComponent(pid)}`,
+      {
+        method: 'PATCH',
+        body: payload
+      }
+    )
+    return res.professor
   },
 
   async delete(idprofessor: string): Promise<void> {
     const pid = cleanText(idprofessor)
-
-    // 1. Remove subject associations & try direct DB delete
-    try {
-      await supabase.from('professor_subject').delete().eq('idprofessor', pid)
-      await supabase.from('Professor').delete().eq('idprofessor', pid)
-    } catch {
-      // Handled via Cloud Registry below
-    }
-
-    // 2. Record deletion in Cloud Registry
-    const registry = await getCloudRegistry()
-    delete registry.upserted[pid]
-    if (!registry.deleted.includes(pid)) {
-      registry.deleted.push(pid)
-    }
-    await saveCloudRegistry(registry)
+    await $fetch(`/api/admin/professors/${encodeURIComponent(pid)}`, {
+      method: 'DELETE'
+    })
   }
 }

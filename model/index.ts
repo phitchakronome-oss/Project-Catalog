@@ -36,15 +36,16 @@ export interface ProfessorSubject {
 
 export interface Account {
   idacc: string;
-  auser: string;
-  apass?: string;
   name: string;
   surname: string;
+  email?: string | null;
+  email_verified_at?: string | null;
+  emailVerified?: boolean;
   profile_img?: string | null;
   role: 'admin' | 'Admin' | 'user' | 'User'| string;
-  student_id?: string;
-  idmajor?: number | string;
-  idyear?: number | string;
+  student_id?: string | null;
+  idmajor?: number | string | null;
+  idyear?: number | string | null;
   Major?: Major | null;
   Year?: Year | null;
   Sheet?: Array<{ count?: number }>;
@@ -92,14 +93,12 @@ export interface FavSheet {
 }
 
 export interface RegisterPayload {
-  username: string;
-  studentId?: string;
+  studentId: string;
   password: string;
   fname: string;
   lname: string;
   idmajor: string | number;
   idyear: string | number;
-  role?: string;
 }
 
 export interface UploadSheetPayload {
