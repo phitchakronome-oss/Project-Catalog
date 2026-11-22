@@ -81,9 +81,30 @@ const formatAuthor = (item: Sheet): string => {
       </NuxtLink>
     </div>
 
-    <!-- Loading state -->
-    <div v-if="loading" class="py-12 text-center font-medium text-slate-400 animate-pulse text-sm">
-      กำลังโหลดข้อมูลโครงงาน...
+    <!-- Skeleton Loading state -->
+    <div
+      v-if="loading"
+      :class="[
+        title
+          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'
+          : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+      ]"
+    >
+      <div
+        v-for="n in (title ? 4 : 3)"
+        :key="n"
+        class="bg-white rounded-[24px] border border-slate-200/80 overflow-hidden shadow-xs animate-pulse"
+      >
+        <div class="aspect-[16/10] w-full bg-slate-200" />
+        <div class="p-4 space-y-2.5">
+          <div class="h-4 bg-slate-200 rounded-lg w-3/4" />
+          <div class="h-3 bg-slate-100 rounded-lg w-1/2" />
+          <div class="pt-2 flex justify-between items-center">
+            <div class="h-3 bg-slate-100 rounded-lg w-1/3" />
+            <div class="h-6 w-6 bg-slate-100 rounded-full" />
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Empty state -->

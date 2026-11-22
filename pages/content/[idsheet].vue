@@ -170,9 +170,15 @@ const handleToggleFavorite = async () => {
     const res = await sheetService.toggleFavorite(sheet.value.idsheet, currentUser.value.idacc)
     isFavorited.value = res.isFavorited
     favoriteCount.value = res.count
+    if (res.isFavorited) {
+      useToast().success('บันทึกโครงงานลงรายการที่ถูกใจแล้ว')
+    } else {
+      useToast().info('นำออกจากรายการที่ถูกใจแล้ว')
+    }
   } catch (err: any) {
     console.error('Failed to toggle favorite:', err)
     favoriteError.value = err?.message || (currentLang.value === 'en' ? 'Unable to save like right now.' : 'ไม่สามารถบันทึกการกดถูกใจได้ในขณะนี้')
+    useToast().error(favoriteError.value)
     setTimeout(() => {
       favoriteError.value = ''
     }, 5000)

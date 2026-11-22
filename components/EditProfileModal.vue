@@ -155,11 +155,13 @@ const handleSave = async () => {
       window.dispatchEvent(new Event('profile-updated'))
     }
 
+    useToast().success('บันทึกข้อมูลโปรไฟล์เรียบร้อยแล้ว')
     emit('save')
     emit('close')
   } catch (err: any) {
     console.error('Error updating profile:', err)
     errorMsg.value = err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่อีกครั้ง'
+    useToast().error(errorMsg.value)
   } finally {
     saving.value = false
   }

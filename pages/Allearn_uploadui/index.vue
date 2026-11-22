@@ -317,12 +317,14 @@ const handleUpload = async () => {
     })
 
     uploadStatus.value = 'success'
+    useToast().success('อัปโหลดโครงงานสำเร็จแล้ว!')
     setTimeout(() => {
       navigateTo('/project')
     }, 1200)
   } catch (err: any) {
     console.error('Upload error:', err)
     errorMsg.value = err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูลโครงการ'
+    useToast().error(errorMsg.value)
     uploadStatus.value = 'error'
   } finally {
     isUploading.value = false
