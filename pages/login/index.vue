@@ -1,64 +1,71 @@
 <template>
-  <div class="relative min-h-screen flex flex-col justify-center items-center overflow-x-hidden font-sans py-12 px-4">
-    <!-- Background & Overlay -->
-    <div class="absolute inset-0 z-0">
+  <div class="relative min-h-screen flex flex-col justify-center items-center overflow-x-hidden font-sans py-12 px-4 bg-[#06030d] text-slate-100">
+    <!-- 3D Quantum & Cosmic Background -->
+    <div class="absolute inset-0 z-0 overflow-hidden">
       <div
-        class="absolute inset-0 bg-cover bg-center"
+        class="absolute inset-0 bg-cover bg-center opacity-25"
         :style="{ backgroundImage: `url(${heroImages[0]})` }"
       />
-      <div class="absolute inset-0 bg-black/75 backdrop-blur-[2px]" />
+      <div class="absolute inset-0 bg-gradient-to-b from-[#06030d]/90 via-[#120826]/80 to-[#06030d]" />
+      <div class="absolute inset-0 sci-grid-bg opacity-60" />
+      <ClientOnly>
+        <SciQuantumCanvas variant="hero" class="absolute inset-0 w-full h-full opacity-80" />
+      </ClientOnly>
     </div>
 
     <!-- Back Button -->
     <NuxtLink
       to="/"
-      class="absolute top-6 left-6 sm:top-8 sm:left-8 z-20 bg-white/95 hover:bg-amber-500 text-slate-900 hover:text-white px-5 py-2.5 rounded-full font-bold transition shadow-lg text-xs flex items-center gap-2 active:scale-95"
+      class="absolute top-6 left-6 sm:top-8 sm:left-8 z-20 bg-purple-950/80 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/40 px-5 py-2.5 rounded-full font-extrabold transition shadow-[0_0_20px_rgba(245,158,11,0.25)] text-xs flex items-center gap-2 active:scale-95 backdrop-blur-xl"
     >
       <span>←</span> กลับหน้าหลัก
     </NuxtLink>
 
-    <!-- Auth Card -->
-    <div class="relative z-20 bg-white p-6 sm:p-10 rounded-[28px] shadow-2xl w-full max-w-lg border border-slate-100 my-8 transition-all overflow-hidden">
-      <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#582C83] via-amber-500 to-amber-400" />
+    <!-- Holographic Auth Card -->
+    <div class="relative z-20 sci-card p-6 sm:p-10 rounded-[30px] w-full max-w-lg my-8 transition-all overflow-hidden">
+      <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#582C83] via-amber-400 to-purple-500" />
 
       <!-- Logo & Header -->
       <div class="text-center mb-6 pt-1">
         <NuxtLink to="/" class="inline-flex items-center justify-center gap-2.5 mb-3">
-          <div class="w-10 h-10 rounded-full overflow-hidden ring-2 ring-amber-400 shadow-sm bg-white">
-            <img src="/images/logosci.jpg" alt="RMUTP.SCI" class="w-full h-full object-cover" />
+          <div class="w-11 h-11 rounded-full p-[2px] bg-gradient-to-tr from-purple-600 via-amber-400 to-yellow-300 shadow-[0_0_18px_rgba(245,158,11,0.4)]">
+            <div class="w-full h-full rounded-full overflow-hidden bg-slate-950">
+              <img src="/images/logosci.jpg" alt="RMUTP.SCI" class="w-full h-full object-cover" />
+            </div>
           </div>
-          <span class="font-heading text-2xl font-black text-slate-900 tracking-tight">
-            RMUTP.<span class="text-amber-500">SCI</span>
+          <span class="font-heading text-2xl font-black text-white tracking-tight">
+            RMUTP.<span class="text-amber-400">SCI</span>
           </span>
         </NuxtLink>
-        <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900">
+        <h2 class="font-heading text-2xl sm:text-3xl font-black text-white">
           {{ isLogin ? 'เข้าสู่ระบบ' : 'สมัครสมาชิกนักศึกษา' }}
         </h2>
-        <p class="text-slate-500 text-xs mt-1 font-medium">
+        <p class="text-purple-200/75 text-xs mt-1 font-medium">
           {{
             isLogin
               ? 'ยินดีต้อนรับสู่ระบบคลังโครงงานและบริการ คณะวิทยาศาสตร์และเทคโนโลยี'
               : 'ยืนยันตัวตนด้วยอีเมล @rmutp.ac.th เพื่อสร้างบัญชีนักศึกษา'
           }}
         </p>
-        <div class="h-1 w-12 bg-gradient-to-r from-[#582C83] to-amber-500 mx-auto mt-3 rounded-full" />
+        <div class="h-1 w-14 bg-gradient-to-r from-[#582C83] via-amber-400 to-purple-500 mx-auto mt-3 rounded-full" />
       </div>
 
       <!-- Success Alert -->
-      <div v-if="successMessage" class="mb-5 p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-2xl text-xs font-medium text-center flex items-center justify-center gap-2">
-        <span>✓</span>
+      <div v-if="successMessage" class="mb-5 p-3.5 bg-emerald-950/85 border border-emerald-400/50 text-emerald-200 rounded-2xl text-xs font-medium text-center flex items-center justify-center gap-2">
+        <span v-if="sendingOtp" class="inline-block w-3.5 h-3.5 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin shrink-0" />
+        <span v-else>✓</span>
         <span>{{ successMessage }}</span>
       </div>
 
       <!-- Error Alert -->
-      <div v-if="errorMessage" class="mb-5 p-3.5 bg-rose-50 border border-rose-200 text-rose-600 rounded-2xl text-xs font-medium text-center">
+      <div v-if="errorMessage" class="mb-5 p-3.5 bg-rose-950/85 border border-rose-400/50 text-rose-200 rounded-2xl text-xs font-medium text-center">
         {{ errorMessage }}
       </div>
 
       <!-- ================= LOGIN FORM ================= -->
       <form v-if="isLogin" @submit.prevent="handleLogin" class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">
+          <label class="block text-xs font-bold text-purple-200 mb-1.5 ml-1">
             อีเมล @rmutp.ac.th หรือ รหัสนักศึกษา
           </label>
           <input
@@ -67,16 +74,16 @@
             required
             autocomplete="username"
             placeholder="เช่น name@rmutp.ac.th หรือ 016630204001-1"
-            class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 focus:bg-white text-slate-900 transition shadow-xs"
+            class="w-full px-4 py-3 text-sm bg-[#090414]/90 border border-purple-500/40 rounded-xl outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-white placeholder:text-purple-300/40 transition"
           />
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-1.5 ml-1">
-            <label class="block text-xs font-bold text-slate-700">
+            <label class="block text-xs font-bold text-purple-200">
               รหัสผ่าน (Password)
             </label>
-            <NuxtLink to="/forgot-password" class="text-xs font-bold text-[#582C83] hover:text-amber-600 hover:underline">
+            <NuxtLink to="/forgot-password" class="text-xs font-bold text-amber-400 hover:text-amber-300 hover:underline">
               ลืมรหัสผ่าน?
             </NuxtLink>
           </div>
@@ -87,12 +94,12 @@
               required
               autocomplete="current-password"
               placeholder="••••••••"
-              class="w-full pl-4 pr-11 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 focus:bg-white text-slate-900 transition shadow-xs"
+              class="w-full pl-4 pr-11 py-3 text-sm bg-[#090414]/90 border border-purple-500/40 rounded-xl outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 text-white placeholder:text-purple-300/40 transition"
             />
             <button
               type="button"
               @click="showLoginPassword = !showLoginPassword"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition p-1"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-purple-300 hover:text-amber-300 transition p-1 cursor-pointer"
               title="ดูรหัสผ่าน"
             >
               <component :is="showLoginPassword ? EyeOff : Eye" class="w-4 h-4" />
@@ -103,19 +110,19 @@
         <button
           type="submit"
           :disabled="loading"
-          class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold py-3.5 rounded-xl transition text-sm mt-3 shadow-md shadow-amber-500/20 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+          class="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-slate-950 font-extrabold py-3.5 rounded-xl transition text-sm mt-3 shadow-[0_0_24px_rgba(245,158,11,0.4)] active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
         >
           <span v-if="loading" class="animate-spin text-base">⏳</span>
           <span>{{ loading ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ' }}</span>
         </button>
 
-        <div class="text-center pt-3 border-t border-slate-100 mt-4">
-          <p class="text-xs text-slate-500">
+        <div class="text-center pt-3 border-t border-purple-500/20 mt-4">
+          <p class="text-xs text-purple-200/75">
             ยังไม่มีบัญชีผู้ใช้งาน?
             <button
               type="button"
               @click="switchToSignUp"
-              class="text-[#582C83] hover:text-amber-600 font-bold ml-1 hover:underline cursor-pointer"
+              class="text-amber-400 hover:text-amber-300 font-extrabold ml-1 hover:underline cursor-pointer"
             >
               สมัครด้วยอีเมล @rmutp.ac.th
             </button>
@@ -127,36 +134,36 @@
       <div v-else class="space-y-4">
         <!-- Step Indicator -->
         <div class="flex items-center justify-center gap-2 text-[11px] font-bold">
-          <span :class="signUpStep === 'email' ? 'bg-amber-500 text-white' : 'bg-emerald-100 text-emerald-700'" class="px-2.5 py-1 rounded-full">1. อีเมล</span>
-          <span class="text-slate-300">→</span>
-          <span :class="signUpStep === 'otp' ? 'bg-amber-500 text-white' : signUpStep === 'profile' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-400'" class="px-2.5 py-1 rounded-full">2. รหัส 6 หลัก</span>
-          <span class="text-slate-300">→</span>
-          <span :class="signUpStep === 'profile' ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-400'" class="px-2.5 py-1 rounded-full">3. ตั้งรหัส & ข้อมูล</span>
+          <span :class="signUpStep === 'email' ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'" class="px-2.5 py-1 rounded-full">1. อีเมล</span>
+          <span class="text-purple-400">→</span>
+          <span :class="signUpStep === 'otp' ? 'bg-amber-400 text-slate-950' : signUpStep === 'profile' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-purple-950/60 text-purple-300/60 border border-purple-500/30'" class="px-2.5 py-1 rounded-full">2. รหัส 6 หลัก</span>
+          <span class="text-purple-400">→</span>
+          <span :class="signUpStep === 'profile' ? 'bg-amber-400 text-slate-950' : 'bg-purple-950/60 text-purple-300/60 border border-purple-500/30'" class="px-2.5 py-1 rounded-full">3. ตั้งรหัส &amp; ข้อมูล</span>
         </div>
 
         <!-- Step 1: Email -->
         <form v-if="signUpStep === 'email'" @submit.prevent="handleSendRegisterOtp" class="space-y-4">
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1.5 ml-1">
-              อีเมลมหาวิทยาลัย (@rmutp.ac.th) <span class="text-red-500">*</span>
+            <label class="block text-xs font-bold text-purple-200 mb-1.5 ml-1">
+              อีเมลมหาวิทยาลัย (@rmutp.ac.th) <span class="text-amber-400">*</span>
             </label>
             <input
               v-model="registerEmail"
               type="email"
               required
               placeholder="name@rmutp.ac.th"
-              class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 focus:bg-white text-slate-900 transition"
+              class="w-full px-4 py-3 text-sm bg-[#090414]/90 border border-purple-500/40 rounded-xl outline-none focus:border-amber-400 text-white placeholder:text-purple-300/40 transition"
             />
-            <p class="text-[11px] text-slate-400 mt-1.5 ml-1">
+            <p class="text-[11px] text-purple-300/70 mt-1.5 ml-1">
               ระบบจะส่งรหัสยืนยัน 6 หลักไปยังอีเมลมหาลัยของคุณเท่านั้น
             </p>
           </div>
           <button
             type="submit"
-            :disabled="loading"
-            class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold py-3.5 rounded-xl transition text-sm shadow-md shadow-amber-500/20 active:scale-95 disabled:opacity-50 cursor-pointer"
+            :disabled="sendingOtp"
+            class="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-slate-950 font-extrabold py-3.5 rounded-xl transition text-sm shadow-[0_0_24px_rgba(245,158,11,0.4)] active:scale-95 disabled:opacity-50 cursor-pointer"
           >
-            {{ loading ? 'กำลังส่งรหัสยืนยัน...' : 'ส่งรหัสยืนยัน 6 หลัก' }}
+            {{ sendingOtp ? 'กำลังส่งรหัสยืนยัน...' : 'ส่งรหัสยืนยัน 6 หลัก' }}
           </button>
         </form>
 
@@ -174,15 +181,15 @@
 
         <!-- Step 3: Password + Profile -->
         <form v-else @submit.prevent="handleCompleteSignUp" class="space-y-3.5">
-          <div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-medium text-center">
+          <div class="p-2.5 bg-emerald-950/80 border border-emerald-400/40 rounded-xl text-xs text-emerald-300 font-medium text-center">
             ยืนยันอีเมล {{ registerEmail }} แล้ว
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1 ml-1 flex items-center justify-between">
-              <span>รหัสนักศึกษา (Student ID) <span class="text-red-500">*</span></span>
-              <span class="text-[10px] font-medium text-purple-700 bg-purple-50 border border-purple-200/80 px-2 py-0.5 rounded-full flex items-center gap-1">
-                <ShieldCheck class="w-3 h-3 text-purple-600" />
+            <label class="block text-xs font-bold text-purple-200 mb-1 ml-1 flex items-center justify-between">
+              <span>รหัสนักศึกษา (Student ID) <span class="text-amber-400">*</span></span>
+              <span class="text-[10px] font-medium text-amber-300 bg-purple-950/80 border border-amber-400/35 px-2 py-0.5 rounded-full flex items-center gap-1">
+                <ShieldCheck class="w-3 h-3 text-amber-400" />
                 <span>มทร.พระนคร</span>
               </span>
             </label>
@@ -192,40 +199,40 @@
               required
               maxlength="14"
               placeholder="เช่น 016630204001-1 (12–13 หลัก)"
-              class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 focus:bg-white transition"
+              class="w-full px-3.5 py-2.5 text-xs bg-[#090414]/90 border border-purple-500/40 rounded-xl text-white placeholder:text-purple-300/40 outline-none focus:border-amber-400 transition"
             />
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
-                ชื่อจริง <span class="text-red-500">*</span>
+              <label class="block text-xs font-bold text-purple-200 mb-1 ml-1">
+                ชื่อจริง <span class="text-amber-400">*</span>
               </label>
               <input
                 v-model="formData.fname"
                 type="text"
                 placeholder="ชื่อจริง"
                 required
-                class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 focus:bg-white transition"
+                class="w-full px-3 py-2.5 text-xs bg-[#090414]/90 border border-purple-500/40 rounded-xl text-white placeholder:text-purple-300/40 outline-none focus:border-amber-400 transition"
               />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
-                นามสกุล <span class="text-red-500">*</span>
+              <label class="block text-xs font-bold text-purple-200 mb-1 ml-1">
+                นามสกุล <span class="text-amber-400">*</span>
               </label>
               <input
                 v-model="formData.lname"
                 type="text"
                 placeholder="นามสกุล"
                 required
-                class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 focus:bg-white transition"
+                class="w-full px-3 py-2.5 text-xs bg-[#090414]/90 border border-purple-500/40 rounded-xl text-white placeholder:text-purple-300/40 outline-none focus:border-amber-400 transition"
               />
             </div>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
-              ตั้งรหัสผ่าน (อย่างน้อย 8 ตัวอักษร) <span class="text-red-500">*</span>
+            <label class="block text-xs font-bold text-purple-200 mb-1 ml-1">
+              ตั้งรหัสผ่าน (อย่างน้อย 8 ตัวอักษร) <span class="text-amber-400">*</span>
             </label>
             <div class="relative">
               <input
@@ -234,12 +241,12 @@
                 placeholder="กำหนดรหัสผ่านอย่างน้อย 8 ตัวอักษร"
                 required
                 minlength="8"
-                class="w-full pl-3.5 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 focus:bg-white transition"
+                class="w-full pl-3.5 pr-10 py-2.5 text-xs bg-[#090414]/90 border border-purple-500/40 rounded-xl text-white placeholder:text-purple-300/40 outline-none focus:border-amber-400 transition"
               />
               <button
                 type="button"
                 @click="showSignUpPassword = !showSignUpPassword"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-purple-300 hover:text-amber-300 p-1 cursor-pointer"
               >
                 <component :is="showSignUpPassword ? EyeOff : Eye" class="w-4 h-4" />
               </button>
@@ -247,11 +254,11 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1 ml-1 flex items-center justify-between">
-              <span>ยืนยันรหัสผ่านอีกครั้ง <span class="text-red-500">*</span></span>
+            <label class="block text-xs font-bold text-purple-200 mb-1 ml-1 flex items-center justify-between">
+              <span>ยืนยันรหัสผ่านอีกครั้ง <span class="text-amber-400">*</span></span>
               <span
                 v-if="formData.confirmPassword"
-                :class="formData.password === formData.confirmPassword ? 'text-emerald-600' : 'text-red-500'"
+                :class="formData.password === formData.confirmPassword ? 'text-emerald-400' : 'text-rose-400'"
                 class="text-[10px] font-bold"
               >
                 {{ formData.password === formData.confirmPassword ? '✓ ตรงกัน' : '✗ ไม่ตรงกัน' }}
@@ -264,13 +271,13 @@
                 placeholder="กรอกรหัสผ่านซ้ำอีกครั้ง"
                 required
                 minlength="8"
-                class="w-full pl-3.5 pr-10 py-2.5 text-xs bg-slate-50 border rounded-xl text-slate-900 outline-none focus:bg-white transition"
-                :class="formData.confirmPassword && formData.password !== formData.confirmPassword ? 'border-red-400 focus:border-red-500' : 'border-slate-200 focus:border-yellow-400'"
+                class="w-full pl-3.5 pr-10 py-2.5 text-xs bg-[#090414]/90 border rounded-xl text-white placeholder:text-purple-300/40 outline-none transition"
+                :class="formData.confirmPassword && formData.password !== formData.confirmPassword ? 'border-rose-500 focus:border-rose-400' : 'border-purple-500/40 focus:border-amber-400'"
               />
               <button
                 type="button"
                 @click="showSignUpConfirmPassword = !showSignUpConfirmPassword"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-purple-300 hover:text-amber-300 p-1 cursor-pointer"
               >
                 <component :is="showSignUpConfirmPassword ? EyeOff : Eye" class="w-4 h-4" />
               </button>
@@ -279,30 +286,30 @@
 
           <div class="space-y-2">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
-                สาขาวิชา <span class="text-red-500">*</span>
+              <label class="block text-xs font-bold text-purple-200 mb-1 ml-1">
+                สาขาวิชา <span class="text-amber-400">*</span>
               </label>
               <select
                 v-model="formData.idmajor"
                 required
-                class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 cursor-pointer transition"
+                class="w-full px-3 py-2.5 text-xs bg-[#090414]/90 border border-purple-500/40 rounded-xl text-white outline-none focus:border-amber-400 cursor-pointer transition"
               >
-                <option v-for="m in displayMajors" :key="m.idmajor" :value="m.idmajor">
+                <option v-for="m in displayMajors" :key="m.idmajor" :value="m.idmajor" class="bg-[#0e071c] text-white">
                   {{ m.major_name }}
                 </option>
               </select>
             </div>
 
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
-                ชั้นปี <span class="text-red-500">*</span>
+              <label class="block text-xs font-bold text-purple-200 mb-1 ml-1">
+                ชั้นปี <span class="text-amber-400">*</span>
               </label>
               <select
                 v-model="formData.idyear"
                 required
-                class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 cursor-pointer transition"
+                class="w-full px-3 py-2.5 text-xs bg-[#090414]/90 border border-purple-500/40 rounded-xl text-white outline-none focus:border-amber-400 cursor-pointer transition"
               >
-                <option v-for="y in displayYears" :key="y.idyear" :value="y.idyear">
+                <option v-for="y in displayYears" :key="y.idyear" :value="y.idyear" class="bg-[#0e071c] text-white">
                   {{ y.year }}
                 </option>
               </select>
@@ -312,18 +319,18 @@
           <button
             type="submit"
             :disabled="loading"
-            class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold py-3.5 rounded-xl transition text-xs mt-3 shadow-md shadow-amber-500/20 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+            class="w-full bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-slate-950 font-extrabold py-3.5 rounded-xl transition text-xs mt-3 shadow-[0_0_24px_rgba(245,158,11,0.4)] active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
           >
             <span v-if="loading" class="animate-spin text-base">⏳</span>
             <span>{{ loading ? 'กำลังบันทึกข้อมูล...' : 'สร้างบัญชีและเข้าสู่ระบบ' }}</span>
           </button>
         </form>
 
-        <div class="text-center pt-2 border-t border-slate-100">
+        <div class="text-center pt-2 border-t border-purple-500/20">
           <button
             type="button"
             @click="switchToLogin"
-            class="text-xs text-slate-500 hover:text-slate-800 underline cursor-pointer"
+            class="text-xs text-purple-300 hover:text-amber-300 underline cursor-pointer"
           >
             มีบัญชีอยู่แล้ว? กลับไปเข้าสู่ระบบ
           </button>
@@ -338,6 +345,7 @@ import { ref, onMounted, computed } from 'vue'
 import { Eye, EyeOff, ShieldCheck } from 'lucide-vue-next'
 import { useAuth } from '~/composables/useAuth'
 import { useAcademic } from '~/composables/useAcademic'
+import { ACADEMIC_YEARS, FACULTY_MAJORS } from '~/utils/academicConstants'
 
 definePageMeta({
   layout: false
@@ -351,6 +359,7 @@ const heroImages: string[] = ['/images/B-Sci-scaled.jpg']
 const isLogin = ref<boolean>(true)
 const signUpStep = ref<'email' | 'otp' | 'profile'>('email')
 const loading = ref<boolean>(false)
+const sendingOtp = ref<boolean>(false)
 const errorMessage = ref<string>('')
 const successMessage = ref<string>('')
 
@@ -362,8 +371,6 @@ const otpCode = ref<string>('')
 const showLoginPassword = ref<boolean>(false)
 const showSignUpPassword = ref<boolean>(false)
 const showSignUpConfirmPassword = ref<boolean>(false)
-
-import { ACADEMIC_YEARS, FACULTY_MAJORS } from '~/utils/academicConstants'
 
 const displayMajors = computed(() => (majors.value && majors.value.length >= 4 ? majors.value : FACULTY_MAJORS))
 const displayYears = computed(() => (years.value && years.value.length > 0 ? years.value : ACADEMIC_YEARS))
@@ -446,6 +453,7 @@ const handleLogin = async () => {
 }
 
 const handleSendRegisterOtp = async () => {
+  if (sendingOtp.value) return
   errorMessage.value = ''
   successMessage.value = ''
   const cleaned = registerEmail.value.trim().toLowerCase()
@@ -454,16 +462,19 @@ const handleSendRegisterOtp = async () => {
     return
   }
 
-  loading.value = true
+  registerEmail.value = cleaned
+  signUpStep.value = 'otp'
+  sendingOtp.value = true
+  successMessage.value = 'กำลังส่งรหัสยืนยัน 6 หลักไปที่อีเมลของคุณ... เมื่อได้รับอีเมลแล้วสามารถกรอกรหัสได้เลย'
+
   try {
     await sendOtp(cleaned, 'register')
-    registerEmail.value = cleaned
-    signUpStep.value = 'otp'
     successMessage.value = 'ส่งรหัสยืนยัน 6 หลักไปที่อีเมลของคุณแล้ว'
   } catch (err: any) {
+    successMessage.value = ''
     errorMessage.value = err.message || 'ไม่สามารถส่งรหัสยืนยันได้'
   } finally {
-    loading.value = false
+    sendingOtp.value = false
   }
 }
 

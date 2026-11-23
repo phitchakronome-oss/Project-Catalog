@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ArrowLeft, ArrowRight, FileText, ChevronRight, Sparkles } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, FileText, ChevronRight, Sparkles, Cpu } from 'lucide-vue-next'
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Keyboard, A11y } from 'swiper/modules'
 import type { Swiper as SwiperClass } from 'swiper'
@@ -30,14 +30,18 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
 </script>
 
 <template>
-  <section class="max-w-7xl mx-auto px-6 py-10 sm:py-14">
+  <section class="relative max-w-7xl mx-auto px-6 py-10 sm:py-14">
     <!-- Section Header + Controls -->
-    <div class="flex items-end justify-between gap-4 mb-7 sm:mb-9">
+    <div class="flex items-end justify-between gap-4 mb-8 sm:mb-10">
       <div>
-        <h2 class="font-heading text-2xl sm:text-3xl md:text-[34px] font-extrabold text-slate-900 tracking-tight leading-tight">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/35 text-purple-200 text-[10px] font-mono font-bold uppercase tracking-widest mb-2.5">
+          <Cpu class="w-3.5 h-3.5 text-amber-400" />
+          <span>LATEST TRANSMISSIONS // NEW UPLOADS</span>
+        </div>
+        <h2 class="font-heading text-2xl sm:text-3xl md:text-[36px] font-black text-white tracking-tight leading-tight">
           {{ t('home.newUpdates.title') }}
         </h2>
-        <p class="text-slate-500 text-xs sm:text-sm font-medium mt-1">
+        <p class="text-purple-200/70 text-xs sm:text-sm font-medium mt-1">
           {{ t('home.newUpdates.subtitle') }}
         </p>
       </div>
@@ -48,7 +52,7 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
           <button
             type="button"
             @click="updatesSwiper?.slidePrev()"
-            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-amber-500 text-slate-600 hover:text-white flex items-center justify-center transition cursor-pointer"
+            class="w-9 h-9 rounded-full bg-purple-950/80 border border-purple-500/40 hover:bg-amber-500 text-purple-200 hover:text-slate-950 flex items-center justify-center transition cursor-pointer"
             aria-label="Previous new update"
           >
             <ArrowLeft class="w-4 h-4" />
@@ -56,7 +60,7 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
           <button
             type="button"
             @click="updatesSwiper?.slideNext()"
-            class="w-8 h-8 rounded-full bg-slate-100 hover:bg-amber-500 text-slate-600 hover:text-white flex items-center justify-center transition cursor-pointer"
+            class="w-9 h-9 rounded-full bg-purple-950/80 border border-purple-500/40 hover:bg-amber-500 text-purple-200 hover:text-slate-950 flex items-center justify-center transition cursor-pointer"
             aria-label="Next new update"
           >
             <ArrowRight class="w-4 h-4" />
@@ -65,10 +69,10 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
 
         <NuxtLink
           to="/project"
-          class="text-xs sm:text-sm font-semibold text-slate-400 hover:text-amber-600 transition-colors flex items-center gap-1 group"
+          class="px-4 py-2 rounded-xl bg-purple-950/60 hover:bg-amber-500/20 border border-purple-500/30 hover:border-amber-400/50 text-xs sm:text-sm font-bold text-amber-300 transition-all flex items-center gap-1.5 group"
         >
           <span>{{ t('home.popular.seeAll') }}</span>
-          <ChevronRight class="w-4 h-4 opacity-0 -ml-2 group-hover:opacity-100 group-hover:ml-0 transition-all" />
+          <ChevronRight class="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
         </NuxtLink>
       </div>
     </div>
@@ -78,25 +82,21 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
       <div
         v-for="n in 3"
         :key="`new-skel-${n}`"
-        class="bg-white rounded-[24px] border border-slate-100 p-4 shadow-sm animate-pulse"
+        class="sci-card rounded-[26px] p-4 animate-pulse"
       >
-        <div class="aspect-[3/4.15] rounded-2xl bg-slate-200/80 mb-4" />
-        <div class="h-4 bg-slate-200/80 rounded w-3/4 mb-2.5" />
-        <div class="h-3 bg-slate-100 rounded w-1/2 mb-4" />
-        <div class="pt-3 border-t border-slate-100 flex justify-between">
-          <div class="h-3 w-24 bg-slate-100 rounded" />
-          <div class="h-3 w-4 bg-slate-100 rounded" />
-        </div>
+        <div class="aspect-[16/10] rounded-2xl bg-purple-900/40 mb-4" />
+        <div class="h-4 bg-purple-800/40 rounded w-3/4 mb-2.5" />
+        <div class="h-3 bg-purple-900/30 rounded w-1/2 mb-4" />
       </div>
     </div>
 
     <!-- Empty State -->
     <div
       v-else-if="projects.length === 0"
-      class="bg-white rounded-3xl border border-dashed border-slate-200 py-14 px-6 text-center"
+      class="sci-card rounded-3xl border-dashed py-14 px-6 text-center"
     >
-      <FileText class="w-10 h-10 text-slate-300 mx-auto mb-3" />
-      <p class="text-sm font-bold text-slate-700">ยังไม่มีรายการอัปเดตใหม่</p>
+      <FileText class="w-10 h-10 text-amber-400/60 mx-auto mb-3" />
+      <p class="text-sm font-bold text-white">ยังไม่มีรายการอัปเดตใหม่</p>
     </div>
 
     <!-- Swiper Portrait Cards + Desktop Next Button -->
@@ -124,15 +124,15 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
           >
             <article
               @click="openProjectDetail(item)"
-              class="group bg-white rounded-[26px] border border-slate-200/85 overflow-hidden shadow-[0_6px_24px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_42px_rgba(15,23,42,0.12)] hover:border-amber-300/80 hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full cursor-pointer"
+              class="group sci-card rounded-[26px] overflow-hidden hover:-translate-y-2 flex flex-col h-full cursor-pointer"
             >
-              <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+              <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-950">
                 <ProjectBanner :sheet="item" overlay="portrait" />
 
                 <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
                   <span
                     v-if="item.Subject?.subject_name"
-                    class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-950/60 text-amber-300 border border-white/15 backdrop-blur-md text-[10px] font-bold truncate max-w-[75%]"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#090414]/85 text-amber-300 border border-amber-400/35 backdrop-blur-md text-[10px] font-bold truncate max-w-[78%]"
                   >
                     <Sparkles class="w-2.5 h-2.5 text-amber-400 shrink-0" />
                     <span class="truncate">{{ item.Subject.subject_name }}</span>
@@ -140,19 +140,19 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
                 </div>
               </div>
 
-              <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+              <div class="p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 class="font-heading font-extrabold text-[15px] sm:text-[17px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug line-clamp-2">
+                  <h3 class="font-heading font-extrabold text-[15px] sm:text-[17px] text-white group-hover:text-amber-300 transition-colors leading-snug line-clamp-2">
                     {{ item.sheet_name || (currentLang === 'en' ? 'Science and Technology Project' : 'โครงงานวิทยาศาสตร์และเทคโนโลยี') }}
                   </h3>
-                  <p class="text-xs text-slate-500 font-medium mt-1.5 truncate">
+                  <p class="text-xs text-purple-200/75 font-medium mt-2 truncate">
                     {{ t('home.by') }} {{ formatProjectAuthor(item, t('home.unknownAuthor')) }}
                   </p>
                 </div>
 
-                <div class="pt-3 mt-3.5 border-t border-slate-100 flex items-center justify-between text-[11px] sm:text-xs text-slate-400 font-medium">
-                  <span>{{ formatRelativeProjectDate(item.created_at, currentLang) }}</span>
-                  <span class="inline-flex items-center gap-1 font-bold text-amber-600">
+                <div class="pt-3.5 mt-4 border-t border-purple-500/20 flex items-center justify-between text-[11px] sm:text-xs text-purple-300/70 font-medium">
+                  <span class="font-mono text-[11px]">{{ formatRelativeProjectDate(item.created_at, currentLang) }}</span>
+                  <span class="inline-flex items-center gap-1 font-extrabold text-amber-400 group-hover:text-amber-300">
                     <span>{{ t('project.viewDetails') }}</span>
                     <ChevronRight class="w-4 h-4 group-hover:translate-x-0.5 transition-all shrink-0" />
                   </span>
@@ -168,7 +168,7 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
         v-if="projects.length > 3"
         type="button"
         @click="updatesSwiper?.slideNext()"
-        class="hidden md:flex w-12 h-12 rounded-full bg-slate-100 hover:bg-amber-500 text-slate-700 hover:text-white items-center justify-center shrink-0 transition-all duration-300 shadow-sm hover:shadow-lg hover:shadow-amber-500/25 hover:scale-105 active:scale-95 cursor-pointer"
+        class="hidden md:flex w-12 h-12 rounded-full bg-purple-950/80 border border-purple-500/40 hover:bg-gradient-to-r hover:from-amber-500 hover:to-amber-400 hover:border-amber-300 text-amber-300 hover:text-slate-950 items-center justify-center shrink-0 transition-all duration-300 shadow-[0_0_20px_rgba(88,44,131,0.4)] hover:shadow-[0_0_28px_rgba(245,158,11,0.55)] hover:scale-105 active:scale-95 cursor-pointer"
         title="ถัดไป"
         aria-label="Next updated projects"
       >
@@ -177,7 +177,7 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
     </div>
 
     <!-- Progress Dots -->
-    <div v-if="projects.length > 3" class="flex items-center justify-center gap-1.5 mt-5">
+    <div v-if="projects.length > 3" class="flex items-center justify-center gap-1.5 mt-6">
       <button
         v-for="(_, i) in Math.max(1, projects.length - 2)"
         :key="`new-dot-${i}`"
@@ -185,11 +185,12 @@ const onUpdatesSlideChange = (swiper: SwiperClass) => {
         @click="updatesSwiper?.slideTo(i)"
         :class="[
           'h-1.5 rounded-full transition-all duration-300 cursor-pointer',
-          updatesActiveIndex === i ? 'w-6 bg-amber-500' : 'w-1.5 bg-slate-200 hover:bg-slate-300'
+          updatesActiveIndex === i
+            ? 'w-7 bg-gradient-to-r from-amber-400 to-yellow-300 shadow-[0_0_12px_rgba(245,158,11,0.7)]'
+            : 'w-1.5 bg-purple-800/60 hover:bg-purple-600'
         ]"
         :aria-label="`Go to update slide ${i + 1}`"
       />
     </div>
   </section>
 </template>
-

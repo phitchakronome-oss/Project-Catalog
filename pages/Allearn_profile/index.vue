@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { Camera, Pencil, LogOut, IdCard, Mail, GraduationCap, Calendar, ShieldCheck } from 'lucide-vue-next'
-import { authService, sheetService } from '~/services'
+import { sheetService } from '~/services'
 import { useAuth } from '~/composables/useAuth'
 import type { Account, Sheet } from '~/model'
 
@@ -62,34 +62,35 @@ useHead({
 </script>
 
 <template>
-  <div class="bg-[#FAFAF9] min-h-screen font-sans pb-24 text-slate-900">
-    <div v-if="loading" class="min-h-[70vh] flex flex-col items-center justify-center gap-3 text-slate-500 font-bold">
-      <div class="w-9 h-9 rounded-full border-4 border-amber-500 border-t-transparent animate-spin" />
-      <span class="text-xs sm:text-sm">กำลังโหลดข้อมูลโปรไฟล์...</span>
+  <div class="min-h-screen font-sans pb-24 text-slate-100">
+    <div v-if="loading" class="min-h-[70vh] flex flex-col items-center justify-center gap-3 text-purple-200 font-bold">
+      <div class="w-10 h-10 rounded-full border-4 border-amber-400 border-t-transparent animate-spin" />
+      <span class="text-xs sm:text-sm font-mono">กำลังโหลดข้อมูลโปรไฟล์...</span>
     </div>
 
     <main v-else class="max-w-6xl mx-auto pt-10 sm:pt-14 px-4 sm:px-6">
-      <!-- Profile Header Section -->
-      <section class="relative bg-white rounded-[28px] p-6 sm:p-10 md:p-12 shadow-[0_10px_35px_rgba(15,23,42,0.045)] border border-slate-200/85 overflow-hidden flex flex-col md:flex-row gap-8 md:gap-12 items-center mb-14">
-        <!-- Faculty Accent Bar -->
-        <div class="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-[#582C83] via-amber-500 to-amber-400" />
+      <!-- Futuristic Holographic Profile Header Section -->
+      <section class="relative sci-card rounded-[30px] p-6 sm:p-10 md:p-12 overflow-hidden flex flex-col md:flex-row gap-8 md:gap-12 items-center mb-14">
+        <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#582C83] via-amber-400 to-purple-500" />
+        <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-500/15 blur-3xl pointer-events-none" />
 
         <!-- Avatar Column -->
-        <div class="flex flex-col items-center pt-2">
+        <div class="flex flex-col items-center pt-2 relative z-10">
           <div
             @click="isModalOpen = true"
-            class="relative w-40 h-40 sm:w-48 sm:h-48 rounded-full ring-4 ring-amber-400 ring-offset-4 overflow-hidden shadow-xl group cursor-pointer bg-slate-100"
+            class="relative w-40 h-40 sm:w-48 sm:h-48 rounded-full p-[3px] bg-gradient-to-tr from-purple-600 via-amber-400 to-yellow-300 shadow-[0_0_35px_rgba(245,158,11,0.35)] group cursor-pointer"
             title="คลิกเพื่อเปลี่ยนรูปโปรไฟล์หรือแก้ไขข้อมูล"
           >
-            <img
-              :src="user?.profile_img || '/images/Exprofile.png'"
-              alt="Profile"
-              class="w-full h-full object-cover transition duration-300 group-hover:scale-105"
-            />
-            <!-- Hover Overlay -->
-            <div class="absolute inset-0 bg-slate-950/50 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white backdrop-blur-[2px]">
-              <Camera class="w-8 h-8 text-amber-400 mb-1" />
-              <span class="text-xs font-bold">เปลี่ยนรูปโปรไฟล์</span>
+            <div class="w-full h-full rounded-full overflow-hidden bg-slate-950 relative">
+              <img
+                :src="user?.profile_img || '/images/Exprofile.png'"
+                alt="Profile"
+                class="w-full h-full object-cover transition duration-300 group-hover:scale-105"
+              />
+              <div class="absolute inset-0 bg-[#090414]/70 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white backdrop-blur-sm">
+                <Camera class="w-8 h-8 text-amber-400 mb-1" />
+                <span class="text-xs font-bold text-amber-200">เปลี่ยนรูปโปรไฟล์</span>
+              </div>
             </div>
           </div>
 
@@ -97,15 +98,15 @@ useHead({
             <button
               type="button"
               @click="isModalOpen = true"
-              class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-full font-bold text-xs transition shadow-sm flex items-center gap-1.5 active:scale-95 cursor-pointer"
+              class="px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 rounded-full font-extrabold text-xs transition shadow-[0_0_20px_rgba(245,158,11,0.35)] flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
-              <Pencil class="w-3.5 h-3.5 text-amber-400" />
+              <Pencil class="w-3.5 h-3.5" />
               <span>แก้ไขโปรไฟล์</span>
             </button>
             <button
               type="button"
               @click="handleLogout"
-              class="px-5 py-2.5 bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white rounded-full font-bold text-xs border border-rose-200 hover:border-transparent transition shadow-sm flex items-center gap-1.5 active:scale-95 cursor-pointer"
+              class="px-5 py-2.5 bg-rose-500/15 hover:bg-rose-600 text-rose-300 hover:text-white rounded-full font-bold text-xs border border-rose-500/40 hover:border-transparent transition flex items-center gap-1.5 active:scale-95 cursor-pointer"
             >
               <LogOut class="w-3.5 h-3.5" />
               <span>ออกจากระบบ</span>
@@ -114,17 +115,17 @@ useHead({
         </div>
 
         <!-- Info Column -->
-        <div class="text-center md:text-left flex-1 w-full pt-2">
+        <div class="text-center md:text-left flex-1 w-full pt-2 relative z-10">
           <!-- Status Pill -->
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold mb-3">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-purple-950/80 border border-purple-500/35 text-purple-200 text-xs font-bold mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>สถานะ: {{ user?.role?.toLowerCase() === 'admin' ? 'ผู้ดูแลระบบ (Admin)' : 'นักศึกษา (Student)' }}</span>
           </div>
 
           <!-- Greeting & Full Name -->
-          <h1 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 mb-3 tracking-tight">
+          <h1 class="font-heading text-3xl sm:text-4xl font-black text-white mb-3 tracking-tight">
             สวัสดี!,
-            <span class="text-[#582C83]">
+            <span class="sci-gold-gradient">
               {{ user?.name }}
             </span>
             {{ user?.surname }}
@@ -132,20 +133,20 @@ useHead({
 
           <!-- Badges (Major, Year, Admin) -->
           <div class="flex gap-2.5 mb-6 justify-center md:justify-start flex-wrap">
-            <span class="bg-[#582C83] text-white px-4 py-1.5 rounded-full text-xs font-bold shadow-sm flex items-center gap-1.5">
-              <GraduationCap class="w-3.5 h-3.5 text-amber-300" />
+            <span class="bg-purple-600/30 border border-purple-400/45 text-purple-100 px-4 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5">
+              <GraduationCap class="w-3.5 h-3.5 text-amber-400" />
               {{ user?.Major?.major_name || 'ไม่ระบุสาขา' }}
             </span>
 
-            <span class="bg-amber-50 text-amber-800 px-4 py-1.5 rounded-full text-xs font-bold border border-amber-200/80 flex items-center gap-1.5">
-              <Calendar class="w-3.5 h-3.5 text-amber-600" />
+            <span class="bg-amber-500/15 text-amber-300 px-4 py-1.5 rounded-full text-xs font-bold border border-amber-400/40 flex items-center gap-1.5">
+              <Calendar class="w-3.5 h-3.5 text-amber-400" />
               {{ formatYear(user?.Year?.year) }}
             </span>
 
             <NuxtLink
               v-if="user?.role?.toLowerCase() === 'admin'"
               to="/admin"
-              class="bg-amber-400 hover:bg-amber-500 text-slate-900 px-3.5 py-1.5 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1 transition shadow-sm"
+              class="bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition shadow-[0_0_20px_rgba(245,158,11,0.4)]"
               title="ไปที่หน้าจัดการระบบ Admin Dashboard"
             >
               <ShieldCheck class="w-3.5 h-3.5" />
@@ -154,30 +155,30 @@ useHead({
           </div>
 
           <!-- Student Information Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto md:mx-0">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 max-w-2xl mx-auto md:mx-0">
             <!-- Student ID Card -->
-            <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 text-left flex items-center gap-3 hover:bg-slate-100/70 transition">
-              <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+            <div class="bg-[#090414]/80 border border-purple-500/30 hover:border-amber-400/50 rounded-2xl p-4 text-left flex items-center gap-3.5 transition">
+              <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-300 flex items-center justify-center shrink-0">
                 <IdCard class="w-5 h-5" />
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">รหัสนักศึกษา</p>
-                <p class="text-sm font-extrabold text-slate-800 font-mono truncate">
+                <p class="text-[11px] font-mono font-bold text-purple-300/70 uppercase tracking-wider">รหัสนักศึกษา</p>
+                <p class="text-sm font-extrabold text-white font-mono truncate mt-0.5">
                   {{ user?.student_id || 'ยังไม่ได้ระบุ' }}
                 </p>
               </div>
             </div>
 
             <!-- Email Card -->
-            <div class="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 text-left flex items-center gap-3 hover:bg-slate-100/70 transition">
-              <div class="w-10 h-10 rounded-xl bg-purple-100 text-[#582C83] flex items-center justify-center shrink-0">
-                <Mail class="w-5 h-5" />
+            <div class="bg-[#090414]/80 border border-purple-500/30 hover:border-amber-400/50 rounded-2xl p-4 text-left flex items-center gap-3.5 transition">
+              <div class="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/35 text-purple-200 flex items-center justify-center shrink-0">
+                <Mail class="w-5 h-5 text-amber-400" />
               </div>
               <div class="min-w-0 flex-1">
-                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <p class="text-[11px] font-mono font-bold text-purple-300/70 uppercase tracking-wider">
                   อีเมลมหาลัย
                 </p>
-                <p class="text-sm font-extrabold text-slate-800 font-mono break-all">
+                <p class="text-sm font-extrabold text-amber-300 font-mono break-all mt-0.5">
                   {{ user?.email || 'ยังไม่ได้ระบุอีเมล' }}
                 </p>
               </div>

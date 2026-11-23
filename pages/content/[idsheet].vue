@@ -258,23 +258,22 @@ useHead({
 </script>
 
 <template>
-  <div class="min-h-screen bg-white font-sans pb-24 text-slate-900">
+  <div class="min-h-screen font-sans pb-24 text-slate-100">
     <!-- Loading State -->
-    <div v-if="loading" class="bg-[#F4F4F5] border-b border-slate-200 animate-pulse">
+    <div v-if="loading" class="bg-[#0e071c]/80 border-b border-purple-500/25 animate-pulse">
       <div class="max-w-6xl mx-auto px-4 sm:px-8 py-10">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div class="lg:col-span-6 space-y-4">
-            <div class="h-9 bg-slate-200 rounded-xl w-4/5" />
-            <div class="h-4 bg-slate-200 rounded w-1/3 mt-4" />
-            <div class="h-4 bg-slate-200 rounded w-1/2 mt-6" />
-            <div class="h-4 bg-slate-200 rounded w-2/3" />
+            <div class="h-9 bg-purple-800/40 rounded-xl w-4/5" />
+            <div class="h-4 bg-purple-900/40 rounded w-1/3 mt-4" />
+            <div class="h-4 bg-purple-900/40 rounded w-1/2 mt-6" />
+            <div class="h-4 bg-purple-900/40 rounded w-2/3" />
           </div>
           <div class="lg:col-span-6">
-            <div class="aspect-[16/9] bg-slate-200 rounded-2xl w-full" />
-            <div class="grid grid-cols-3 gap-3 mt-4">
-              <div class="h-10 bg-slate-200 rounded-xl" />
-              <div class="h-10 bg-slate-200 rounded-xl" />
-              <div class="h-10 bg-slate-200 rounded-xl" />
+            <div class="aspect-[16/9] bg-purple-800/40 rounded-2xl w-full" />
+            <div class="grid grid-cols-2 gap-3 mt-4">
+              <div class="h-10 bg-purple-900/40 rounded-xl" />
+              <div class="h-10 bg-purple-900/40 rounded-xl" />
             </div>
           </div>
         </div>
@@ -283,14 +282,14 @@ useHead({
 
     <!-- Not Found -->
     <div v-else-if="!sheet" class="max-w-4xl mx-auto px-4 py-20 text-center">
-      <div class="bg-slate-50 rounded-3xl border border-dashed border-slate-200 py-16 px-6">
-        <FileText class="w-10 h-10 text-slate-300 mx-auto mb-3" />
-        <p class="text-base font-bold text-slate-700">
+      <div class="sci-card rounded-3xl border-dashed py-16 px-6">
+        <FileText class="w-10 h-10 text-amber-400/70 mx-auto mb-3" />
+        <p class="text-base font-bold text-white">
           {{ currentLang === 'en' ? 'Project not found' : 'ไม่พบข้อมูลโครงงานที่ต้องการ' }}
         </p>
         <NuxtLink
           to="/project"
-          class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
+          class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 text-xs font-extrabold shadow-[0_0_20px_rgba(245,158,11,0.4)]"
         >
           <ArrowLeft class="w-3.5 h-3.5" />
           <span>{{ currentLang === 'en' ? 'Back to Projects' : 'กลับหน้าคลังโครงงาน' }}</span>
@@ -298,26 +297,26 @@ useHead({
       </div>
     </div>
 
-    <!-- Main Figma Layout: View Project Details _ Abstract -->
+    <!-- Main Futuristic Sci-Lab Project Details Layout -->
     <template v-else>
-      <!-- ================= 1. TOP HERO SECTION (Light Gray Surface) ================= -->
-      <section class="bg-[#F4F4F5] border-b border-slate-200/80">
+      <!-- ================= 1. TOP HERO SECTION (Cosmic Glass Surface) ================= -->
+      <section class="relative bg-gradient-to-b from-[#150a2a]/90 via-[#0e071c]/85 to-[#090414]/80 border-b border-purple-500/30 backdrop-blur-xl">
         <div class="max-w-6xl mx-auto px-4 sm:px-8 pt-6 sm:pt-9">
           <!-- Back Link + Saved Notice -->
           <div class="mb-5 flex items-center justify-between gap-4">
             <NuxtLink
               to="/project"
-              class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-amber-600 transition-colors"
+              class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-purple-950/60 border border-purple-500/30 text-xs font-bold text-purple-200 hover:text-amber-300 hover:border-amber-400/50 transition-all"
             >
-              <ArrowLeft class="w-3.5 h-3.5" />
+              <ArrowLeft class="w-3.5 h-3.5 text-amber-400" />
               <span>{{ currentLang === 'en' ? 'Back to Projects' : 'กลับไปหน้าคลังโครงงาน' }}</span>
             </NuxtLink>
 
             <div
               v-if="bannerSavedNotice"
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-950/90 border border-emerald-400/50 text-emerald-300 text-xs font-bold"
             >
-              <CheckCircle2 class="w-3.5 h-3.5 text-emerald-500" />
+              <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" />
               <span>{{ currentLang === 'en' ? 'Banner updated' : 'บันทึกแบนเนอร์เรียบร้อยแล้ว' }}</span>
             </div>
           </div>
@@ -326,43 +325,47 @@ useHead({
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <!-- LEFT: Title, Authors, Faculty Metadata -->
             <div class="lg:col-span-6 space-y-5">
-              <h1 class="font-heading text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-slate-900 leading-snug tracking-tight">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-amber-300 text-[11px] font-mono font-bold">
+                <span>SCI.RESEARCH // {{ buddhistYear }}</span>
+              </div>
+
+              <h1 class="font-heading text-2xl sm:text-3xl lg:text-[34px] font-black text-white leading-snug tracking-tight drop-shadow-[0_2px_16px_rgba(139,92,246,0.3)]">
                 {{ sheet.sheet_name || (currentLang === 'en' ? 'Science and Technology Project' : 'โครงงานวิทยาศาสตร์และเทคโนโลยี') }}
               </h1>
 
               <!-- Author(s) -->
-              <div class="text-sm text-slate-500 space-y-1 font-medium">
-                <p>{{ authorName }}</p>
+              <div class="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-purple-950/60 border border-purple-500/30 text-sm text-amber-300 font-bold">
+                <UserIcon class="w-4 h-4 text-amber-400 shrink-0" />
+                <span>{{ authorName }}</span>
               </div>
 
-              <!-- Structured Metadata -->
-              <div class="text-sm text-slate-500 space-y-1.5 pt-1 leading-relaxed">
-                <p>
-                  <span class="text-slate-500">{{ currentLang === 'en' ? 'Faculty :' : 'คณะ :' }}</span>
-                  <span class="text-slate-600 font-medium ml-1">
+              <!-- Structured Metadata Card -->
+              <div class="p-4 rounded-2xl bg-[#090414]/75 border border-purple-500/25 text-xs sm:text-sm space-y-2 leading-relaxed">
+                <p class="flex items-start gap-2">
+                  <span class="text-purple-300/70 shrink-0">{{ currentLang === 'en' ? 'Faculty :' : 'คณะ :' }}</span>
+                  <span class="text-white font-semibold">
                     {{ currentLang === 'en' ? 'Science and Technology' : 'วิทยาศาสตร์และเทคโนโลยี' }}
                   </span>
                 </p>
-                <p>
-                  <span class="text-slate-500">{{ currentLang === 'en' ? 'Department :' : 'สาขาวิชา :' }}</span>
-                  <span class="text-slate-600 font-medium ml-1">
+                <p class="flex items-start gap-2">
+                  <span class="text-purple-300/70 shrink-0">{{ currentLang === 'en' ? 'Department :' : 'สาขาวิชา :' }}</span>
+                  <span class="text-amber-300 font-semibold">
                     {{ sheet.Major?.major_name || (currentLang === 'en' ? 'Computer Science, RMUTP' : 'วิทยาการคอมพิวเตอร์ มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร') }}
                   </span>
                 </p>
-                <p>
-                  <span class="text-slate-500">{{ currentLang === 'en' ? 'Project Advisor :' : 'ที่ปรึกษาโครงงาน :' }}</span>
-                  <span class="text-slate-600 font-medium ml-1">{{ advisorName }}</span>
+                <p class="flex items-start gap-2">
+                  <span class="text-purple-300/70 shrink-0">{{ currentLang === 'en' ? 'Project Advisor :' : 'ที่ปรึกษาโครงงาน :' }}</span>
+                  <span class="text-purple-100 font-semibold">{{ advisorName }}</span>
                 </p>
-                <p>
-                  <span class="text-slate-500">{{ currentLang === 'en' ? 'Academic Year :' : 'ปีการศึกษา :' }}</span>
-                  <span class="text-slate-600 font-medium ml-1">{{ buddhistYear }}</span>
+                <p class="flex items-start gap-2">
+                  <span class="text-purple-300/70 shrink-0">{{ currentLang === 'en' ? 'Academic Year :' : 'ปีการศึกษา :' }}</span>
+                  <span class="text-white font-mono font-bold">{{ buddhistYear }}</span>
                 </p>
               </div>
             </div>
 
-            <!-- RIGHT: 16:9 Banner + 3 Action Pills -->
+            <!-- RIGHT: 16:9 Banner + Action Pills -->
             <div class="lg:col-span-6">
-              <!-- Hidden File Input for Banner Upload -->
               <input
                 ref="bannerInputRef"
                 type="file"
@@ -371,17 +374,16 @@ useHead({
                 @change="onBannerFileSelected"
               />
 
-              <!-- Banner Box -->
-              <div class="relative rounded-2xl overflow-hidden aspect-[16/9] w-full bg-slate-900 shadow-sm border border-slate-200/80 group">
+              <!-- Banner Box with Neon Frame -->
+              <div class="relative rounded-2xl overflow-hidden aspect-[16/9] w-full bg-slate-950 shadow-[0_16px_50px_rgba(0,0,0,0.8),0_0_25px_rgba(139,92,246,0.25)] border border-amber-400/40 group">
                 <ProjectBanner :sheet="sheet" overlay="none" />
 
-                <!-- Customize Banner Trigger Button (Only Owner or Admin) -->
                 <button
                   v-if="canEditSheet"
                   type="button"
                   :disabled="isSavingBanner"
                   @click="triggerBannerFileSelect"
-                  class="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-950/70 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/20 backdrop-blur-md text-xs font-bold transition shadow-sm cursor-pointer disabled:opacity-50"
+                  class="absolute top-3 right-3 z-10 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#090414]/85 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/40 backdrop-blur-xl text-xs font-extrabold transition shadow-lg cursor-pointer disabled:opacity-50"
                 >
                   <ImageIcon class="w-3.5 h-3.5" />
                   <span>{{ isSavingBanner ? (currentLang === 'en' ? 'Saving...' : 'กำลังบันทึก...') : (currentLang === 'en' ? 'Edit Banner' : 'เปลี่ยนแบนเนอร์') }}</span>
@@ -390,30 +392,28 @@ useHead({
 
               <!-- Action Pills Below Banner -->
               <div class="grid grid-cols-2 gap-3 mt-4">
-                <!-- Pill 1: Favorite -->
                 <button
                   type="button"
                   :disabled="isTogglingFavorite"
                   @click="handleToggleFavorite"
                   :class="[
-                    'h-10 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50',
+                    'h-11 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-50 border',
                     isFavorited
-                      ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                      : 'bg-[#E2E4E8] hover:bg-[#D5D8DD] text-slate-700'
+                      ? 'bg-rose-500/20 text-rose-200 border-rose-400/50 shadow-[0_0_20px_rgba(244,63,94,0.25)]'
+                      : 'bg-purple-950/70 hover:bg-purple-900/80 text-purple-100 border-purple-500/35 hover:border-amber-400/50'
                   ]"
                 >
-                  <Heart :class="['w-3.5 h-3.5 shrink-0', isFavorited ? 'fill-rose-500 text-rose-500' : 'text-slate-600']" />
+                  <Heart :class="['w-4 h-4 shrink-0', isFavorited ? 'fill-rose-500 text-rose-500' : 'text-amber-400']" />
                   <span class="truncate">{{ isFavorited ? (currentLang === 'en' ? 'Liked' : 'ถูกใจแล้ว') : (currentLang === 'en' ? 'Like' : 'ถูกใจ') }} ({{ favoriteCount }})</span>
                 </button>
 
-                <!-- Pill 2: Share / Copy Link -->
                 <button
                   type="button"
                   @click="handleShareLink"
-                  class="h-10 px-3 rounded-xl bg-[#E2E4E8] hover:bg-[#D5D8DD] text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  class="h-11 px-3 rounded-xl bg-purple-950/70 hover:bg-purple-900/80 border border-purple-500/35 hover:border-amber-400/50 text-purple-100 hover:text-amber-300 text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer"
                 >
-                  <Check v-if="copiedLink" class="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <Share2 v-else class="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                  <Check v-if="copiedLink" class="w-4 h-4 text-emerald-400 shrink-0" />
+                  <Share2 v-else class="w-4 h-4 text-amber-400 shrink-0" />
                   <span class="truncate">{{ copiedLink ? (currentLang === 'en' ? 'Copied!' : 'คัดลอกแล้ว') : (currentLang === 'en' ? 'Share' : 'แชร์ลิงก์') }}</span>
                 </button>
               </div>
@@ -422,15 +422,15 @@ useHead({
                 v-if="canEditSheet"
                 type="button"
                 @click="isEditModalOpen = true"
-                class="mt-3 w-full h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/80 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
+                class="mt-3 w-full h-11 px-4 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-400/40 text-xs font-extrabold flex items-center justify-center gap-2 transition cursor-pointer"
               >
-                <Pencil class="w-3.5 h-3.5 text-amber-500" />
+                <Pencil class="w-3.5 h-3.5" />
                 <span>{{ currentLang === 'en' ? 'Edit Project' : 'แก้ไขโครงงาน' }}</span>
               </button>
 
               <p
                 v-if="favoriteError"
-                class="mt-2.5 text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"
+                class="mt-2.5 text-xs font-semibold text-rose-300 bg-rose-950/80 border border-rose-500/40 rounded-xl px-3 py-2"
               >
                 {{ favoriteError }}
               </p>
@@ -438,15 +438,15 @@ useHead({
           </div>
 
           <!-- ================= TABS: Abstract | Picture ================= -->
-          <div class="mt-8 flex items-center gap-8">
+          <div class="mt-9 flex items-center gap-8">
             <button
               type="button"
               @click="activeTab = 'abstract'"
               :class="[
-                'pb-3 text-sm font-bold transition-colors relative cursor-pointer',
+                'pb-3.5 text-sm font-extrabold transition-colors relative cursor-pointer tracking-wide',
                 activeTab === 'abstract'
-                  ? 'text-slate-900 border-b-[3px] border-amber-500'
-                  : 'text-slate-500 hover:text-slate-800 border-b-[3px] border-transparent'
+                  ? 'text-amber-300 border-b-[3px] border-amber-400'
+                  : 'text-purple-300/60 hover:text-white border-b-[3px] border-transparent'
               ]"
             >
               Abstract
@@ -456,10 +456,10 @@ useHead({
               type="button"
               @click="activeTab = 'picture'"
               :class="[
-                'pb-3 text-sm font-bold transition-colors relative cursor-pointer',
+                'pb-3.5 text-sm font-extrabold transition-colors relative cursor-pointer tracking-wide',
                 activeTab === 'picture'
-                  ? 'text-slate-900 border-b-[3px] border-amber-500'
-                  : 'text-slate-500 hover:text-slate-800 border-b-[3px] border-transparent'
+                  ? 'text-amber-300 border-b-[3px] border-amber-400'
+                  : 'text-purple-300/60 hover:text-white border-b-[3px] border-transparent'
               ]"
             >
               Picture
@@ -471,15 +471,15 @@ useHead({
       <!-- ================= 2. LOWER CONTENT SECTION: 2 COLUMNS ================= -->
       <section class="max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          <!-- LEFT COLUMN (8 cols): Abstract OR Profile Tab Content -->
+          <!-- LEFT COLUMN (8 cols): High-Contrast Readable Glass Container -->
           <div class="lg:col-span-8">
             <!-- TAB 1: ABSTRACT -->
-            <div v-if="activeTab === 'abstract'">
-              <h2 class="font-heading text-2xl sm:text-[26px] font-bold text-slate-900 text-center mb-6">
-                {{ currentLang === 'en' ? 'Abstract' : 'Abstract' }}
+            <div v-if="activeTab === 'abstract'" class="sci-card rounded-3xl p-6 sm:p-9">
+              <h2 class="font-heading text-2xl sm:text-[26px] font-black text-amber-300 mb-6 pb-4 border-b border-purple-500/25">
+                {{ currentLang === 'en' ? 'Abstract' : 'บทคัดย่อ (Abstract)' }}
               </h2>
 
-              <div class="text-sm sm:text-[15px] text-slate-700 leading-[1.9] whitespace-pre-line">
+              <div class="text-sm sm:text-base text-slate-100/90 leading-[1.95] whitespace-pre-line font-normal">
                 {{
                   sheet.description ||
                     (currentLang === 'en'
@@ -489,19 +489,18 @@ useHead({
               </div>
             </div>
 
-            <!-- TAB 2: PICTURE (3-Photo Bento Collage Grid matching Figma) -->
-            <div v-else>
-              <h2 class="font-heading text-2xl sm:text-[26px] font-bold text-slate-900 text-center mb-6">
-                Picture
+            <!-- TAB 2: PICTURE -->
+            <div v-else class="sci-card rounded-3xl p-6 sm:p-8">
+              <h2 class="font-heading text-2xl sm:text-[26px] font-black text-amber-300 mb-6 pb-4 border-b border-purple-500/25">
+                Picture Gallery
               </h2>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <!-- Left Column: 2 Stacked Landscape Photos -->
                 <div class="flex flex-col gap-4">
                   <button
                     type="button"
                     @click="lightboxImage = galleryImages.topLeft"
-                    class="group relative rounded-2xl overflow-hidden aspect-[16/10] w-full bg-slate-100 shadow-xs hover:shadow-md transition cursor-pointer"
+                    class="group relative rounded-2xl overflow-hidden aspect-[16/10] w-full bg-slate-950 border border-purple-500/35 hover:border-amber-400 transition cursor-pointer"
                   >
                     <img
                       :src="galleryImages.topLeft.src"
@@ -513,7 +512,7 @@ useHead({
                   <button
                     type="button"
                     @click="lightboxImage = galleryImages.bottomLeft"
-                    class="group relative rounded-2xl overflow-hidden aspect-[16/10] w-full bg-slate-100 shadow-xs hover:shadow-md transition cursor-pointer"
+                    class="group relative rounded-2xl overflow-hidden aspect-[16/10] w-full bg-slate-950 border border-purple-500/35 hover:border-amber-400 transition cursor-pointer"
                   >
                     <img
                       :src="galleryImages.bottomLeft.src"
@@ -523,11 +522,10 @@ useHead({
                   </button>
                 </div>
 
-                <!-- Right Column: 1 Tall Featured Portrait/Gallery Photo -->
                 <button
                   type="button"
                   @click="lightboxImage = galleryImages.rightTall"
-                  class="group relative rounded-2xl overflow-hidden h-64 sm:h-full min-h-[260px] w-full bg-slate-100 shadow-xs hover:shadow-md transition cursor-pointer"
+                  class="group relative rounded-2xl overflow-hidden h-64 sm:h-full min-h-[260px] w-full bg-slate-950 border border-purple-500/35 hover:border-amber-400 transition cursor-pointer"
                 >
                   <img
                     :src="galleryImages.rightTall.src"
@@ -539,39 +537,40 @@ useHead({
             </div>
           </div>
 
-          <!-- RIGHT COLUMN (4 cols): Project Cover + Title + Maroon PDF Button -->
+          <!-- RIGHT COLUMN (4 cols): Project Cover + Glowing PDF Button -->
           <div class="lg:col-span-4 flex flex-col items-center lg:items-start">
-            <div class="w-full max-w-[230px]">
-              <h2 class="font-heading text-2xl sm:text-[26px] font-bold text-slate-900 mb-4 text-center lg:text-left">
-                Project
+            <div class="sci-card rounded-3xl p-6 w-full max-w-[280px] flex flex-col items-center">
+              <h2 class="font-heading text-xl font-black text-amber-300 mb-4 self-start">
+                Project Document
               </h2>
 
               <!-- Realistic Thesis Cover -->
-              <div class="group rounded-2xl overflow-hidden shadow-md">
+              <div class="group rounded-2xl overflow-hidden shadow-[0_12px_35px_rgba(0,0,0,0.8)] border border-purple-500/30 w-full">
                 <ThesisCover :sheet="sheet" size="lg" />
               </div>
 
               <!-- Project Title Caption Below Cover -->
-              <p class="text-xs text-slate-600 font-medium mt-3 leading-snug text-center lg:text-left line-clamp-2">
+              <p class="text-xs text-purple-100/85 font-semibold mt-3.5 leading-snug text-center line-clamp-2">
                 {{ sheet.sheet_name }}
               </p>
 
-              <!-- Dark Red/Maroon PDF Button matching Figma -->
+              <!-- Glowing Gold PDF Launch Button -->
               <a
                 v-if="sheet.file_url"
                 :href="sheet.file_url"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-[#7A2021] hover:bg-[#611718] text-white font-bold text-sm py-3 px-6 rounded-xl shadow-sm hover:shadow-md transition active:scale-95"
+                class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-slate-950 font-extrabold text-sm py-3.5 px-6 rounded-xl shadow-[0_0_24px_rgba(245,158,11,0.45)] transition active:scale-95"
               >
-                <span>PDF</span>
+                <FileText class="w-4 h-4" />
+                <span>เปิดอ่านไฟล์ PDF</span>
                 <ArrowUpRight class="w-4 h-4" />
               </a>
               <button
                 v-else
                 type="button"
                 disabled
-                class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-slate-200 text-slate-400 font-bold text-sm py-3 px-6 rounded-xl cursor-not-allowed"
+                class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-purple-950/60 border border-purple-500/25 text-purple-300/50 font-bold text-sm py-3 px-6 rounded-xl cursor-not-allowed"
               >
                 <span>PDF (Unavailable)</span>
               </button>
@@ -601,12 +600,12 @@ useHead({
       <div
         v-if="lightboxImage"
         @click="lightboxImage = null"
-        class="fixed inset-0 z-[120] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+        class="fixed inset-0 z-[120] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
       >
         <button
           type="button"
           @click="lightboxImage = null"
-          class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition cursor-pointer"
+          class="absolute top-5 right-5 w-10 h-10 rounded-full bg-purple-950/80 border border-amber-400/40 hover:bg-amber-500 text-white hover:text-slate-950 flex items-center justify-center transition cursor-pointer"
           aria-label="Close image preview"
         >
           <X class="w-5 h-5" />
@@ -616,7 +615,7 @@ useHead({
           :src="lightboxImage.src"
           :alt="lightboxImage.alt"
           @click.stop
-          class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl object-contain"
+          class="max-w-full max-h-[88vh] rounded-2xl shadow-2xl border border-purple-500/30 object-contain"
         />
       </div>
     </Transition>
@@ -633,19 +632,19 @@ useHead({
       <div
         v-if="showDeleteModal && isOwner"
         @click="!isDeletingSheet && (showDeleteModal = false)"
-        class="fixed inset-0 z-[130] bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4"
+        class="fixed inset-0 z-[130] bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
       >
         <div
           @click.stop
-          class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200"
+          class="sci-card rounded-3xl max-w-md w-full p-6 sm:p-7"
         >
-          <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+          <div class="w-12 h-12 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-400 flex items-center justify-center mb-4">
             <Trash2 class="w-6 h-6" />
           </div>
-          <h3 class="font-heading text-lg font-extrabold text-slate-900 mb-1.5">
+          <h3 class="font-heading text-lg font-extrabold text-white mb-1.5">
             {{ currentLang === 'en' ? 'Delete this project?' : 'ยืนยันการลบโครงงาน' }}
           </h3>
-          <p class="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
+          <p class="text-xs sm:text-sm text-purple-200/80 leading-relaxed mb-6">
             {{
               currentLang === 'en'
                 ? `Are you sure you want to permanently delete "${sheet?.sheet_name || 'this project'}"? This action cannot be undone.`
@@ -657,7 +656,7 @@ useHead({
               type="button"
               :disabled="isDeletingSheet"
               @click="showDeleteModal = false"
-              class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer disabled:opacity-50"
+              class="px-4 py-2.5 rounded-xl text-xs font-bold bg-purple-950/80 border border-purple-500/35 hover:bg-purple-900 text-purple-200 transition cursor-pointer disabled:opacity-50"
             >
               {{ currentLang === 'en' ? 'Cancel' : 'ยกเลิก' }}
             </button>
@@ -665,7 +664,7 @@ useHead({
               type="button"
               :disabled="isDeletingSheet"
               @click="handleDeleteProject"
-              class="px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white transition shadow-sm cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
+              class="px-5 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition shadow-lg cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
             >
               <Trash2 class="w-3.5 h-3.5" />
               <span>{{ isDeletingSheet ? (currentLang === 'en' ? 'Deleting...' : 'กำลังลบ...') : (currentLang === 'en' ? 'Delete' : 'ยืนยันการลบ') }}</span>

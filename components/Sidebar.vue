@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue'
-import { LayoutGrid, FolderKanban, GraduationCap, Upload, Phone, FileCheck2 } from 'lucide-vue-next'
+import { LayoutGrid, FolderKanban, GraduationCap, Upload, Phone, FileCheck2, Atom } from 'lucide-vue-next'
 import { useLanguage } from '~/composables/useLanguage'
 
 const route = useRoute()
@@ -11,7 +11,6 @@ const closeSidebar = () => {
   isSidebarOpen.value = false
 }
 
-// Automatically close sidebar when navigation route changes
 watch(
   () => route.fullPath,
   () => {
@@ -22,7 +21,7 @@ watch(
 
 <template>
   <div>
-    <!-- Mobile Backdrop Overlay: Clicking outside on mobile closes sidebar -->
+    <!-- Mobile Backdrop Overlay -->
     <Transition
       enter-active-class="transition-opacity duration-300 ease-out"
       enter-from-class="opacity-0"
@@ -34,39 +33,40 @@ watch(
       <div
         v-if="isSidebarOpen"
         @click="closeSidebar"
-        class="fixed inset-0 top-[57px] bg-black/50 backdrop-blur-[2px] z-40 md:hidden"
+        class="fixed inset-0 top-[64px] bg-black/70 backdrop-blur-sm z-40 md:hidden"
         aria-hidden="true"
       />
     </Transition>
 
-    <!-- Sidebar Aside: Off-canvas drawer on mobile, inline sticky sidebar on PC -->
+    <!-- Futuristic Holographic Command Sidebar -->
     <aside
       :class="[
-        // Styling & Base layout
-        'bg-white border-r border-slate-100 transition-all duration-300 ease-in-out select-none flex flex-col overflow-y-auto',
-        // Mobile: Fixed drawer floating on top so <main> content is NEVER squeezed!
-        'fixed top-[57px] bottom-0 left-0 z-50 shadow-2xl md:shadow-none',
-        // PC (md: and up): Unchanged inline sticky sidebar
-        'md:sticky md:top-[57px] md:h-[calc(100vh-57px)] md:self-start md:z-30 md:translate-x-0',
-        // Responsive visibility
+        'bg-[#0a0517]/90 backdrop-blur-2xl border-r border-purple-500/20 transition-all duration-300 ease-in-out select-none flex flex-col justify-between overflow-y-auto',
+        'fixed top-[64px] bottom-0 left-0 z-50 shadow-[0_0_50px_rgba(0,0,0,0.85)] md:shadow-none',
+        'md:sticky md:top-[64px] md:h-[calc(100vh-64px)] md:self-start md:z-30 md:translate-x-0',
         isSidebarOpen
           ? 'w-64 translate-x-0'
           : 'w-0 -translate-x-full md:translate-x-0 md:w-0 border-r-0 pointer-events-none md:pointer-events-auto'
       ]"
     >
-      <div class="p-4 space-y-1.5 whitespace-nowrap w-64">
+      <div class="p-4 space-y-2 whitespace-nowrap w-64">
+        <div class="px-3 py-2 mb-1 flex items-center justify-between text-[10px] font-mono uppercase tracking-widest text-purple-300/60 border-b border-purple-500/15">
+          <span>NAVIGATION MODULE</span>
+          <Atom class="w-3.5 h-3.5 text-amber-400 animate-spin" style="animation-duration: 10s" />
+        </div>
+
         <!-- Home -->
         <NuxtLink
           to="/"
           @click="closeSidebar"
           :class="[
-            'flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all',
+            'flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all',
             route.path === '/'
-              ? 'bg-amber-50 text-amber-600 shadow-sm'
-              : 'text-slate-600 hover:text-amber-600 hover:bg-amber-50/60'
+              ? 'bg-gradient-to-r from-amber-500/20 to-purple-600/25 text-amber-300 border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
+              : 'text-slate-300 hover:text-amber-300 hover:bg-purple-500/15 border border-transparent'
           ]"
         >
-          <LayoutGrid class="w-4 h-4 text-amber-500 shrink-0" />
+          <LayoutGrid class="w-4 h-4 text-amber-400 shrink-0" />
           <span>{{ t('sidebar.home') }}</span>
         </NuxtLink>
 
@@ -75,13 +75,13 @@ watch(
           to="/project"
           @click="closeSidebar"
           :class="[
-            'flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all',
+            'flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all',
             route.path.startsWith('/project')
-              ? 'bg-amber-50 text-amber-600 shadow-sm'
-              : 'text-slate-600 hover:text-amber-600 hover:bg-amber-50/60'
+              ? 'bg-gradient-to-r from-amber-500/20 to-purple-600/25 text-amber-300 border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
+              : 'text-slate-300 hover:text-amber-300 hover:bg-purple-500/15 border border-transparent'
           ]"
         >
-          <FolderKanban class="w-4 h-4 text-amber-500 shrink-0" />
+          <FolderKanban class="w-4 h-4 text-amber-400 shrink-0" />
           <span>{{ t('sidebar.project') }}</span>
         </NuxtLink>
 
@@ -90,28 +90,28 @@ watch(
           to="/Allearn_professor"
           @click="closeSidebar"
           :class="[
-            'flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all',
+            'flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all',
             route.path.startsWith('/Allearn_professor')
-              ? 'bg-amber-50 text-amber-600 shadow-sm'
-              : 'text-slate-600 hover:text-amber-600 hover:bg-amber-50/60'
+              ? 'bg-gradient-to-r from-amber-500/20 to-purple-600/25 text-amber-300 border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
+              : 'text-slate-300 hover:text-amber-300 hover:bg-purple-500/15 border border-transparent'
           ]"
         >
-          <GraduationCap class="w-4 h-4 text-amber-500 shrink-0" />
+          <GraduationCap class="w-4 h-4 text-amber-400 shrink-0" />
           <span>{{ t('sidebar.advisor') }}</span>
         </NuxtLink>
 
-        <!-- PDF Print / คำร้องโครงงาน -->
+        <!-- PDF Print -->
         <a
           href="/pdfprint/index.html"
           @click="closeSidebar"
           :class="[
-            'flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all group',
+            'flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all group',
             route.path.startsWith('/pdfprint')
-              ? 'bg-amber-50 text-amber-600 shadow-sm'
-              : 'text-slate-600 hover:text-amber-600 hover:bg-amber-50/60'
+              ? 'bg-gradient-to-r from-amber-500/20 to-purple-600/25 text-amber-300 border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
+              : 'text-slate-300 hover:text-amber-300 hover:bg-purple-500/15 border border-transparent'
           ]"
         >
-          <FileCheck2 class="w-4 h-4 text-amber-500 shrink-0 group-hover:scale-110 transition-transform" />
+          <FileCheck2 class="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
           <span>{{ t('sidebar.pdfprint') }}</span>
         </a>
 
@@ -120,13 +120,13 @@ watch(
           to="/Allearn_uploadui"
           @click="closeSidebar"
           :class="[
-            'flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all',
+            'flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all',
             route.path.startsWith('/Allearn_uploadui')
-              ? 'bg-amber-50 text-amber-600 shadow-sm'
-              : 'text-slate-600 hover:text-amber-600 hover:bg-amber-50/60'
+              ? 'bg-gradient-to-r from-amber-500/20 to-purple-600/25 text-amber-300 border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
+              : 'text-slate-300 hover:text-amber-300 hover:bg-purple-500/15 border border-transparent'
           ]"
         >
-          <Upload class="w-4 h-4 text-amber-500 shrink-0" />
+          <Upload class="w-4 h-4 text-amber-400 shrink-0" />
           <span>{{ t('sidebar.upload') }}</span>
         </NuxtLink>
 
@@ -135,15 +135,28 @@ watch(
           to="/contact"
           @click="closeSidebar"
           :class="[
-            'flex items-center gap-3 px-4 py-2.5 rounded-xl font-bold text-sm transition-all',
+            'flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm transition-all',
             route.path.startsWith('/contact')
-              ? 'bg-amber-50 text-amber-600 shadow-sm'
-              : 'text-slate-600 hover:text-amber-600 hover:bg-amber-50/60'
+              ? 'bg-gradient-to-r from-amber-500/20 to-purple-600/25 text-amber-300 border border-amber-400/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
+              : 'text-slate-300 hover:text-amber-300 hover:bg-purple-500/15 border border-transparent'
           ]"
         >
-          <Phone class="w-4 h-4 text-amber-500 shrink-0" />
+          <Phone class="w-4 h-4 text-amber-400 shrink-0" />
           <span>{{ t('sidebar.contact') }}</span>
         </NuxtLink>
+      </div>
+
+      <!-- Bottom Sci-Lab Status Badge -->
+      <div class="p-4 w-64 whitespace-nowrap">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-purple-950/80 to-[#0e071c] border border-purple-500/25 text-xs">
+          <div class="flex items-center gap-2 text-amber-300 font-bold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span class="font-mono text-[11px]">RMUTP.SCI NEXUS</span>
+          </div>
+          <p class="text-[10px] text-purple-200/70 mt-1">
+            Quantum Archive &amp; AI Research Portal
+          </p>
+        </div>
       </div>
     </aside>
   </div>
