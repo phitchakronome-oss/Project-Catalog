@@ -1,19 +1,23 @@
+import { ACADEMIC_YEARS, FACULTY_MAJORS } from '~/utils/academicConstants'
 import { professorService } from './professor.service'
 import type { Major, Year, Subject } from '~/model'
 
 export const academicService = {
   async getAll(): Promise<{ majors: Major[]; years: Year[]; subjects: Subject[] }> {
-    return await $fetch<{ majors: Major[]; years: Year[]; subjects: Subject[] }>('/api/academic')
+    const res = await $fetch<{ majors: Major[]; years: Year[]; subjects: Subject[] }>('/api/academic')
+    return {
+      majors: FACULTY_MAJORS,
+      years: ACADEMIC_YEARS,
+      subjects: res.subjects || []
+    }
   },
 
   async getMajors(): Promise<Major[]> {
-    const { majors } = await this.getAll()
-    return majors
+    return FACULTY_MAJORS
   },
 
   async getYears(): Promise<Year[]> {
-    const { years } = await this.getAll()
-    return years
+    return ACADEMIC_YEARS
   },
 
   async getSubjects(): Promise<Subject[]> {

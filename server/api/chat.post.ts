@@ -1,6 +1,7 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { getDb } from '~/server/utils/db'
 import { getAllProfessorsWithDetails } from '~/server/utils/professors'
+import { getMajorById } from '~/utils/academicConstants'
 
 interface ChatMessage {
   role: 'user' | 'model'
@@ -155,7 +156,7 @@ async function fetchDynamicContext(userQuery: string): Promise<string> {
       getAllProfessorsWithDetails(),
       db
         .from('Sheet')
-        .select('idsheet, sheet_name, description, created_at, Account(name, surname), Professor(idprofessor, name, surname), Major(major_name)')
+        .select('idsheet, sheet_name, description, created_at, idmajor, Account(name, surname), Professor(idprofessor, name, surname)')
         .order('created_at', { ascending: false })
         .limit(15),
       db.from('Subject').select('idsubject, subject_name, idyear').order('idsubject')
@@ -193,7 +194,7 @@ async function fetchDynamicContext(userQuery: string): Promise<string> {
       const sheetLines = allSheets.slice(0, 10).map((s) => {
         const author = s.Account ? `${s.Account.name || ''} ${s.Account.surname || ''}`.trim() : 'นักศึกษา'
         const advisor = s.Professor ? `${s.Professor.name || ''} ${s.Professor.surname || ''}`.trim() : 'ไม่ระบุ'
-        const major = s.Major?.major_name || 'โครงงานวิทยาศาสตร์ฯ'
+        const major = getMajorById(s.idmajor)?.major_name || 'โครงงานวิทยาศาสตร์ฯ'
         const desc = s.description ? ` — ${String(s.description).slice(0, 90)}` : ''
         return `- "${s.sheet_name}" (รหัสโครงงาน: ${s.idsheet}, สาขา: ${major}, ผู้จัดทำ: ${author}, ที่ปรึกษา: ${advisor})${desc}`
       })

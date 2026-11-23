@@ -1,4 +1,5 @@
-import type { Major, Professor, Subject } from '~/model'
+import type { Professor, Subject } from '~/model'
+import { getMajorById } from '~/utils/academicConstants'
 import { getDb } from './db'
 
 const cleanText = (val?: string | null): string => {
@@ -24,10 +25,9 @@ const sortProfessorIds = (a: Professor, b: Professor): number => {
 
 export async function getAllProfessorsWithDetails(): Promise<Professor[]> {
   const db = getDb()
-  const [profRes, profSubRes, majorsRes] = await Promise.all([
-    db.from('Professor').select('*, Major(idmajor, major_name)').order('idprofessor'),
-    db.from('professor_subject').select('idprofessor, Subject(idsubject, subject_name, idyear)'),
-    db.from('Major').select('*').order('idmajor')
+  const [profRes, profSubRes] = await Promise.all([
+    db.from('Professor').select('*').order('idprofessor'),
+    db.from('professor_subject').select('idprofessor, Subject(idsubject, subject_name, idyear)')
   ])
 
   if (profRes.error) {
@@ -36,10 +36,6 @@ export async function getAllProfessorsWithDetails(): Promise<Professor[]> {
 
   const rawProfs = (profRes.data as any[]) || []
   const rawProfSubs = (profSubRes.data as any[]) || []
-  const allMajors = (majorsRes.data as Major[]) || []
-
-  const majorMap = new Map<string, Major>()
-  allMajors.forEach((m) => majorMap.set(String(m.idmajor), m))
 
   const subByProfMap = new Map<string, Subject[]>()
   rawProfSubs.forEach((row) => {
@@ -57,7 +53,7 @@ export async function getAllProfessorsWithDetails(): Promise<Professor[]> {
     .filter((p) => Boolean(p.idprofessor))
     .map((p) => {
       const pid = String(p.idprofessor)
-      const idmajor = p.idmajor || p.Major?.idmajor || 'M01'
+      const idmajor = p.idmajor || 'M01'
       return {
         idprofessor: pid,
         name: cleanText(p.name),
@@ -66,7 +62,7 @@ export async function getAllProfessorsWithDetails(): Promise<Professor[]> {
         professor_email: cleanEmail(p.professor_email),
         idmajor,
         img_professor: p.img_professor || `/images/${pid}.jpg`,
-        Major: p.Major || majorMap.get(String(idmajor)) || null,
+        Major: getMajorById(idmajor),
         subjectsList: subByProfMap.get(pid) || []
       }
     })

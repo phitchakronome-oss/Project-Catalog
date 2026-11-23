@@ -18,26 +18,14 @@ const emit = defineEmits<{
 
 const { majors, years, fetchMajorsAndYears } = useAcademic()
 
-const officialMajors = [
-  { idmajor: 'M01', major_name: 'วท.บ. สาขาวิทยาการคอมพิวเตอร์' },
-  { idmajor: 'M02', major_name: 'วท.บ. สาขาวิชาวิทยาศาสตร์และเทคโนโลยีสิ่งแวดล้อม' },
-  { idmajor: 'M03', major_name: 'วท.บ. สาขาวัสดุศาสตร์อุตสาหกรรม' },
-  { idmajor: 'M04', major_name: 'วท.บ. สาขาวิชาวิทยาการข้อมูลและเทคโนโลยีสารสนเทศ' }
-]
-
-const defaultYears = [
-  { idyear: 'Y01', year: 'ชั้นปีที่ 1' },
-  { idyear: 'Y02', year: 'ชั้นปีที่ 2' },
-  { idyear: 'Y03', year: 'ชั้นปีที่ 3' },
-  { idyear: 'Y04', year: 'ชั้นปีที่ 4' }
-]
+import { ACADEMIC_YEARS, FACULTY_MAJORS } from '~/utils/academicConstants'
 
 const displayMajors = computed(() => {
-  return majors.value && majors.value.length > 0 ? majors.value : officialMajors
+  return majors.value && majors.value.length > 0 ? majors.value : FACULTY_MAJORS
 })
 
 const displayYears = computed(() => {
-  return years.value && years.value.length > 0 ? years.value : defaultYears
+  return years.value && years.value.length > 0 ? years.value : ACADEMIC_YEARS
 })
 
 const name = ref(props.user?.name || '')

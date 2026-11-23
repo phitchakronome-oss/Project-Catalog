@@ -47,10 +47,13 @@ export default defineEventHandler(async (event) => {
   if (body?.idmajor !== undefined && body.idmajor) {
     updates.idmajor = body.idmajor
   }
+  if (body?.file_path !== undefined) {
+    updates.file_path = body.file_path ? String(body.file_path).trim() : null
+  }
+  if (body?.file_url !== undefined) {
+    updates.file_url = body.file_url ? String(body.file_url).trim() : null
+  }
   if (isAdmin) {
-    if (body?.file_path !== undefined && body.file_path) {
-      updates.file_path = String(body.file_path).trim()
-    }
     if (body?.idacc !== undefined && body.idacc) {
       updates.idacc = String(body.idacc).trim()
     }

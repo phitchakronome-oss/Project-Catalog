@@ -1,7 +1,8 @@
 import { getDb } from '~/server/utils/db'
+import { getMajorById } from '~/utils/academicConstants'
 
 const SHEET_SELECT =
-  '*, Account(name, surname, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)'
+  '*, Account(name, surname, idyear), Professor(idprofessor, name, surname)'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -14,7 +15,10 @@ export default defineEventHandler(async (event) => {
       .eq('idacc', String(query.favoritesOf))
 
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    return data?.map((f: any) => f.Sheet).filter(Boolean) || []
+    return (data?.map((f: any) => f.Sheet).filter(Boolean) || []).map((s: any) => ({
+      ...s,
+      Major: getMajorById(s.idmajor)
+    }))
   }
 
   let req = db
@@ -53,6 +57,7 @@ export default defineEventHandler(async (event) => {
 
   return (data || []).map((s: any) => ({
     ...s,
+    Major: getMajorById(s.idmajor),
     favCount: favMap.get(String(s.idsheet || '')) || 0
   }))
 })

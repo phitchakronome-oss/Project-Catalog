@@ -1,4 +1,5 @@
 import { getDb } from '~/server/utils/db'
+import { getMajorById } from '~/utils/academicConstants'
 
 export default defineEventHandler(async (event) => {
   const idsheet = getRouterParam(event, 'id')
@@ -9,11 +10,14 @@ export default defineEventHandler(async (event) => {
   const db = getDb()
   const { data, error } = await db
     .from('Sheet')
-    .select('*, Account(name, surname, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)')
+    .select('*, Account(name, surname, idyear), Professor(idprofessor, name, surname)')
     .eq('idsheet', idsheet)
     .maybeSingle()
 
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
   if (!data) throw createError({ statusCode: 404, statusMessage: 'ไม่พบโครงงาน' })
-  return data
+  return {
+    ...data,
+    Major: getMajorById((data as any).idmajor)
+  }
 })

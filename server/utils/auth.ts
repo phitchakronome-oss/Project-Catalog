@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { getMajorById, getYearById } from '~/utils/academicConstants'
 import { getDb } from './db'
 
 export interface SafeAccount {
@@ -27,9 +28,7 @@ const ACCOUNT_PUBLIC_COLUMNS = `
   profile_img,
   role,
   idmajor,
-  idyear,
-  Major(major_name),
-  Year(year)
+  idyear
 `
 
 export function formatSafeAccount(row: any): SafeAccount {
@@ -45,8 +44,8 @@ export function formatSafeAccount(row: any): SafeAccount {
     role: row.role || 'user',
     idmajor: row.idmajor ?? null,
     idyear: row.idyear ?? null,
-    Major: row.Major ?? null,
-    Year: row.Year ?? null
+    Major: getMajorById(row.idmajor),
+    Year: getYearById(row.idyear)
   }
 }
 
