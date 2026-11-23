@@ -1,36 +1,24 @@
-import { supabase } from '~/composables/useSupabase'
 import { professorService } from './professor.service'
 import type { Major, Year, Subject } from '~/model'
 
 export const academicService = {
-  async getMajors(): Promise<Major[]> {
-    const { data, error } = await supabase
-      .from('Major')
-      .select('*')
-      .order('major_name')
+  async getAll(): Promise<{ majors: Major[]; years: Year[]; subjects: Subject[] }> {
+    return await $fetch<{ majors: Major[]; years: Year[]; subjects: Subject[] }>('/api/academic')
+  },
 
-    if (error) throw error
-    return (data as Major[]) || []
+  async getMajors(): Promise<Major[]> {
+    const { majors } = await this.getAll()
+    return majors
   },
 
   async getYears(): Promise<Year[]> {
-    const { data, error } = await supabase
-      .from('Year')
-      .select('*')
-      .order('year')
-
-    if (error) throw error
-    return (data as Year[]) || []
+    const { years } = await this.getAll()
+    return years
   },
 
   async getSubjects(): Promise<Subject[]> {
-    const { data, error } = await supabase
-      .from('Subject')
-      .select('*')
-      .order('subject_name')
-
-    if (error) throw error
-    return (data as Subject[]) || []
+    const { subjects } = await this.getAll()
+    return subjects
   },
 
   async getProfessorsBySubject(idsubject: string | number): Promise<{ id: string | number; name: string }[]> {
@@ -46,7 +34,6 @@ export const academicService = {
       }))
     }
 
-    // Fallback to all faculty advisors if subject has no explicit mapping yet
     return allProfs.map((p) => ({
       id: p.idprofessor,
       name: `${p.name || ''} ${p.surname || ''}`.trim() || 'ไม่ระบุชื่อ'
@@ -54,13 +41,9 @@ export const academicService = {
   },
 
   async createSubject(subject_name: string): Promise<Subject> {
-    const { data, error } = await supabase
-      .from('Subject')
-      .insert({ subject_name })
-      .select()
-      .single()
-
-    if (error) throw error
-    return data as Subject
+    return await $fetch<Subject>('/api/admin/subjects', {
+      method: 'POST',
+      body: { subject_name }
+    })
   }
 }

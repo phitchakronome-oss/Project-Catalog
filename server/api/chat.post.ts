@@ -1,6 +1,6 @@
 import { defineEventHandler, readBody, createError } from 'h3'
-import { supabase } from '~/composables/useSupabase'
-import { professorService } from '~/services'
+import { getDb } from '~/server/utils/db'
+import { getAllProfessorsWithDetails } from '~/server/utils/professors'
 
 interface ChatMessage {
   role: 'user' | 'model'
@@ -150,14 +150,15 @@ async function fetchDynamicContext(userQuery: string): Promise<string> {
   const sections: string[] = []
 
   try {
+    const db = getDb()
     const [profs, sheetsRes, subjectsRes] = await Promise.all([
-      professorService.getAllWithDetails(),
-      supabase
+      getAllProfessorsWithDetails(),
+      db
         .from('Sheet')
-        .select('idsheet, sheet_name, description, created_at, Account(name, surname), Subject(subject_name), Professor(idprofessor, name, surname), Major(major_name)')
+        .select('idsheet, sheet_name, description, created_at, Account(name, surname), Professor(idprofessor, name, surname), Major(major_name)')
         .order('created_at', { ascending: false })
         .limit(15),
-      supabase.from('Subject').select('idsubject, subject_name, idyear').order('idsubject')
+      db.from('Subject').select('idsubject, subject_name, idyear').order('idsubject')
     ])
 
     const allSheets = (sheetsRes.data as any[]) || []
@@ -192,9 +193,9 @@ async function fetchDynamicContext(userQuery: string): Promise<string> {
       const sheetLines = allSheets.slice(0, 10).map((s) => {
         const author = s.Account ? `${s.Account.name || ''} ${s.Account.surname || ''}`.trim() : 'นักศึกษา'
         const advisor = s.Professor ? `${s.Professor.name || ''} ${s.Professor.surname || ''}`.trim() : 'ไม่ระบุ'
-        const subj = s.Subject?.subject_name || 'โครงงานวิทยาศาสตร์ฯ'
+        const major = s.Major?.major_name || 'โครงงานวิทยาศาสตร์ฯ'
         const desc = s.description ? ` — ${String(s.description).slice(0, 90)}` : ''
-        return `- "${s.sheet_name}" (รหัสโครงงาน: ${s.idsheet}, วิชา: ${subj}, ผู้จัดทำ: ${author}, ที่ปรึกษา: ${advisor})${desc}`
+        return `- "${s.sheet_name}" (รหัสโครงงาน: ${s.idsheet}, สาขา: ${major}, ผู้จัดทำ: ${author}, ที่ปรึกษา: ${advisor})${desc}`
       })
       sections.push(`【โครงงานนักศึกษาล่าสุดในคลัง RMUTP.SCI】:\n${sheetLines.join('\n')}`)
     }

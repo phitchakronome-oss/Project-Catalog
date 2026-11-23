@@ -1,6 +1,6 @@
 import { accountRepo } from '~/server/repositories/account'
 import { otpRepo } from '~/server/repositories/otp'
-import { formatSafeAccount, findAccountById, requireUser } from '~/server/utils/auth'
+import { findAccountById, requireUser } from '~/server/utils/auth'
 import { verifyOtpHash, type OtpPurpose } from '~/server/utils/otp'
 import { isRmutpEmail, normalizeEmail } from '~/server/utils/validators'
 
@@ -74,7 +74,7 @@ export default defineEventHandler(async (event) => {
     return {
       ok: true,
       purpose,
-      user: updated ? formatSafeAccount(updated) : null
+      user: updated ?? null
     }
   }
 

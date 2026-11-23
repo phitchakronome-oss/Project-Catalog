@@ -1,7 +1,7 @@
 import { getDb } from '~/server/utils/db'
 
 const SHEET_SELECT =
-  '*, Account(name, surname, idyear), Subject(subject_name, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)'
+  '*, Account(name, surname, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
       .eq('idacc', String(query.favoritesOf))
 
     if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-    return (data?.map((f: any) => f.Sheet).filter(Boolean) || [])
+    return data?.map((f: any) => f.Sheet).filter(Boolean) || []
   }
 
   let req = db
@@ -26,12 +26,33 @@ export default defineEventHandler(async (event) => {
     req = req.eq('idacc', String(query.owner))
   }
 
+  if (query.q) {
+    const cleanQ = String(query.q).trim()
+    if (cleanQ) {
+      req = req.ilike('sheet_name', `%${cleanQ}%`)
+    }
+  }
+
   if (query.limit) {
     const lim = Math.min(200, Math.max(1, Number(query.limit) || 24))
     req = req.limit(lim)
   }
 
-  const { data, error } = await req
+  const [{ data, error }, { data: favRows }] = await Promise.all([
+    req,
+    db.from('favsheet').select('idsheet')
+  ])
+
   if (error) throw createError({ statusCode: 500, statusMessage: error.message })
-  return data || []
+
+  const favMap = new Map<string, number>()
+  for (const row of favRows || []) {
+    const key = String((row as any).idsheet || '')
+    if (key) favMap.set(key, (favMap.get(key) || 0) + 1)
+  }
+
+  return (data || []).map((s: any) => ({
+    ...s,
+    favCount: favMap.get(String(s.idsheet || '')) || 0
+  }))
 })

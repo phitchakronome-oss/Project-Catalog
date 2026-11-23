@@ -16,8 +16,7 @@ import {
   Users,
   ChevronRight
 } from 'lucide-vue-next'
-import { supabase } from '~/composables/useSupabase'
-import { professorService } from '~/services'
+import { academicService, professorService, sheetService } from '~/services'
 import type { Professor, Major, Sheet, Subject } from '~/model'
 
 interface EnrichedProfessor extends Professor {
@@ -96,18 +95,14 @@ const handleImgError = (e: Event, profId?: string | number) => {
 const fetchAdvisorDirectory = async () => {
   loading.value = true
   try {
-    const [detailedProfs, sheetsRes, majorsRes] = await Promise.all([
+    const [detailedProfs, rawSheets, majorList] = await Promise.all([
       professorService.getAllWithDetails(),
-      supabase
-        .from('Sheet')
-        .select('*, Account(name, surname, idyear), Subject(subject_name, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)')
-        .order('created_at', { ascending: false }),
-      supabase.from('Major').select('*').order('idmajor')
+      sheetService.getRecommended(200),
+      academicService.getMajors()
     ])
 
-    const rawSheets = (sheetsRes.data as unknown as Sheet[]) || []
-    allSheets.value = rawSheets
-    majors.value = (majorsRes.data as Major[]) || []
+    allSheets.value = rawSheets || []
+    majors.value = majorList || []
 
     // Count projects supervised by each professor
     const projCountMap = new Map<string, number>()

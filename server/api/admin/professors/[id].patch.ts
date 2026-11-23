@@ -34,25 +34,8 @@ export default defineEventHandler(async (event) => {
   }
 
   if (body?.subjectIds !== undefined) {
-    await db.from('professor_subject').delete().eq('idprofessor', idprofessor)
-    const subjectIds = body.subjectIds.map(String)
-    if (subjectIds.length > 0) {
-      const { data: maxRow } = await db
-        .from('professor_subject')
-        .select('id')
-        .order('id', { ascending: false })
-        .limit(1)
-        .maybeSingle()
-
-      let nextId = (Number(maxRow?.id) || 0) + 1
-      await db.from('professor_subject').insert(
-        subjectIds.map((sid) => ({
-          id: nextId++,
-          idprofessor,
-          idsubject: sid
-        }))
-      )
-    }
+    const { syncProfessorSubjects } = await import('~/server/utils/professors')
+    await syncProfessorSubjects(idprofessor, body.subjectIds.map(String))
   }
 
   return { ok: true, professor: { idprofessor, ...cleanRow } }

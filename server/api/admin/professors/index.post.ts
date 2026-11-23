@@ -1,26 +1,6 @@
 import { requireAdmin } from '~/server/utils/auth'
 import { getDb } from '~/server/utils/db'
-
-async function syncProfessorSubjects(idprofessor: string, subjectIds: string[]) {
-  const db = getDb()
-  await db.from('professor_subject').delete().eq('idprofessor', idprofessor)
-  if (!subjectIds.length) return
-
-  const { data: maxRow } = await db
-    .from('professor_subject')
-    .select('id')
-    .order('id', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  let nextId = (Number(maxRow?.id) || 0) + 1
-  const rows = subjectIds.map((sid) => ({
-    id: nextId++,
-    idprofessor,
-    idsubject: sid
-  }))
-  await db.from('professor_subject').insert(rows)
-}
+import { syncProfessorSubjects } from '~/server/utils/professors'
 
 export default defineEventHandler(async (event) => {
   await requireAdmin(event)

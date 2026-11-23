@@ -1,8 +1,4 @@
-import { supabase } from '~/composables/useSupabase'
-import type { Professor, ProfessorSubject, Major, Subject } from '~/model'
-
-const REGISTRY_BUCKET = 'profile'
-const REGISTRY_PATH = 'professors_registry.json'
+import type { Professor, ProfessorSubject } from '~/model'
 
 export interface ProfessorUpsertPayload {
   idprofessor?: string
@@ -15,212 +11,14 @@ export interface ProfessorUpsertPayload {
   subjectIds?: (string | number)[]
 }
 
-interface CloudProfessorEntry {
-  idprofessor: string
-  name: string
-  surname: string
-  Eng_name?: string
-  professor_email?: string
-  idmajor?: string | number
-  img_professor?: string | null
-  subjectIds?: string[]
-  updated_at?: string
-}
-
-interface CloudProfessorRegistry {
-  upserted: Record<string, CloudProfessorEntry>
-  deleted: string[]
-}
-
 const cleanText = (val?: string | null): string => {
   if (!val) return ''
   return val.replace(/\s+/g, ' ').trim()
 }
 
-const cleanEmail = (val?: string | null): string => {
-  if (!val) return ''
-  return val.trim().replace(/\.ac\.thh$/i, '.ac.th')
-}
-
-const sortProfessorIds = (a: Professor, b: Professor): number => {
-  const idA = String(a.idprofessor || '')
-  const idB = String(b.idprofessor || '')
-  const numA = parseInt(idA.replace(/\D/g, ''), 10)
-  const numB = parseInt(idB.replace(/\D/g, ''), 10)
-  if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
-    return numA - numB
-  }
-  return idA.localeCompare(idB)
-}
-
-async function getCloudRegistry(): Promise<CloudProfessorRegistry> {
-  try {
-    const { data, error } = await supabase.storage
-      .from(REGISTRY_BUCKET)
-      .download(REGISTRY_PATH)
-
-    if (error || !data) {
-      return { upserted: {}, deleted: [] }
-    }
-
-    const text = await data.text()
-    const parsed = JSON.parse(text)
-    return {
-      upserted: parsed?.upserted && typeof parsed.upserted === 'object' ? parsed.upserted : {},
-      deleted: Array.isArray(parsed?.deleted) ? parsed.deleted.map(String) : []
-    }
-  } catch {
-    return { upserted: {}, deleted: [] }
-  }
-}
-
-async function saveCloudRegistry(registry: CloudProfessorRegistry): Promise<void> {
-  const json = JSON.stringify(registry, null, 2)
-  const blob =
-    typeof Blob !== 'undefined'
-      ? new Blob([json], { type: 'application/json' })
-      : (json as unknown as Blob)
-
-  const { error } = await supabase.storage
-    .from(REGISTRY_BUCKET)
-    .upload(REGISTRY_PATH, blob, {
-      upsert: true,
-      contentType: 'application/json',
-      cacheControl: '0'
-    })
-
-  if (error) {
-    console.warn('Warning saving professor cloud registry:', error.message)
-  }
-}
-
-async function syncProfessorSubjectsInDb(
-  idprofessor: string,
-  subjectIds: (string | number)[]
-): Promise<void> {
-  try {
-    // Verify professor exists in DB table first (avoid FK error for cloud-only records)
-    const { data: profRow } = await supabase
-      .from('Professor')
-      .select('idprofessor')
-      .eq('idprofessor', idprofessor)
-      .maybeSingle()
-
-    if (!profRow) return
-
-    // Delete existing subject mappings for this professor
-    await supabase.from('professor_subject').delete().eq('idprofessor', idprofessor)
-
-    const cleanIds = Array.from(new Set(subjectIds.map((s) => String(s).trim()).filter(Boolean)))
-    if (cleanIds.length === 0) return
-
-    // Get current max idps to avoid sequence collision on professor_subject_pkey
-    const { data: maxRow } = await supabase
-      .from('professor_subject')
-      .select('idps')
-      .order('idps', { ascending: false })
-      .limit(1)
-
-    let nextIdps = (maxRow?.[0]?.idps ? Number(maxRow[0].idps) : 50) + 1
-
-    const rowsToInsert = cleanIds.map((idsubject) => ({
-      idps: nextIdps++,
-      idprofessor,
-      idsubject
-    }))
-
-    await supabase.from('professor_subject').insert(rowsToInsert)
-  } catch (err) {
-    console.warn('Info: DB professor_subject sync skipped or partial:', err)
-  }
-}
-
 export const professorService = {
   async getAllWithDetails(): Promise<Professor[]> {
-    const [profRes, profSubRes, majorsRes, subjectsRes, registry] = await Promise.all([
-      supabase.from('Professor').select('*, Major(idmajor, major_name)').order('idprofessor'),
-      supabase.from('professor_subject').select('idprofessor, Subject(idsubject, subject_name, idyear)'),
-      supabase.from('Major').select('*').order('idmajor'),
-      supabase.from('Subject').select('*').order('idsubject'),
-      getCloudRegistry()
-    ])
-
-    const rawProfs = (profRes.data as any[]) || []
-    const rawProfSubs = (profSubRes.data as any[]) || []
-    const allMajors = (majorsRes.data as Major[]) || []
-    const allSubjects = (subjectsRes.data as Subject[]) || []
-
-    const majorMap = new Map<string, Major>()
-    allMajors.forEach((m) => majorMap.set(String(m.idmajor), m))
-
-    const subjectMap = new Map<string, Subject>()
-    allSubjects.forEach((s) => subjectMap.set(String(s.idsubject), s))
-
-    const subByProfMap = new Map<string, Subject[]>()
-    rawProfSubs.forEach((row) => {
-      const pid = String(row.idprofessor || '')
-      if (pid && row.Subject) {
-        const list = subByProfMap.get(pid) || []
-        if (!list.some((s) => String(s.idsubject) === String(row.Subject.idsubject))) {
-          list.push(row.Subject)
-        }
-        subByProfMap.set(pid, list)
-      }
-    })
-
-    const deletedSet = new Set(registry.deleted.map(String))
-    const mergedMap = new Map<string, Professor>()
-
-    // 1. Populate from DB rows
-    for (const p of rawProfs) {
-      const pid = String(p.idprofessor || '')
-      if (!pid || deletedSet.has(pid)) continue
-
-      const idmajor = p.idmajor || p.Major?.idmajor || 'M01'
-      mergedMap.set(pid, {
-        idprofessor: pid,
-        name: cleanText(p.name),
-        surname: cleanText(p.surname),
-        Eng_name: cleanText(p.Eng_name),
-        professor_email: cleanEmail(p.professor_email),
-        idmajor,
-        img_professor: p.img_professor || `/images/${pid}.jpg`,
-        Major: p.Major || majorMap.get(String(idmajor)) || null,
-        subjectsList: subByProfMap.get(pid) || []
-      })
-    }
-
-    // 2. Apply Cloud Registry upserts (edits + newly created professors)
-    for (const [pid, override] of Object.entries(registry.upserted)) {
-      if (deletedSet.has(pid)) continue
-      const existing = mergedMap.get(pid)
-      const idmajor = override.idmajor ?? existing?.idmajor ?? 'M01'
-      const resolvedMajor = majorMap.get(String(idmajor)) || existing?.Major || null
-
-      let resolvedSubjects = existing?.subjectsList || subByProfMap.get(pid) || []
-      if (Array.isArray(override.subjectIds)) {
-        resolvedSubjects = override.subjectIds
-          .map((sid) => subjectMap.get(String(sid)))
-          .filter((s): s is Subject => Boolean(s))
-      }
-
-      mergedMap.set(pid, {
-        idprofessor: pid,
-        name: cleanText(override.name ?? existing?.name ?? ''),
-        surname: cleanText(override.surname ?? existing?.surname ?? ''),
-        Eng_name: cleanText(override.Eng_name ?? existing?.Eng_name ?? ''),
-        professor_email: cleanEmail(override.professor_email ?? existing?.professor_email ?? ''),
-        idmajor,
-        img_professor:
-          override.img_professor !== undefined
-            ? override.img_professor
-            : existing?.img_professor || `/images/${pid}.jpg`,
-        Major: resolvedMajor,
-        subjectsList: resolvedSubjects
-      })
-    }
-
-    return Array.from(mergedMap.values()).sort(sortProfessorIds)
+    return await $fetch<Professor[]>('/api/professors')
   },
 
   async getAll(): Promise<Professor[]> {
@@ -251,14 +49,9 @@ export const professorService = {
 
   async getNextProfessorId(): Promise<string> {
     const all = await this.getAllWithDetails()
-    const registry = await getCloudRegistry()
     let maxNum = 14
     for (const p of all) {
       const num = parseInt(String(p.idprofessor).replace(/\D/g, ''), 10)
-      if (!Number.isNaN(num) && num > maxNum) maxNum = num
-    }
-    for (const pid of [...Object.keys(registry.upserted), ...registry.deleted]) {
-      const num = parseInt(String(pid).replace(/\D/g, ''), 10)
       if (!Number.isNaN(num) && num > maxNum) maxNum = num
     }
     const next = maxNum + 1

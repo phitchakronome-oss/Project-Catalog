@@ -14,10 +14,7 @@ export function useAcademic() {
     loading.value = true
     error.value = null
     try {
-      const [majorsData, yearsData] = await Promise.all([
-        academicService.getMajors(),
-        academicService.getYears()
-      ])
+      const { majors: majorsData, years: yearsData } = await academicService.getAll()
       majors.value = majorsData
       years.value = yearsData
       return { majors: majorsData, years: yearsData }

@@ -26,11 +26,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, statusMessage: 'คุณไม่มีสิทธิ์ลบโครงงานนี้' })
   }
 
-  await Promise.allSettled([
-    db.from('comment').delete().eq('idsheet', idsheet),
-    db.from('favsheet').delete().eq('idsheet', idsheet),
-    db.from('Favorite').delete().eq('idsheet', idsheet)
-  ])
+  await db.from('favsheet').delete().eq('idsheet', idsheet)
 
   const { error: delErr } = await db.from('Sheet').delete().eq('idsheet', idsheet)
   if (delErr) {

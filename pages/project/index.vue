@@ -22,8 +22,7 @@ import {
   User as UserIcon,
   Image as ImageIcon
 } from 'lucide-vue-next'
-import { supabase } from '~/composables/useSupabase'
-import { professorService } from '~/services'
+import { academicService, professorService, sheetService } from '~/services'
 import { useLanguage } from '~/composables/useLanguage'
 import {
   cleanWhitespace,
@@ -78,48 +77,27 @@ const formatRelativeThaiDate = (dateStr?: string): string => formatRelativeProje
 const fetchCatalogData = async () => {
   loading.value = true
   try {
-    const [sheetsRes, majorsRes, profList, yearsRes, favRes, commentRes] = await Promise.all([
-      supabase
-        .from('Sheet')
-        .select('*, Account(name, surname, idyear), Subject(subject_name, idyear), Professor(idprofessor, name, surname), Major(idmajor, major_name)')
-        .order('created_at', { ascending: false }),
-      supabase.from('Major').select('*').order('idmajor'),
-      professorService.getAllWithDetails(),
-      supabase.from('Year').select('*').order('idyear'),
-      supabase.from('favsheet').select('idsheet'),
-      supabase.from('comment').select('idsheet')
+    const [rawSheets, academicData, profList] = await Promise.all([
+      sheetService.getRecommended(200),
+      academicService.getAll(),
+      professorService.getAllWithDetails()
     ])
 
-    const favMap = new Map<string, number>()
-    ;(favRes.data || []).forEach((row: any) => {
-      const key = String(row.idsheet || '')
-      if (key) favMap.set(key, (favMap.get(key) || 0) + 1)
-    })
-
-    const commentMap = new Map<string, number>()
-    ;(commentRes.data || []).forEach((row: any) => {
-      const key = String(row.idsheet || '')
-      if (key) commentMap.set(key, (commentMap.get(key) || 0) + 1)
-    })
-
-    const rawSheets = (sheetsRes.data as unknown as Sheet[]) || []
-    allProjects.value = rawSheets.map((s) => {
-      const id = String(s.idsheet || '')
-      const favs = favMap.get(id) || 0
-      const comments = commentMap.get(id) || 0
+    allProjects.value = (rawSheets || []).map((s) => {
+      const favs = s.favCount || 0
       return {
         ...s,
         favCount: favs,
         ratingScore: '10/10',
-        _popScore: favs * 10 + comments * 5 + ((s.description?.trim().length || 0) > 10 ? 3 : 0)
+        _popScore: favs * 10 + ((s.description?.trim().length || 0) > 10 ? 3 : 0)
       } as Sheet & { _popScore?: number }
     })
 
-    majors.value = (majorsRes.data as Major[]) || []
+    majors.value = academicData.majors || []
     professors.value = (profList || []).filter(
-      (p) => !cleanText(p.name).startsWith('อาจารย์ หมวด') && cleanText(p.surname) !== 'ที่ปรึกษา'
+      (p) => !cleanWhitespace(p.name).startsWith('อาจารย์ หมวด') && cleanWhitespace(p.surname) !== 'ที่ปรึกษา'
     )
-    years.value = (yearsRes.data as Year[]) || []
+    years.value = academicData.years || []
   } catch (err) {
     console.error('Error loading project catalog:', err)
   } finally {

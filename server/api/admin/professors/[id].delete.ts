@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const db = getDb()
+  await db.from('Sheet').update({ idprofessor: null }).eq('idprofessor', idprofessor)
   await db.from('professor_subject').delete().eq('idprofessor', idprofessor)
   const { error } = await db.from('Professor').delete().eq('idprofessor', idprofessor)
   if (error) {

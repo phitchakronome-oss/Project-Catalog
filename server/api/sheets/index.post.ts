@@ -35,7 +35,6 @@ export default defineEventHandler(async (event) => {
     file_path: filePath,
     file_url: fileUrl,
     sheet_cover: body?.sheet_cover || null,
-    idsubject: body?.idsubject || null,
     idprofessor: body?.idprofessor || null,
     idmajor: body?.idmajor || user.idmajor || 'M01',
     idacc: user.idacc

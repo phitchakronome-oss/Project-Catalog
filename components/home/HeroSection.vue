@@ -11,7 +11,7 @@ import {
   Loader2,
   FolderKanban
 } from 'lucide-vue-next'
-import { supabase } from '~/composables/useSupabase'
+import { sheetService } from '~/services'
 import { useLanguage } from '~/composables/useLanguage'
 import type { Sheet } from '~/model'
 
@@ -50,18 +50,9 @@ const fetchProjectSuggestions = async (query: string) => {
 
   isSearching.value = true
   try {
-    const { data, error } = await supabase
-      .from('Sheet')
-      .select('idsheet, sheet_name, sheet_cover, Subject(subject_name)')
-      .ilike('sheet_name', `%${clean}%`)
-      .limit(5)
-
-    if (!error && data) {
-      suggestions.value = data as unknown as Sheet[]
-      showDropdown.value = true
-    } else {
-      suggestions.value = []
-    }
+    const data = await sheetService.searchSuggestions(clean, 5)
+    suggestions.value = data || []
+    showDropdown.value = true
   } catch (err) {
     console.error('Error fetching search suggestions:', err)
     suggestions.value = []
