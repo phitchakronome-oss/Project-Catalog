@@ -18,7 +18,7 @@ const props = withDefaults(
     data: null,
     title: '',
     icon: '',
-    iconColor: 'text-amber-400',
+    iconColor: 'text-amber-500',
     emptyMsg: 'ยังไม่มีโครงงานในระบบ',
     showBtn: false,
     searchQuery: ''
@@ -66,15 +66,15 @@ const formatAuthor = (item: Sheet): string => {
 <template>
   <div class="mb-12">
     <!-- Optional Header when title is provided -->
-    <div v-if="title" class="flex justify-between items-end border-b border-purple-500/25 pb-4 mb-6">
-      <h2 class="font-heading text-xl font-extrabold text-white flex items-center gap-2.5">
-        <FileText class="w-5 h-5 text-amber-400" />
+    <div v-if="title" class="flex justify-between items-end border-b border-purple-200/80 pb-4 mb-6">
+      <h2 class="font-heading text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
+        <FileText class="w-5 h-5 text-amber-500" />
         <span>{{ title }}</span>
       </h2>
       <NuxtLink
         v-if="showBtn"
         to="/Allearn_uploadui"
-        class="bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 px-4 py-2 rounded-xl font-extrabold text-xs transition-all flex items-center gap-1.5 shadow-[0_0_20px_rgba(245,158,11,0.3)]"
+        class="bg-gradient-to-r from-[#582C83] to-purple-700 hover:from-amber-500 hover:to-amber-400 text-amber-300 hover:text-slate-950 px-4 py-2 rounded-xl font-extrabold text-xs transition-all flex items-center gap-1.5 shadow-sm"
       >
         <Plus class="w-3.5 h-3.5" />
         <span>อัปโหลดผลงานใหม่</span>
@@ -95,14 +95,10 @@ const formatAuthor = (item: Sheet): string => {
         :key="n"
         class="sci-card rounded-[24px] overflow-hidden animate-pulse"
       >
-        <div class="aspect-[16/10] w-full bg-purple-900/40" />
+        <div class="aspect-[16/10] w-full bg-purple-100/70" />
         <div class="p-4 space-y-2.5">
-          <div class="h-4 bg-purple-800/50 rounded-lg w-3/4" />
-          <div class="h-3 bg-purple-900/40 rounded-lg w-1/2" />
-          <div class="pt-2 flex justify-between items-center">
-            <div class="h-3 bg-purple-900/40 rounded-lg w-1/3" />
-            <div class="h-6 w-6 bg-purple-900/40 rounded-full" />
-          </div>
+          <div class="h-4 bg-purple-100 rounded-lg w-3/4" />
+          <div class="h-3 bg-purple-50 rounded-lg w-1/2" />
         </div>
       </div>
     </div>
@@ -110,10 +106,10 @@ const formatAuthor = (item: Sheet): string => {
     <!-- Empty state -->
     <div
       v-else-if="sheetsToDisplay.length === 0"
-      class="text-center text-purple-200/70 py-12 rounded-2xl border border-dashed border-purple-500/30 bg-[#120924]/50 backdrop-blur-md"
+      class="text-center text-slate-500 py-12 rounded-2xl border border-dashed border-purple-200 bg-white/80 backdrop-blur-md"
     >
-      <FileText class="w-8 h-8 text-amber-400/60 mx-auto mb-2" />
-      <p class="text-sm font-medium">{{ emptyMsg }}</p>
+      <FileText class="w-8 h-8 text-amber-500/70 mx-auto mb-2" />
+      <p class="text-sm font-bold text-slate-700">{{ emptyMsg }}</p>
     </div>
 
     <!-- Grid items -->
@@ -136,31 +132,31 @@ const formatAuthor = (item: Sheet): string => {
           class="flex flex-col h-full justify-between"
         >
           <div>
-            <div class="relative aspect-[16/10] w-full overflow-hidden bg-slate-950">
+            <div class="relative aspect-[16/10] w-full overflow-hidden bg-purple-950">
               <ProjectBanner :sheet="s" overlay="portrait" />
 
               <span
                 v-if="s.Subject?.subject_name"
-                class="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#090414]/80 text-amber-300 border border-amber-400/35 backdrop-blur-md text-[10px] font-bold max-w-[80%] truncate"
+                class="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/90 text-[#582C83] border border-purple-200 backdrop-blur-md text-[10px] font-extrabold max-w-[80%] truncate shadow-xs"
               >
-                <Sparkles class="w-2.5 h-2.5 text-amber-400 shrink-0" />
+                <Sparkles class="w-2.5 h-2.5 text-amber-500 shrink-0" />
                 <span class="truncate">{{ s.Subject.subject_name }}</span>
               </span>
             </div>
 
             <div class="p-4 pb-2">
-              <h3 class="font-heading font-extrabold text-white group-hover:text-amber-300 transition-colors text-sm sm:text-base leading-snug line-clamp-2">
+              <h3 class="font-heading font-extrabold text-slate-900 group-hover:text-[#582C83] transition-colors text-sm sm:text-base leading-snug line-clamp-2">
                 {{ s.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
               </h3>
-              <p class="text-xs text-purple-200/70 font-medium mt-1.5 truncate">
+              <p class="text-xs text-slate-500 font-medium mt-1.5 truncate">
                 โดย {{ formatAuthor(s) }}
               </p>
             </div>
           </div>
 
-          <div class="px-4 py-3 mt-2 border-t border-purple-500/20 flex items-center justify-between text-xs font-bold text-purple-200/80 group-hover:text-amber-300 transition-colors">
+          <div class="px-4 py-3 mt-2 border-t border-purple-100/80 flex items-center justify-between text-xs font-extrabold text-[#582C83] group-hover:text-amber-600 transition-colors">
             <span class="flex items-center gap-1.5">
-              <FileText class="w-3.5 h-3.5 text-amber-400" />
+              <FileText class="w-3.5 h-3.5 text-amber-500" />
               <span>{{ s.idsheet ? 'ดูรายละเอียด' : 'เปิดดูไฟล์ PDF' }}</span>
             </span>
             <ChevronRight v-if="s.idsheet" class="w-4 h-4 transition-transform group-hover:translate-x-0.5" />

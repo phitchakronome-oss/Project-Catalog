@@ -157,21 +157,21 @@ const handleSave = async () => {
 </script>
 
 <template>
-  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in text-slate-100">
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-purple-950/50 backdrop-blur-sm animate-fade-in text-slate-900">
     <div
       class="sci-card rounded-3xl max-w-lg w-full p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
       @click.stop
     >
       <!-- Header -->
-      <div class="flex justify-between items-center pb-4 mb-6 border-b border-purple-500/25">
+      <div class="flex justify-between items-center pb-4 mb-6 border-b border-purple-100">
         <div>
-          <h3 class="text-xl font-black text-white">แก้ไขข้อมูลส่วนตัว</h3>
-          <p class="text-xs text-purple-200/75 mt-0.5">อัปเดตข้อมูลนักศึกษาและรูปภาพโปรไฟล์</p>
+          <h3 class="text-xl font-black text-slate-900">แก้ไขข้อมูลส่วนตัว</h3>
+          <p class="text-xs text-slate-500 mt-0.5">อัปเดตข้อมูลนักศึกษาและรูปภาพโปรไฟล์</p>
         </div>
         <button
           type="button"
           @click="emit('close')"
-          class="w-8 h-8 rounded-full flex items-center justify-center text-purple-300 hover:text-amber-300 hover:bg-purple-900/60 transition cursor-pointer"
+          class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-[#582C83] hover:bg-purple-50 transition cursor-pointer"
         >
           <X class="w-5 h-5" />
         </button>
@@ -180,9 +180,9 @@ const handleSave = async () => {
       <!-- Error Alert -->
       <div
         v-if="errorMsg"
-        class="mb-5 p-3.5 bg-rose-950/85 border border-rose-400/50 text-rose-200 rounded-2xl text-xs font-medium flex items-center gap-2"
+        class="mb-5 p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-2xl text-xs font-medium flex items-center gap-2"
       >
-        <AlertCircle class="w-4 h-4 shrink-0 text-rose-400" />
+        <AlertCircle class="w-4 h-4 shrink-0 text-rose-500" />
         <span>{{ errorMsg }}</span>
       </div>
 
@@ -191,18 +191,18 @@ const handleSave = async () => {
         <div class="flex flex-col items-center gap-3 py-2">
           <div
             @click="triggerFileInput"
-            class="relative w-28 h-28 rounded-full p-[2px] bg-gradient-to-tr from-purple-600 via-amber-400 to-yellow-300 shadow-[0_0_25px_rgba(245,158,11,0.35)] cursor-pointer group"
+            class="relative w-28 h-28 rounded-full p-[2.5px] bg-gradient-to-tr from-[#582C83] via-amber-400 to-purple-500 shadow-lg cursor-pointer group"
             title="คลิกเพื่อเลือกรูปใหม่และกำหนดขนาด"
           >
-            <div class="w-full h-full rounded-full overflow-hidden bg-slate-950 relative">
+            <div class="w-full h-full rounded-full overflow-hidden bg-white relative">
               <img
                 :src="previewUrl || '/images/Exprofile.png'"
                 alt="avatar preview"
                 class="w-full h-full object-cover transition duration-300 group-hover:scale-105"
               />
-              <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center text-white backdrop-blur-[1px]">
-                <Camera class="w-6 h-6 text-amber-400 mb-0.5" />
-                <span class="text-[10px] font-bold text-amber-200">เลือกรูป</span>
+              <div class="absolute inset-0 bg-[#582C83]/60 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center text-white backdrop-blur-[1px]">
+                <Camera class="w-6 h-6 text-amber-300 mb-0.5" />
+                <span class="text-[10px] font-bold text-amber-100">เลือกรูป</span>
               </div>
             </div>
           </div>
@@ -219,7 +219,7 @@ const handleSave = async () => {
             <button
               type="button"
               @click="triggerFileInput"
-              class="text-xs font-bold text-amber-300 hover:text-slate-950 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-950/80 hover:bg-amber-400 transition cursor-pointer border border-amber-400/40"
+              class="text-xs font-bold text-[#582C83] hover:text-amber-300 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-50 hover:bg-[#582C83] transition cursor-pointer border border-purple-200"
             >
               <Camera class="w-3.5 h-3.5" />
               <span>{{ selectedFile ? 'เปลี่ยนรูปใหม่' : 'อัปโหลดรูปโปรไฟล์' }}</span>
@@ -229,29 +229,29 @@ const handleSave = async () => {
               v-if="previewUrl"
               type="button"
               @click="openCropperWithCurrent"
-              class="text-xs font-bold text-purple-200 hover:text-amber-300 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-purple-950/60 hover:bg-purple-900 transition cursor-pointer border border-purple-500/35"
+              class="text-xs font-bold text-slate-700 hover:text-[#582C83] flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white hover:bg-purple-50 transition cursor-pointer border border-purple-200"
             >
-              <Crop class="w-3.5 h-3.5 text-amber-400" />
+              <Crop class="w-3.5 h-3.5 text-amber-500" />
               <span>กำหนดขนาด/จัดตำแหน่งรูป</span>
             </button>
           </div>
 
-          <p class="text-[10px] text-purple-300/60">
+          <p class="text-[10px] text-slate-400">
             ระบบกำหนดขนาดรูปอัตโนมัติ 512 × 512 px (อัตราส่วน 1:1, รองรับ PNG, JPG, WebP)
           </p>
         </div>
 
         <!-- Student ID Field -->
         <div>
-          <label class="block text-xs font-bold text-purple-200 mb-1 ml-1 flex items-center gap-1">
+          <label class="block text-xs font-bold text-slate-700 mb-1 ml-1 flex items-center gap-1">
             <span>รหัสนักศึกษา (Student ID)</span>
-            <span class="text-[10px] text-purple-300/60 font-normal">(ใช้ยืนยันตัวตนและเข้าสู่ระบบ)</span>
+            <span class="text-[10px] text-slate-400 font-normal">(ใช้ยืนยันตัวตนและเข้าสู่ระบบ)</span>
           </label>
           <input
             v-model="studentId"
             type="text"
             maxlength="14"
-            class="w-full px-4 py-2.5 rounded-xl border border-purple-500/40 outline-none focus:border-amber-400 font-mono text-xs font-medium bg-[#090414]/90 text-white placeholder:text-purple-300/40 transition"
+            class="w-full px-4 py-2.5 rounded-xl border border-purple-200 outline-none focus:border-amber-500 font-mono text-xs font-medium bg-purple-50/40 focus:bg-white text-slate-900 placeholder:text-slate-400 transition"
             placeholder="เช่น 056650201030-9"
           />
         </div>
@@ -259,26 +259,26 @@ const handleSave = async () => {
         <!-- First Name & Last Name (2 Cols) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-bold text-purple-200 mb-1 ml-1">
-              ชื่อ <span class="text-amber-400">*</span>
+            <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
+              ชื่อ <span class="text-rose-500">*</span>
             </label>
             <input
               v-model="name"
               type="text"
               required
-              class="w-full px-4 py-2.5 rounded-xl border border-purple-500/40 outline-none focus:border-amber-400 text-xs font-medium bg-[#090414]/90 text-white placeholder:text-purple-300/40 transition"
+              class="w-full px-4 py-2.5 rounded-xl border border-purple-200 outline-none focus:border-amber-500 text-xs font-medium bg-purple-50/40 focus:bg-white text-slate-900 placeholder:text-slate-400 transition"
               placeholder="ชื่อจริง"
             />
           </div>
           <div>
-            <label class="block text-xs font-bold text-purple-200 mb-1 ml-1">
-              นามสกุล <span class="text-amber-400">*</span>
+            <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
+              นามสกุล <span class="text-rose-500">*</span>
             </label>
             <input
               v-model="surname"
               type="text"
               required
-              class="w-full px-4 py-2.5 rounded-xl border border-purple-500/40 outline-none focus:border-amber-400 text-xs font-medium bg-[#090414]/90 text-white placeholder:text-purple-300/40 transition"
+              class="w-full px-4 py-2.5 rounded-xl border border-purple-200 outline-none focus:border-amber-500 text-xs font-medium bg-purple-50/40 focus:bg-white text-slate-900 placeholder:text-slate-400 transition"
               placeholder="นามสกุล"
             />
           </div>
@@ -286,15 +286,15 @@ const handleSave = async () => {
 
         <!-- Major Dropdown -->
         <div>
-          <label class="block text-xs font-bold text-purple-200 mb-1 ml-1">
+          <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
             สาขาวิชา (4 สาขาหลัก คณะวิทยาศาสตร์และเทคโนโลยี)
           </label>
           <select
             v-model="selectedMajor"
-            class="w-full px-4 py-2.5 rounded-xl border border-purple-500/40 outline-none focus:border-amber-400 text-xs font-medium bg-[#090414]/90 text-white cursor-pointer transition"
+            class="w-full px-4 py-2.5 rounded-xl border border-purple-200 outline-none focus:border-amber-500 text-xs font-medium bg-purple-50/40 focus:bg-white text-slate-900 cursor-pointer transition"
           >
-            <option value="" disabled class="bg-[#0e071c]">-- เลือกสาขาวิชา --</option>
-            <option v-for="m in displayMajors" :key="m.idmajor" :value="m.idmajor" class="bg-[#0e071c] text-white">
+            <option value="" disabled>-- เลือกสาขาวิชา --</option>
+            <option v-for="m in displayMajors" :key="m.idmajor" :value="m.idmajor">
               {{ m.major_name }}
             </option>
           </select>
@@ -302,15 +302,15 @@ const handleSave = async () => {
 
         <!-- Year Dropdown -->
         <div>
-          <label class="block text-xs font-bold text-purple-200 mb-1 ml-1">
+          <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
             ชั้นปี
           </label>
           <select
             v-model="selectedYear"
-            class="w-full px-4 py-2.5 rounded-xl border border-purple-500/40 outline-none focus:border-amber-400 text-xs font-medium bg-[#090414]/90 text-white cursor-pointer transition"
+            class="w-full px-4 py-2.5 rounded-xl border border-purple-200 outline-none focus:border-amber-500 text-xs font-medium bg-purple-50/40 focus:bg-white text-slate-900 cursor-pointer transition"
           >
-            <option value="" disabled class="bg-[#0e071c]">-- เลือกชั้นปี --</option>
-            <option v-for="y in displayYears" :key="y.idyear" :value="y.idyear" class="bg-[#0e071c] text-white">
+            <option value="" disabled>-- เลือกชั้นปี --</option>
+            <option v-for="y in displayYears" :key="y.idyear" :value="y.idyear">
               {{ y.year }}
             </option>
           </select>
@@ -318,12 +318,12 @@ const handleSave = async () => {
       </div>
 
       <!-- Action Buttons -->
-      <div class="mt-8 pt-4 border-t border-purple-500/25 flex gap-3">
+      <div class="mt-8 pt-4 border-t border-purple-100 flex gap-3">
         <button
           type="button"
           :disabled="saving"
           @click="emit('close')"
-          class="flex-1 py-3 rounded-xl border border-purple-500/35 bg-purple-950/60 text-purple-200 font-bold text-xs hover:bg-purple-900 transition active:scale-95 disabled:opacity-50 cursor-pointer"
+          class="flex-1 py-3 rounded-xl border border-purple-200 bg-purple-50/60 text-slate-700 font-bold text-xs hover:bg-purple-100 transition active:scale-95 disabled:opacity-50 cursor-pointer"
         >
           ยกเลิก
         </button>
@@ -331,7 +331,7 @@ const handleSave = async () => {
           type="button"
           :disabled="saving"
           @click="handleSave"
-          class="flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-slate-950 font-black text-xs transition shadow-[0_0_20px_rgba(245,158,11,0.4)] active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+          class="flex-1 py-3 rounded-xl bg-gradient-to-r from-[#582C83] via-purple-700 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white hover:text-slate-950 font-black text-xs transition shadow-md active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
         >
           <Loader2 v-if="saving" class="w-4 h-4 animate-spin" />
           <Check v-else class="w-4 h-4" />

@@ -5,98 +5,101 @@
 </template>
 
 <style>
-/* ================= GLOBAL FUTURISTIC SCI-LAB DESIGN SYSTEM ================= */
+/* ================= BRIGHT HOLOGRAPHIC SCI-LAB DESIGN SYSTEM ================= */
 :root {
-  --sci-bg-deep: #06030d;
-  --sci-bg-surface: #0e071c;
+  --sci-bg-light: #F7F5FF;
+  --sci-bg-surface: #FFFFFF;
   --sci-purple: #582C83;
-  --sci-violet: #8b5cf6;
-  --sci-gold: #f59e0b;
-  --sci-yellow: #fde047;
+  --sci-violet: #7C3AED;
+  --sci-gold: #F59E0B;
+  --sci-yellow: #FACC15;
 }
 
 html, body {
   margin: 0;
   padding: 0;
   font-family: 'IBM Plex Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background-color: #06030d;
-  color: #f8fafc;
+  background-color: #F7F5FF;
+  color: #1E1035;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   scroll-behavior: smooth;
 }
 
 ::selection {
-  background: rgba(245, 158, 11, 0.35);
-  color: #fef08a;
+  background: rgba(245, 158, 11, 0.28);
+  color: #4C1D95;
 }
 
-/* Custom Cyber Scrollbar */
+/* Custom Luminous Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #080412;
+  background: #EFEAFF;
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #582C83 0%, #f59e0b 100%);
+  background: linear-gradient(180deg, #7C3AED 0%, #F59E0B 100%);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #7c3aed 0%, #fbbf24 100%);
+  background: linear-gradient(180deg, #582C83 0%, #D97706 100%);
 }
 
-/* Reusable Sci-Lab Glass & Neon Utilities */
+/* Reusable Bright Holographic Grid & Frosted Glass Cards */
 .sci-grid-bg {
   background-image:
-    linear-gradient(to right, rgba(139, 92, 246, 0.07) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(245, 158, 11, 0.05) 1px, transparent 1px);
+    linear-gradient(to right, rgba(124, 58, 237, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 158, 11, 0.065) 1px, transparent 1px);
   background-size: 44px 44px;
 }
 
 .sci-glass {
-  background: rgba(17, 10, 34, 0.72);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(168, 85, 247, 0.22);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(139, 92, 246, 0.2);
 }
 
 .sci-card {
-  background: linear-gradient(145deg, rgba(23, 13, 44, 0.85) 0%, rgba(12, 7, 24, 0.92) 100%);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(168, 85, 247, 0.22);
-  box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 247, 255, 0.9) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  box-shadow:
+    0 12px 34px -8px rgba(88, 44, 131, 0.08),
+    0 4px 12px -2px rgba(245, 158, 11, 0.04),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
 }
 
 .sci-card:hover {
-  border-color: rgba(245, 158, 11, 0.65);
+  border-color: rgba(245, 158, 11, 0.75);
   box-shadow:
-    0 20px 50px -12px rgba(245, 158, 11, 0.18),
-    0 0 28px -4px rgba(139, 92, 246, 0.28),
-    inset 0 1px 0 0 rgba(253, 224, 71, 0.25);
+    0 22px 48px -12px rgba(245, 158, 11, 0.22),
+    0 12px 32px -8px rgba(124, 58, 237, 0.16),
+    inset 0 1px 0 0 rgba(255, 255, 255, 1);
 }
 
+/* Vibrant Royal Purple -> Gold Gradient for Headings on Light Pages */
 .sci-text-gradient {
-  background: linear-gradient(135deg, #ffffff 0%, #fde047 48%, #c084fc 100%);
+  background: linear-gradient(135deg, #4C1D95 0%, #7C3AED 45%, #D97706 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
+/* Radiant Gold Gradient */
 .sci-gold-gradient {
-  background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+  background: linear-gradient(135deg, #D97706 0%, #F59E0B 50%, #7C3AED 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-@keyframes sci-float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-6px); }
-}
-
-.animate-sci-float {
-  animation: sci-float 5s ease-in-out infinite;
+/* Hero White-Gold Gradient (over vibrant purple-gold Hero stage) */
+.sci-hero-gradient {
+  background: linear-gradient(135deg, #FFFFFF 0%, #FEF08A 55%, #FBBF24 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 </style>

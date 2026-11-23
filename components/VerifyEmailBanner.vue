@@ -5,18 +5,18 @@ const { currentUser, isAuthenticated, isVerified } = useAuth()
 <template>
   <div
     v-if="isAuthenticated && currentUser && !isVerified"
-    class="bg-gradient-to-r from-purple-950/90 via-amber-950/60 to-purple-950/90 border-b border-amber-400/35 backdrop-blur-xl px-4 py-2.5 text-xs sm:text-sm text-amber-100"
+    class="bg-gradient-to-r from-amber-50 via-purple-50 to-amber-50 border-b border-amber-300/80 backdrop-blur-xl px-4 py-2.5 text-xs sm:text-sm text-slate-800"
   >
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 font-medium">
-        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-xs shrink-0 shadow-[0_0_12px_rgba(245,158,11,0.6)]">!</span>
+        <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500 text-white font-extrabold text-xs shrink-0 shadow-xs">!</span>
         <span>
-          บัญชีของคุณยังไม่ได้ยืนยันอีเมล <strong class="text-amber-300">@rmutp.ac.th</strong> — กรุณายืนยันตัวตนเพื่อเปิดสิทธิ์อัปโหลดผลงานและโต้ตอบในระบบ
+          บัญชีของคุณยังไม่ได้ยืนยันอีเมล <strong class="text-[#582C83]">@rmutp.ac.th</strong> — กรุณายืนยันตัวตนเพื่อเปิดสิทธิ์อัปโหลดผลงานและโต้ตอบในระบบ
         </span>
       </div>
       <NuxtLink
         to="/verify-email"
-        class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-xs transition shadow-[0_0_15px_rgba(245,158,11,0.4)] shrink-0"
+        class="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#582C83] to-purple-700 hover:from-purple-700 hover:to-[#582C83] text-amber-300 font-extrabold text-xs transition shadow-xs shrink-0"
       >
         ยืนยันอีเมลเลย →
       </NuxtLink>

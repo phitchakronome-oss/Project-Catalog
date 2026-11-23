@@ -69,7 +69,7 @@ useHead({
 </script>
 
 <template>
-  <div class="min-h-screen font-sans text-slate-100">
+  <div class="min-h-screen font-sans text-slate-900">
     <!-- 1. 3D Quantum Hero Section -->
     <HomeHeroSection
       :project-count="projectCount"

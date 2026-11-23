@@ -30,25 +30,25 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="relative min-h-screen bg-[#06030d] font-sans text-slate-100 antialiased flex flex-col justify-between overflow-x-hidden selection:bg-amber-500/30 selection:text-amber-200">
-    <!-- Layer 0: Deep Cosmic Cyber Grid & Ambient Nebulae -->
+  <div class="relative min-h-screen bg-gradient-to-b from-[#F8F6FF] via-[#FDFBFF] to-[#F5F2FF] font-sans text-slate-900 antialiased flex flex-col justify-between overflow-x-hidden selection:bg-amber-400/30 selection:text-purple-950">
+    <!-- Layer 0: Bright Holographic Grid & Pastel Purple-Gold Aurora Orbs -->
     <div class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-      <div class="absolute inset-0 sci-grid-bg opacity-60" />
-      <div class="absolute -top-40 -left-40 w-[520px] h-[520px] rounded-full bg-[#582C83]/25 blur-[130px]" />
-      <div class="absolute top-1/3 -right-40 w-[480px] h-[480px] rounded-full bg-amber-500/12 blur-[140px]" />
-      <div class="absolute -bottom-40 left-1/4 w-[560px] h-[560px] rounded-full bg-purple-700/20 blur-[150px]" />
+      <div class="absolute inset-0 sci-grid-bg opacity-85" />
+      <div class="absolute -top-36 -left-36 w-[540px] h-[540px] rounded-full bg-purple-400/20 blur-[130px]" />
+      <div class="absolute top-1/4 -right-36 w-[500px] h-[500px] rounded-full bg-amber-300/25 blur-[130px]" />
+      <div class="absolute -bottom-36 left-1/3 w-[560px] h-[560px] rounded-full bg-violet-300/20 blur-[140px]" />
 
       <!-- Ambient Three.js Quantum Particles across all pages -->
       <ClientOnly>
-        <SciQuantumCanvas variant="ambient" class="absolute inset-0 w-full h-full opacity-75" />
+        <SciQuantumCanvas variant="ambient" class="absolute inset-0 w-full h-full opacity-80" />
       </ClientOnly>
 
-      <!-- Interactive Cursor Spotlight Glow -->
+      <!-- Interactive Cursor Spotlight Glow (Warm Gold & Soft Violet) -->
       <div
         v-if="isClient"
         class="fixed inset-0 pointer-events-none transition-opacity duration-300"
         :style="{
-          background: `radial-gradient(520px circle at ${cursorX}px ${cursorY}px, rgba(245, 158, 11, 0.065), rgba(139, 92, 246, 0.055) 40%, transparent 75%)`
+          background: `radial-gradient(500px circle at ${cursorX}px ${cursorY}px, rgba(245, 158, 11, 0.11), rgba(139, 92, 246, 0.08) 45%, transparent 75%)`
         }"
       />
     </div>

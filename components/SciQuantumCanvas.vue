@@ -64,22 +64,22 @@ onMounted(() => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   containerRef.value.appendChild(renderer.domElement)
 
-  // Main Quantum Group
   const rootGroup = new THREE.Group()
   scene.add(rootGroup)
 
-  // 1. Particle Constellation Field (Purple & Gold Quantum Dust)
-  const particleCount = props.variant === 'hero' ? 420 : 220
+  const isHero = props.variant === 'hero'
+  const particleCount = isHero ? 420 : 200
   const positions = new Float32Array(particleCount * 3)
   const colors = new Float32Array(particleCount * 3)
   const velocities: { x: number; y: number; z: number }[] = []
 
-  const goldColor = new THREE.Color('#F59E0B')
-  const brightGold = new THREE.Color('#FDE047')
-  const violetColor = new THREE.Color('#8B5CF6')
-  const deepPurple = new THREE.Color('#C084FC')
+  // Bright, vibrant colors tuned for Hero (Vibrant Royal Purple stage) vs Ambient (Luminous Pearl background)
+  const goldColor = new THREE.Color(isHero ? '#FBBF24' : '#D97706')
+  const brightGold = new THREE.Color(isHero ? '#FEF08A' : '#F59E0B')
+  const violetColor = new THREE.Color(isHero ? '#DDD6FE' : '#7C3AED')
+  const deepPurple = new THREE.Color(isHero ? '#C084FC' : '#582C83')
 
-  const spread = props.variant === 'hero' ? 58 : 75
+  const spread = isHero ? 58 : 75
 
   for (let i = 0; i < particleCount; i++) {
     positions[i * 3] = (Math.random() - 0.5) * spread
@@ -94,9 +94,9 @@ onMounted(() => {
 
     const rand = Math.random()
     const c =
-      rand > 0.72
+      rand > 0.68
         ? brightGold
-        : rand > 0.45
+        : rand > 0.42
           ? goldColor
           : rand > 0.2
             ? deepPurple
@@ -112,54 +112,50 @@ onMounted(() => {
   particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
 
   const particleMat = new THREE.PointsMaterial({
-    size: props.variant === 'hero' ? 0.42 : 0.34,
+    size: isHero ? 0.46 : 0.38,
     vertexColors: true,
     transparent: true,
-    opacity: props.variant === 'hero' ? 0.88 : 0.55,
-    blending: THREE.AdditiveBlending,
+    opacity: isHero ? 0.92 : 0.42,
+    blending: isHero ? THREE.AdditiveBlending : THREE.NormalBlending,
     depthWrite: false
   })
 
   const particleSystem = new THREE.Points(particleGeo, particleMat)
   rootGroup.add(particleSystem)
 
-  // 2. Hero-exclusive 3D Atomic Core, Quantum Orbital Rings & Molecular Lattice
   let atomCore: THREE.Mesh | null = null
   let outerWireframe: THREE.Mesh | null = null
   const orbitalRings: THREE.Mesh[] = []
   let connectionLines: THREE.LineSegments | null = null
   let linePositions: Float32Array | null = null
 
-  if (props.variant === 'hero') {
-    // Glowing Icosahedron Science Core
+  if (isHero) {
     const coreGeo = new THREE.IcosahedronGeometry(3.8, 1)
     const coreMat = new THREE.MeshBasicMaterial({
-      color: '#F59E0B',
+      color: '#FDE047',
       wireframe: true,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.38,
       blending: THREE.AdditiveBlending
     })
     atomCore = new THREE.Mesh(coreGeo, coreMat)
     rootGroup.add(atomCore)
 
-    // Outer Quantum Geodesic Shell
     const shellGeo = new THREE.IcosahedronGeometry(8.5, 2)
     const shellMat = new THREE.MeshBasicMaterial({
-      color: '#8B5CF6',
+      color: '#E9D5FF',
       wireframe: true,
       transparent: true,
-      opacity: 0.11,
+      opacity: 0.18,
       blending: THREE.AdditiveBlending
     })
     outerWireframe = new THREE.Mesh(shellGeo, shellMat)
     rootGroup.add(outerWireframe)
 
-    // 3 Intersecting Atomic Orbital Rings (Science Symbol)
     const ringConfigs = [
-      { radius: 11.5, tube: 0.045, color: '#F59E0B', rx: Math.PI / 3, ry: Math.PI / 6, opacity: 0.38 },
-      { radius: 13.5, tube: 0.04, color: '#A855F7', rx: -Math.PI / 3, ry: -Math.PI / 5, opacity: 0.32 },
-      { radius: 15.8, tube: 0.035, color: '#FDE047', rx: Math.PI / 2.2, ry: 0, opacity: 0.22 }
+      { radius: 11.5, tube: 0.05, color: '#FDE047', rx: Math.PI / 3, ry: Math.PI / 6, opacity: 0.5 },
+      { radius: 13.5, tube: 0.045, color: '#E9D5FF', rx: -Math.PI / 3, ry: -Math.PI / 5, opacity: 0.42 },
+      { radius: 15.8, tube: 0.04, color: '#F59E0B', rx: Math.PI / 2.2, ry: 0, opacity: 0.35 }
     ]
 
     ringConfigs.forEach((cfg) => {
@@ -177,15 +173,14 @@ onMounted(() => {
       orbitalRings.push(ring)
     })
 
-    // Dynamic Molecular/Neural Synaptic Connections between nearby particles
     const maxLines = 180
     linePositions = new Float32Array(maxLines * 6)
     const lineGeo = new THREE.BufferGeometry()
     lineGeo.setAttribute('position', new THREE.BufferAttribute(linePositions, 3))
     const lineMat = new THREE.LineBasicMaterial({
-      color: '#A855F7',
+      color: '#FDE047',
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.24,
       blending: THREE.AdditiveBlending
     })
     connectionLines = new THREE.LineSegments(lineGeo, lineMat)
@@ -202,15 +197,12 @@ onMounted(() => {
     animationFrameId = requestAnimationFrame(animate)
     clock += 0.008
 
-    // Smooth lerp towards cursor
     currentMouseX += (targetMouseX - currentMouseX) * 0.05
     currentMouseY += (targetMouseY - currentMouseY) * 0.05
 
-    // Rotate entire quantum system with mouse parallax + scroll
     rootGroup.rotation.y = clock * 0.18 + currentMouseX * 0.45
     rootGroup.rotation.x = currentMouseY * 0.32 + scrollOffset * 0.0004
 
-    // Update particle drift
     const posAttr = particleGeo.getAttribute('position') as THREE.BufferAttribute
     const arr = posAttr.array as Float32Array
     const halfSpread = spread * 0.5
@@ -228,7 +220,7 @@ onMounted(() => {
     }
     posAttr.needsUpdate = true
 
-    if (props.variant === 'hero') {
+    if (isHero) {
       if (atomCore) {
         atomCore.rotation.x = clock * 0.9
         atomCore.rotation.y = clock * 1.2
@@ -244,7 +236,6 @@ onMounted(() => {
         ring.rotation.x += 0.003 * (idx + 1)
       })
 
-      // Update molecular connection lines for first 75 nodes
       if (connectionLines && linePositions) {
         let lineIdx = 0
         const maxLines = linePositions.length / 6
@@ -267,7 +258,6 @@ onMounted(() => {
             }
           }
         }
-        // Zero out unused lines
         for (let k = lineIdx * 6; k < linePositions.length; k++) {
           linePositions[k] = 0
         }
