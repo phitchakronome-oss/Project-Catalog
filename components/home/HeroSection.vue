@@ -167,7 +167,7 @@ onUnmounted(() => {
     <!-- Layer 2: Official RMUTP Science & Tech Video Background -->
     <div
       v-if="isClientMounted"
-      class="absolute inset-0 overflow-hidden pointer-events-none z-10"
+      class="absolute inset-0 overflow-hidden pointer-events-none z-10 transform-gpu will-change-transform"
     >
       <iframe
         class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.78vh] min-w-full min-h-[56.25vw] h-[56.25vw] max-w-none pointer-events-none scale-110"
