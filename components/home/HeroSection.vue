@@ -178,9 +178,9 @@ onUnmounted(() => {
       />
     </div>
 
-    <!-- Layer 3: Gradient & Vignette Overlay -->
-    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/35 to-slate-950/50 pointer-events-none z-10" />
-    <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,rgba(2,6,23,0.45)_100%)] pointer-events-none z-10" />
+    <!-- Layer 3: Faculty Purple Gradient & Vignette Overlay -->
+    <div class="absolute inset-0 bg-gradient-to-br from-[#3b1d5e]/85 via-[#582C83]/55 to-slate-950/80 pointer-events-none z-10" />
+    <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_25%,rgba(30,16,49,0.55)_100%)] pointer-events-none z-10" />
 
     <!-- Center: Headline, Search Bar & Quick Tags -->
     <div
@@ -190,7 +190,7 @@ onUnmounted(() => {
       <div class="text-center mb-6 sm:mb-7">
         <div
           ref="heroBadgeRef"
-          class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-amber-300 text-[11px] sm:text-xs font-bold tracking-wide mb-3 shadow-sm"
+          class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-[#3b1d5e]/65 backdrop-blur-md border border-amber-400/50 text-amber-300 text-[11px] sm:text-xs font-bold tracking-wide mb-3 shadow-sm"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
           <span>{{ t('hero.badge') }}</span>

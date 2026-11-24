@@ -131,11 +131,23 @@ const removeMemberField = (index: number) => {
 }
 
 // Portfolio image handling
+const MAX_BANNER_BYTES = 5 * 1024 * 1024 // 5 MB (matches /api/uploads/sign)
+const MAX_PDF_BYTES = 25 * 1024 * 1024 // 25 MB (matches /api/uploads/sign)
+const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp']
+const ALLOWED_IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp']
+
 const addPortfolioFiles = (files: FileList | File[]) => {
   const fileArray = Array.from(files)
   for (const file of fileArray) {
-    if (!file.type.startsWith('image/')) {
-      errorMsg.value = 'กรุณาเลือกไฟล์รูปภาพเท่านั้น (.jpg, .png, .webp)'
+    const ext = (file.name.split('.').pop() || '').toLowerCase()
+    const isValidMime = file.type ? ALLOWED_IMAGE_MIMES.includes(file.type.toLowerCase()) : true
+    if (!isValidMime || !ALLOWED_IMAGE_EXTS.includes(ext)) {
+      errorMsg.value = 'กรุณาเลือกไฟล์รูปภาพนามสกุล .jpg, .png หรือ .webp เท่านั้น'
+      uploadStatus.value = 'error'
+      continue
+    }
+    if (file.size <= 0 || file.size > MAX_BANNER_BYTES) {
+      errorMsg.value = 'ขนาดไฟล์รูปภาพหน้าปกต้องไม่เกิน 5 MB'
       uploadStatus.value = 'error'
       continue
     }
@@ -212,6 +224,11 @@ const setPdfFile = (file: File) => {
     uploadStatus.value = 'error'
     return
   }
+  if (file.size <= 0 || file.size > MAX_PDF_BYTES) {
+    errorMsg.value = 'ขนาดไฟล์เอกสาร PDF ต้องไม่เกิน 25 MB'
+    uploadStatus.value = 'error'
+    return
+  }
   selectedPdfFile.value = file
   uploadStatus.value = null
 }
@@ -270,12 +287,7 @@ const handleUpload = async () => {
   }
 
   if (!formData.value.title_th.trim()) {
-    errorMsg.value = 'กรุณากรอกชื่อโครงการภาษาไทย'
-    uploadStatus.value = 'error'
-    return
-  }
-  if (!formData.value.title_en.trim()) {
-    errorMsg.value = 'กรุณากรอกชื่อโครงการภาษาอังกฤษ'
+    errorMsg.value = 'กรุณากรอกชื่อโครงงาน'
     uploadStatus.value = 'error'
     return
   }
@@ -323,7 +335,7 @@ const handleUpload = async () => {
     }, 1200)
   } catch (err: any) {
     console.error('Upload error:', err)
-    errorMsg.value = err.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูลโครงการ'
+    errorMsg.value = err?.data?.statusMessage || err?.statusMessage || err?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูลโครงการ'
     useToast().error(errorMsg.value)
     uploadStatus.value = 'error'
   } finally {
@@ -335,304 +347,594 @@ const handleCancel = () => {
   navigateTo('/project')
 }
 
+const activeDetailTab = ref<'abstract' | 'portfolio'>('abstract')
+
+// Portfolio Gallery Composer State (for "รูปภาพผลงาน (Portfolio)" tab)
+interface PortfolioPostItem {
+  id: string
+  file: File
+  previewUrl: string
+  caption: string
+  orientation: 'portrait' | 'landscape'
+}
+const portfolioPosts = ref<PortfolioPostItem[]>([])
+const showPortfolioComposer = ref(true)
+const portfolioDraftOrientation = ref<'portrait' | 'landscape'>('portrait')
+const portfolioDraftCaption = ref('')
+const portfolioDraftFile = ref<File | null>(null)
+const portfolioDraftPreviewUrl = ref('')
+const portfolioPostInputRef = ref<HTMLInputElement | null>(null)
+
+const onPortfolioPostFileSelected = (e: Event) => {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+  const ext = (file.name.split('.').pop() || '').toLowerCase()
+  const isValidMime = file.type ? ALLOWED_IMAGE_MIMES.includes(file.type.toLowerCase()) : true
+  if (!isValidMime || !ALLOWED_IMAGE_EXTS.includes(ext)) {
+    errorMsg.value = 'กรุณาเลือกไฟล์รูปภาพนามสกุล .jpg, .png หรือ .webp เท่านั้น'
+    uploadStatus.value = 'error'
+    target.value = ''
+    return
+  }
+  if (file.size <= 0 || file.size > MAX_BANNER_BYTES) {
+    errorMsg.value = 'ขนาดไฟล์รูปภาพต้องไม่เกิน 5 MB'
+    uploadStatus.value = 'error'
+    target.value = ''
+    return
+  }
+  portfolioDraftFile.value = file
+  portfolioDraftPreviewUrl.value = URL.createObjectURL(file)
+  target.value = ''
+}
+
+const clearPortfolioDraft = () => {
+  portfolioDraftFile.value = null
+  portfolioDraftPreviewUrl.value = ''
+  portfolioDraftCaption.value = ''
+}
+
+const submitPortfolioPost = () => {
+  if (!portfolioDraftFile.value || !portfolioDraftPreviewUrl.value) return
+  portfolioPosts.value.unshift({
+    id: `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    file: portfolioDraftFile.value,
+    previewUrl: portfolioDraftPreviewUrl.value,
+    caption: portfolioDraftCaption.value.trim(),
+    orientation: portfolioDraftOrientation.value
+  })
+  clearPortfolioDraft()
+  showPortfolioComposer.value = false
+}
+
+const removePortfolioPost = (idx: number) => {
+  portfolioPosts.value.splice(idx, 1)
+  if (portfolioPosts.value.length === 0) {
+    showPortfolioComposer.value = true
+  }
+}
+
 useHead({
-  title: 'ระบบกรอกข้อมูลโครงการและผลงานนักศึกษา — RMUTP.SCI'
+  title: 'เพิ่มข้อมูลโครงงานและผลงานนักศึกษา — RMUTP.SCI'
 })
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#F5F6F8] text-slate-900 font-sans pb-20">
-    <div class="max-w-4xl mx-auto pt-8 sm:pt-10 px-4 sm:px-8">
-      <!-- Page Title -->
-      <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-6">
-        ระบบกรอกข้อมูลโครงการและผลงานนักศึกษา
-      </h1>
-
+  <div class="min-h-screen bg-white text-slate-900 font-sans pb-16">
+    <div class="max-w-6xl mx-auto pt-6 sm:pt-8 px-4 sm:px-8">
       <!-- Status Alerts -->
       <div
         v-if="uploadStatus === 'success'"
-        class="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 shadow-sm"
+        class="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 shadow-xs"
       >
         <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0">
           <CheckCircle2 class="w-5 h-5" />
         </div>
         <div>
-          <p class="font-bold text-emerald-900 text-sm">บันทึกข้อมูลโครงการสำเร็จ!</p>
+          <p class="font-bold text-emerald-900 text-sm">บันทึกข้อมูลโครงงานสำเร็จ!</p>
           <p class="text-xs text-emerald-700 mt-0.5">กำลังพาคุณไปยังหน้าคลังโครงงาน...</p>
         </div>
       </div>
 
       <div
         v-if="uploadStatus === 'error'"
-        class="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 shadow-sm"
+        class="mb-6 p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center gap-3 shadow-xs"
       >
-        <div class="w-9 h-9 rounded-xl bg-red-500 text-white flex items-center justify-center shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0">
           <AlertCircle class="w-5 h-5" />
         </div>
         <div>
-          <p class="font-bold text-red-900 text-sm">ไม่สามารถบันทึกข้อมูลได้</p>
-          <p class="text-xs text-red-700 mt-0.5">{{ errorMsg }}</p>
+          <p class="font-bold text-rose-900 text-sm">ไม่สามารถบันทึกข้อมูลได้</p>
+          <p class="text-xs text-rose-700 mt-0.5">{{ errorMsg }}</p>
         </div>
       </div>
 
-      <!-- Form Container -->
-      <form @submit.prevent="handleUpload" class="space-y-7">
-        <!-- SECTION 1: ส่วนข้อมูลโครงการ -->
-        <section class="space-y-3.5">
-          <h2 class="font-heading text-base sm:text-lg font-extrabold text-slate-900">
-            ส่วนข้อมูลโครงการ
-          </h2>
-
-          <!-- ชื่อโครงการภาษาไทย -->
-          <div class="space-y-1.5">
-            <label class="block text-xs sm:text-sm font-medium text-slate-700">
-              ชื่อโครงการภาษาไทย <span class="text-red-500">*</span>
-            </label>
-            <input
-              v-model="formData.title_th"
-              type="text"
-              placeholder="ระบบตรวจจับการง่วงนอนด้วย AI Edge Computing"
-              :disabled="isUploading"
-              class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
-            />
-          </div>
-
-          <!-- ชื่อโครงการภาษาอังกฤษ -->
-          <div class="space-y-1.5">
-            <label class="block text-xs sm:text-sm font-medium text-slate-700">
-              ชื่อโครงการภาษาอังกฤษ <span class="text-red-500">*</span>
-            </label>
-            <input
-              v-model="formData.title_en"
-              type="text"
-              placeholder="ชื่อโครงการภาษาอังกฤษ (Project Title EN)"
-              :disabled="isUploading"
-              class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
-            />
-          </div>
-
-          <!-- รุ่นปีการศึกษา (Dropdown) -->
-          <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4 pt-1">
-            <label class="text-xs sm:text-sm font-medium text-slate-700">
-              รุ่นปีการศึกษา <span class="text-red-500">*</span>
-            </label>
-            <div class="relative">
-              <select
-                v-model="academicYear"
-                :disabled="isUploading"
-                :class="[
-                  'w-full appearance-none px-4 py-2.5 pr-10 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm transition cursor-pointer',
-                  academicYear ? 'text-slate-800' : 'text-slate-400'
-                ]"
-              >
-                <option value="" disabled hidden>เลือกปีการศึกษา</option>
-                <option v-for="yr in academicYearSuggestions" :key="yr" :value="yr" class="text-slate-800">
-                  {{ yr }}
-                </option>
-              </select>
-              <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
-        </section>
-
-        <!-- SECTION 2: ผู้จัดทำโครงการ (Team Members) (กรอกได้หลายคน) -->
-        <section class="space-y-3.5">
-          <div class="flex items-center justify-between gap-3">
-            <h2 class="font-heading text-base sm:text-lg font-extrabold text-slate-900">
-              ผู้จัดทำโครงการ (Team Members) (กรอกได้หลายคน)
-            </h2>
-            <button
-              type="button"
-              @click="addMemberField"
-              :disabled="isUploading"
-              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-amber-400 text-xs font-semibold text-slate-700 hover:text-amber-700 transition cursor-pointer"
-            >
-              <Plus class="w-3.5 h-3.5" />
-              <span>เพิ่มสมาชิก</span>
-            </button>
-          </div>
-
-          <!-- Member rows -->
-          <div
-            v-for="(_, index) in members"
-            :key="index"
-            class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4"
-          >
-            <label class="text-xs sm:text-sm font-medium text-slate-700">
-              สมาชิกคนที่ {{ index + 1 }}
-            </label>
-            <div class="flex items-center gap-2.5">
-              <div class="w-11 h-10 rounded-xl bg-white border border-slate-300 flex items-center justify-center text-slate-400 shrink-0">
-                <UserIcon class="w-4 h-4" />
-              </div>
+      <form @submit.prevent="handleUpload" class="space-y-8">
+        <!-- TOP SECTION: 2-Column Grid (Left: Project Fields, Right: Horizontal Cover Upload) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+          <!-- LEFT COLUMN: Project Info & Team Members -->
+          <div class="lg:col-span-6 space-y-4">
+            <!-- ชื่อโครงงาน * -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold text-slate-700">
+                ชื่อโครงงาน <span class="text-rose-500">*</span>
+              </label>
               <input
-                v-model="members[index]"
+                v-model="formData.title_th"
                 type="text"
-                :placeholder="`ชื่อ-นามสกุล สมาชิกคนที่ ${index + 1}`"
+                placeholder="กรอกชื่อโครงงาน.."
                 :disabled="isUploading"
-                class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
               />
-              <button
-                v-if="members.length > 1"
-                type="button"
-                @click="removeMemberField(index)"
-                :disabled="isUploading"
-                class="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer"
-                title="ลบสมาชิก"
-              >
-                <X class="w-4 h-4" />
-              </button>
             </div>
-          </div>
 
-          <!-- สาขาวิชา (Dropdown from Major DB) -->
-          <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4 pt-1">
-            <label class="text-xs sm:text-sm font-medium text-slate-700">
-              สาขาวิชา <span class="text-red-500">*</span>
-            </label>
-            <div class="relative flex items-center">
-              <BookOpen class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-              <select
-                v-model="formData.idmajor"
-                :disabled="isUploading"
-                class="w-full appearance-none pl-10 pr-10 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
-              >
-                <option value="">เลือกสาขาวิชา</option>
-                <option v-for="m in majors" :key="m.idmajor" :value="m.idmajor">
-                  {{ m.major_name }}
-                </option>
-              </select>
-              <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
-        </section>
-
-        <!-- SECTION 3: อาจารย์ที่ปรึกษา -->
-        <section class="space-y-3.5">
-          <h2 class="font-heading text-base sm:text-lg font-extrabold text-slate-900">
-            อาจารย์ที่ปรึกษา
-          </h2>
-
-          <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4">
-            <label class="text-xs sm:text-sm font-medium text-slate-700">
-              ชื่อ-นามสกุลอาจารย์ที่ปรึกษา <span class="text-red-500">*</span>
-            </label>
-            <div class="relative flex items-center">
-              <UserIcon class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
-              <select
-                v-model="formData.idprofessor"
-                :disabled="isUploading"
-                class="w-full appearance-none pl-10 pr-10 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
-              >
-                <option value="">เลือกอาจารย์ที่ปรึกษา</option>
-                <option v-for="p in professors" :key="p.id" :value="p.id">
-                  {{ p.name }}
-                </option>
-              </select>
-              <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
-        </section>
-
-        <!-- SECTION 4: เนื้อหาและไฟล์แนบ -->
-        <section class="space-y-4">
-          <h2 class="font-heading text-base sm:text-lg font-extrabold text-slate-900">
-            เนื้อหาและไฟล์แนบ
-          </h2>
-
-          <!-- บทคัดย่อ -->
-          <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start gap-2 md:gap-4">
-            <label class="text-xs sm:text-sm font-medium text-slate-700 pt-2">
-              บทคัดย่อ
-            </label>
-            <textarea
-              v-model="formData.abstract"
-              rows="4"
-              placeholder="บทคัดย่อ"
-              :disabled="isUploading"
-              class="w-full p-3.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 resize-y transition"
-            />
-          </div>
-
-          <!-- อัปโหลดรูปภาพผลงาน/Portfolio -->
-          <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start gap-2 md:gap-4">
-            <label class="text-xs sm:text-sm font-medium text-slate-700 pt-2">
-              อัปโหลดรูปภาพผลงาน/Portfolio
-            </label>
-            <div class="space-y-3">
-              <input
-                ref="portfolioInputRef"
-                type="file"
-                multiple
-                accept="image/jpeg,image/png,image/webp"
-                class="hidden"
-                @change="onPortfolioSelected"
-              />
-              <div
-                @click="!isUploading && portfolioInputRef?.click()"
-                @dragover.prevent="isDraggingPortfolio = true"
-                @dragleave.prevent="isDraggingPortfolio = false"
-                @drop.prevent="onPortfolioDrop"
-                :class="[
-                  'w-full px-4 py-2.5 rounded-xl border border-dashed text-center text-sm transition cursor-pointer flex items-center justify-center gap-2',
-                  isDraggingPortfolio
-                    ? 'border-amber-500 bg-amber-50/70 text-amber-800'
-                    : 'border-slate-300 bg-white hover:border-amber-400 text-slate-600'
-                ]"
-              >
-                <ImageIcon class="w-4 h-4 text-slate-400" />
-                <span>Drag &amp; Drop or Browse</span>
+            <!-- คณะผู้จัดทำ * + เพิ่มรายชื่อ -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-bold text-slate-700">
+                  คณะผู้จัดทำ <span class="text-rose-500">*</span>
+                </label>
+                <button
+                  type="button"
+                  @click="addMemberField"
+                  :disabled="isUploading"
+                  class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-slate-200 hover:border-amber-400 hover:text-amber-600 text-[11px] font-bold text-slate-700 transition cursor-pointer"
+                >
+                  <Plus class="w-3 h-3" />
+                  <span>เพิ่มรายชื่อ</span>
+                </button>
               </div>
 
-              <!-- Thumbnail Previews -->
-              <div v-if="portfolioImages.length > 0" class="flex flex-wrap gap-3">
+              <div class="space-y-2">
                 <div
-                  v-for="(img, idx) in portfolioImages"
-                  :key="img.id"
-                  class="group relative w-20 h-24 rounded-lg overflow-hidden border border-slate-200 bg-white shadow-xs"
+                  v-for="(_, index) in members"
+                  :key="index"
+                  class="flex items-center gap-2"
                 >
-                  <img
-                    :src="img.previewUrl"
-                    :alt="`Portfolio ${idx + 1}`"
-                    class="w-full h-full object-cover"
+                  <input
+                    v-model="members[index]"
+                    type="text"
+                    :placeholder="`กรอกชื่อ-นามสกุล ผู้จัดทำคนที่ ${index + 1}..`"
+                    :disabled="isUploading"
+                    class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
                   />
-                  <span
-                    v-if="idx === 0"
-                    class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-amber-400/95 text-[9px] font-bold text-slate-950"
+                  <button
+                    v-if="members.length > 1"
+                    type="button"
+                    @click="removeMemberField(index)"
+                    :disabled="isUploading"
+                    class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition cursor-pointer shrink-0"
+                    title="ลบรายชื่อ"
                   >
-                    หน้าปก
-                  </span>
-                  <div class="absolute top-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
-                      v-if="idx === 0"
-                      type="button"
-                      @click.stop="openCropForPortfolio(idx)"
-                      class="w-5 h-5 rounded-full bg-slate-900/80 text-white flex items-center justify-center hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
-                      title="จัดกรอบภาพปก 16:9"
-                    >
-                      <Crop class="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      @click.stop="removePortfolioImage(idx)"
-                      class="w-5 h-5 rounded-full bg-red-500/90 text-white flex items-center justify-center hover:bg-red-600 cursor-pointer"
-                      title="ลบรูปภาพ"
-                    >
-                      <X class="w-3 h-3" />
-                    </button>
-                  </div>
+                    <X class="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- คณะ / สาขาวิชา (2 Columns) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1.5">
+                <label class="block text-xs font-bold text-slate-700">คณะ:</label>
+                <div class="relative">
+                  <select
+                    disabled
+                    class="w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-600 cursor-not-allowed outline-none"
+                  >
+                    <option selected>คณะวิทยาศาสตร์และเทคโนโลยี</option>
+                  </select>
+                  <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label class="block text-xs font-bold text-slate-700">
+                  สาขาวิชา <span class="text-rose-500">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    v-model="formData.idmajor"
+                    :disabled="isUploading"
+                    :class="[
+                      'w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm transition cursor-pointer',
+                      formData.idmajor ? 'text-slate-800' : 'text-slate-400'
+                    ]"
+                  >
+                    <option value="">เลือกสาขาวิชา</option>
+                    <option v-for="m in majors" :key="m.idmajor" :value="m.idmajor" class="text-slate-800">
+                      {{ m.major_name }}
+                    </option>
+                  </select>
+                  <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+            </div>
+
+            <!-- อาจารย์ที่ปรึกษาโครงงาน / ปีการศึกษา (2 Columns) -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-7 space-y-1.5">
+                <label class="block text-xs font-bold text-slate-700">
+                  อาจารย์ที่ปรึกษาโครงงาน <span class="text-rose-500">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    v-model="formData.idprofessor"
+                    :disabled="isUploading"
+                    :class="[
+                      'w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm transition cursor-pointer',
+                      formData.idprofessor ? 'text-slate-800' : 'text-slate-400'
+                    ]"
+                  >
+                    <option value="">เลือกอาจารย์ที่ปรึกษา</option>
+                    <option v-for="p in professors" :key="p.id" :value="p.id" class="text-slate-800">
+                      {{ p.name }}
+                    </option>
+                  </select>
+                  <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+              </div>
+
+              <div class="sm:col-span-5 space-y-1.5">
+                <label class="block text-xs font-bold text-slate-700">
+                  ปีการศึกษา <span class="text-rose-500">*</span>
+                </label>
+                <div class="relative">
+                  <select
+                    v-model="academicYear"
+                    :disabled="isUploading"
+                    :class="[
+                      'w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm transition cursor-pointer',
+                      academicYear ? 'text-slate-800' : 'text-slate-400'
+                    ]"
+                  >
+                    <option value="" disabled hidden>เลือกปีการศึกษา</option>
+                    <option v-for="yr in academicYearSuggestions" :key="yr" :value="yr" class="text-slate-800">
+                      {{ yr }}
+                    </option>
+                  </select>
+                  <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- อัปโหลดเอกสารโครงงาน (Project Document - PDF) -->
-          <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4">
-            <label class="text-xs sm:text-sm font-medium text-slate-700">
-              อัปโหลดเอกสารโครงงาน<br class="hidden md:inline" />
-              (Project Document - PDF) <span class="text-red-500">*</span>
-            </label>
-            <div>
+          <!-- RIGHT COLUMN: Horizontal Cover Image Dropzone -->
+          <div class="lg:col-span-6">
+            <input
+              ref="portfolioInputRef"
+              type="file"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              class="hidden"
+              @change="onPortfolioSelected"
+            />
+
+            <div
+              @click="!isUploading && portfolioImages.length === 0 && portfolioInputRef?.click()"
+              @dragover.prevent="isDraggingPortfolio = true"
+              @dragleave.prevent="isDraggingPortfolio = false"
+              @drop.prevent="onPortfolioDrop"
+              :class="[
+                'relative w-full min-h-[290px] rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center p-6 text-center overflow-hidden',
+                isDraggingPortfolio
+                  ? 'border-amber-400 bg-amber-50/50'
+                  : 'border-slate-200 bg-slate-50/40 hover:border-slate-300',
+                portfolioImages.length === 0 ? 'cursor-pointer' : ''
+              ]"
+            >
+              <!-- Empty State -->
+              <template v-if="portfolioImages.length === 0">
+                <div class="w-12 h-12 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-slate-500 mb-3">
+                  <Upload class="w-5 h-5" />
+                </div>
+                <p class="text-sm font-bold text-slate-800">
+                  เพิ่มรูปภาพหน้าปกโครงงาน (แนวนอน)
+                </p>
+                <p class="text-xs text-slate-500 mt-1 mb-4">
+                  รองรับไฟล์ PNG, JPG แนะนำสัดส่วน 16:9 (1280 × 720 px)
+                </p>
+                <button
+                  type="button"
+                  @click.stop="!isUploading && portfolioInputRef?.click()"
+                  class="px-5 py-1.5 rounded-full bg-white border border-slate-200 hover:border-amber-400 hover:text-amber-600 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
+                >
+                  เลือกรูปภาพ
+                </button>
+              </template>
+
+              <!-- Preview State -->
+              <template v-else>
+                <div class="w-full space-y-3">
+                  <div class="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs group">
+                    <img
+                      :src="portfolioImages[0].previewUrl"
+                      alt="Cover Preview"
+                      class="w-full h-full object-cover"
+                    />
+                    <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-[10px] font-bold text-slate-950 shadow-xs">
+                      หน้าปก 16:9
+                    </span>
+                    <div class="absolute top-2.5 right-2.5 flex gap-1.5">
+                      <button
+                        type="button"
+                        @click.stop="openCropForPortfolio(0)"
+                        class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-amber-500 text-white hover:text-slate-950 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <Crop class="w-3 h-3" />
+                        <span>ครอป 16:9</span>
+                      </button>
+                      <button
+                        type="button"
+                        @click.stop="removePortfolioImage(0)"
+                        class="px-2.5 py-1 rounded-lg bg-rose-600/90 hover:bg-rose-600 text-white text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                      >
+                        <X class="w-3 h-3" />
+                        <span>ลบ</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex flex-wrap gap-2">
+                      <div
+                        v-for="(img, idx) in portfolioImages.slice(1)"
+                        :key="img.id"
+                        class="relative w-14 h-14 rounded-lg overflow-hidden border border-slate-200"
+                      >
+                        <img :src="img.previewUrl" class="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          @click.stop="removePortfolioImage(idx + 1)"
+                          class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center cursor-pointer"
+                        >
+                          <X class="w-2.5 h-2.5" />
+                        </button>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      @click.stop="!isUploading && portfolioInputRef?.click()"
+                      class="px-4 py-1.5 rounded-full bg-white border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700 transition cursor-pointer shrink-0"
+                    >
+                      เปลี่ยน / เพิ่มรูปภาพ
+                    </button>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTTOM SECTION: Tabs + Abstract/Portfolio & PDF Dropzone -->
+        <div class="space-y-5">
+          <!-- Tab Header -->
+          <div class="border-b border-slate-200 flex items-center gap-6">
+            <button
+              type="button"
+              @click="activeDetailTab = 'abstract'"
+              :class="[
+                'relative pb-3 text-xs sm:text-sm font-bold transition cursor-pointer',
+                activeDetailTab === 'abstract' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
+              ]"
+            >
+              <span>Abstract</span>
+              <span
+                v-if="activeDetailTab === 'abstract'"
+                class="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-amber-500"
+              />
+            </button>
+            <button
+              type="button"
+              @click="activeDetailTab = 'portfolio'"
+              :class="[
+                'relative pb-3 text-xs sm:text-sm font-bold transition cursor-pointer',
+                activeDetailTab === 'portfolio' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
+              ]"
+            >
+              <span>Portfolio</span>
+              <span
+                v-if="activeDetailTab === 'portfolio'"
+                class="absolute bottom-0 left-0 right-0 h-[3px] rounded-t-full bg-amber-500"
+              />
+            </button>
+          </div>
+
+          <!-- 2-Column Content -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            <!-- LEFT: Abstract or Portfolio -->
+            <div class="lg:col-span-8 space-y-4">
+              <template v-if="activeDetailTab === 'abstract'">
+                <div class="space-y-2">
+                  <label class="block text-xs sm:text-sm font-bold text-slate-800">
+                    คำนำ / บทคัดย่อ (Abstract)
+                  </label>
+                  <textarea
+                    v-model="formData.abstract"
+                    rows="8"
+                    placeholder="กรอกบทคัดย่อหรือรายละเอียดโครงงาน..."
+                    :disabled="isUploading"
+                    class="w-full p-4 rounded-2xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 leading-relaxed resize-y transition"
+                  />
+                </div>
+
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-bold text-slate-600">
+                    ชื่อโครงงานภาษาอังกฤษ (ไม่บังคับ)
+                  </label>
+                  <input
+                    v-model="formData.title_en"
+                    type="text"
+                    placeholder="Project Title in English (optional)..."
+                    :disabled="isUploading"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
+                  />
+                </div>
+              </template>
+
+              <template v-else>
+                <!-- Portfolio Header + Plus Button -->
+                <div class="flex items-center justify-between gap-3">
+                  <h3 class="text-sm sm:text-base font-extrabold text-slate-900">
+                    รูปภาพผลงาน (Portfolio)
+                  </h3>
+                  <button
+                    type="button"
+                    @click="showPortfolioComposer = !showPortfolioComposer"
+                    class="w-9 h-9 rounded-full bg-slate-900 hover:bg-slate-800 text-white flex items-center justify-center shadow-sm transition cursor-pointer"
+                    title="เพิ่มรูปภาพผลงานใหม่"
+                  >
+                    <Plus class="w-4 h-4" />
+                  </button>
+                </div>
+
+                <input
+                  ref="portfolioPostInputRef"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="hidden"
+                  @change="onPortfolioPostFileSelected"
+                />
+
+                <!-- Composer Card: โพสต์รูปภาพผลงานใหม่ -->
+                <div
+                  v-if="showPortfolioComposer"
+                  class="rounded-2xl border border-slate-200 bg-white shadow-sm p-5 space-y-4"
+                >
+                  <div class="flex items-center justify-between gap-3">
+                    <span class="text-xs sm:text-sm font-bold text-slate-800">
+                      โพสต์รูปภาพผลงานใหม่
+                    </span>
+                    <div class="inline-flex items-center bg-slate-100 p-1 rounded-full">
+                      <button
+                        type="button"
+                        @click="portfolioDraftOrientation = 'portrait'"
+                        :class="[
+                          'px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer',
+                          portfolioDraftOrientation === 'portrait'
+                            ? 'bg-white text-slate-900 shadow-2xs'
+                            : 'text-slate-500 hover:text-slate-800'
+                        ]"
+                      >
+                        แนวตั้ง
+                      </button>
+                      <button
+                        type="button"
+                        @click="portfolioDraftOrientation = 'landscape'"
+                        :class="[
+                          'px-3 py-1 rounded-full text-[11px] font-bold transition cursor-pointer',
+                          portfolioDraftOrientation === 'landscape'
+                            ? 'bg-white text-slate-900 shadow-2xs'
+                            : 'text-slate-500 hover:text-slate-800'
+                        ]"
+                      >
+                        แนวนอน
+                      </button>
+                    </div>
+                  </div>
+
+                  <textarea
+                    v-model="portfolioDraftCaption"
+                    rows="2"
+                    placeholder="เขียนคำอธิบายรูปภาพนี้... เช่น ภาพทดสอบระบบตรวจจับการง่วงนอนแบบเรียลไทม์บน Raspberry Pi 5"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50/70 border border-slate-200 focus:bg-white focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 resize-none transition"
+                  />
+
+                  <!-- Image Drop / Preview Box -->
+                  <div
+                    @click="!portfolioDraftPreviewUrl && portfolioPostInputRef?.click()"
+                    :class="[
+                      'w-full min-h-[200px] rounded-xl border border-slate-200 bg-slate-50/40 flex items-center justify-center p-4 transition',
+                      !portfolioDraftPreviewUrl ? 'cursor-pointer hover:border-amber-400 hover:bg-amber-50/20' : ''
+                    ]"
+                  >
+                    <template v-if="!portfolioDraftPreviewUrl">
+                      <div class="flex items-center gap-3 text-slate-500">
+                        <div class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center">
+                          <Plus class="w-4 h-4 text-slate-600" />
+                        </div>
+                        <span class="text-xs sm:text-sm font-semibold">เพิ่มรูปภาพผลงาน</span>
+                      </div>
+                    </template>
+
+                    <template v-else>
+                      <div
+                        :class="[
+                          'relative rounded-xl overflow-hidden shadow-sm border border-slate-200 bg-slate-900',
+                          portfolioDraftOrientation === 'portrait' ? 'w-44 aspect-[3/4]' : 'w-full max-w-sm aspect-video'
+                        ]"
+                      >
+                        <img
+                          :src="portfolioDraftPreviewUrl"
+                          alt="Portfolio draft preview"
+                          class="w-full h-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          @click.stop="portfolioDraftFile = null; portfolioDraftPreviewUrl = ''"
+                          class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center shadow-md transition cursor-pointer"
+                          title="ลบรูปภาพ"
+                        >
+                          <X class="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </template>
+                  </div>
+
+                  <div class="flex items-center justify-end gap-2.5">
+                    <button
+                      type="button"
+                      @click="clearPortfolioDraft(); if (portfolioPosts.length > 0) showPortfolioComposer = false"
+                      class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 transition cursor-pointer"
+                    >
+                      ยกเลิก
+                    </button>
+                    <button
+                      type="button"
+                      :disabled="!portfolioDraftFile"
+                      @click="submitPortfolioPost"
+                      class="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white text-xs font-bold transition cursor-pointer disabled:cursor-not-allowed"
+                    >
+                      โพสต์รูปภาพ
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Posted Portfolio Items -->
+                <div v-if="portfolioPosts.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div
+                    v-for="(post, idx) in portfolioPosts"
+                    :key="post.id"
+                    class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs flex flex-col"
+                  >
+                    <div class="relative bg-slate-900" :class="post.orientation === 'portrait' ? 'aspect-[3/4]' : 'aspect-video'">
+                      <img :src="post.previewUrl" class="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        @click="removePortfolioPost(idx)"
+                        class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white flex items-center justify-center shadow cursor-pointer"
+                        title="ลบโพสต์"
+                      >
+                        <X class="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div class="p-3.5 space-y-1">
+                      <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
+                        {{ post.orientation === 'portrait' ? 'แนวตั้ง' : 'แนวนอน' }}
+                      </span>
+                      <p v-if="post.caption" class="text-xs text-slate-700 leading-relaxed">
+                        {{ post.caption }}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+
+            <!-- RIGHT: PDF Document Upload Box -->
+            <div class="lg:col-span-4 space-y-2">
+              <label class="block text-xs sm:text-sm font-bold text-slate-800">
+                ไฟล์เอกสารโครงงาน (PDF) <span class="text-rose-500">*</span>
+              </label>
               <input
                 ref="pdfInputRef"
                 type="file"
@@ -640,78 +942,92 @@ useHead({
                 class="hidden"
                 @change="onPdfSelected"
               />
+
+              <!-- Empty PDF State -->
               <div
+                v-if="!selectedPdfFile"
                 @click="!isUploading && pdfInputRef?.click()"
                 @dragover.prevent="isDraggingPdf = true"
                 @dragleave.prevent="isDraggingPdf = false"
                 @drop.prevent="onPdfDrop"
                 :class="[
-                  'w-full px-4 py-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3',
+                  'w-full min-h-[210px] rounded-2xl border-2 border-dashed p-5 flex flex-col items-center justify-center text-center transition cursor-pointer',
                   isDraggingPdf
-                    ? 'border-amber-500 bg-amber-50/70'
-                    : selectedPdfFile
-                      ? 'border-emerald-300 bg-emerald-50/40'
-                      : 'border-slate-300 bg-white hover:border-amber-400'
+                    ? 'border-amber-400 bg-amber-50/50'
+                    : 'border-slate-200 bg-slate-50/40 hover:border-slate-300'
                 ]"
               >
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <FileText
-                    :class="[
-                      'w-4 h-4 shrink-0',
-                      selectedPdfFile ? 'text-emerald-600' : 'text-slate-400'
-                    ]"
-                  />
-                  <span
-                    :class="[
-                      'text-sm truncate',
-                      selectedPdfFile ? 'font-semibold text-slate-800' : 'text-slate-500'
-                    ]"
-                  >
-                    {{ selectedPdfFile ? selectedPdfFile.name : 'อัปโหลดไฟล์' }}
-                  </span>
+                <div class="w-11 h-11 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-slate-500 mb-3">
+                  <Upload class="w-5 h-5" />
                 </div>
-                <span
-                  v-if="selectedPdfFile"
-                  class="text-xs text-slate-500 shrink-0"
-                >
-                  {{ (selectedPdfFile.size / 1024 / 1024).toFixed(2) }} MB
+                <p class="text-xs font-bold text-slate-800">อัปโหลดไฟล์ PDF โครงงาน</p>
+                <p class="text-[11px] text-slate-500 mt-1 mb-3.5">รองรับไฟล์ .PDF ขนาดไม่เกิน 25 MB</p>
+                <span class="px-4 py-1.5 rounded-full bg-white border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700 shadow-2xs transition">
+                  เลือกไฟล์ PDF
                 </span>
+              </div>
+
+              <!-- Uploaded PDF Card (matches mockup) -->
+              <div
+                v-else
+                class="relative w-full min-h-[210px] rounded-2xl border border-slate-200 bg-white p-5 flex flex-col items-center justify-center text-center shadow-2xs"
+              >
+                <button
+                  type="button"
+                  @click="selectedPdfFile = null"
+                  class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-transparent text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
+                >
+                  <X class="w-3 h-3" />
+                  <span>ลบไฟล์</span>
+                </button>
+
+                <div
+                  @click="!isUploading && pdfInputRef?.click()"
+                  class="w-16 h-20 rounded-xl bg-slate-100 border border-slate-200 flex flex-col items-center justify-center text-rose-500 mb-3 mt-2 cursor-pointer hover:border-amber-400 transition shadow-2xs"
+                  title="คลิกเพื่อเปลี่ยนไฟล์ PDF"
+                >
+                  <FileText class="w-7 h-7" />
+                  <span class="text-[9px] font-extrabold uppercase tracking-wider mt-1 text-slate-500">PDF</span>
+                </div>
+
+                <p class="text-xs font-extrabold text-slate-800 break-all line-clamp-2 px-2">
+                  {{ selectedPdfFile.name }}
+                </p>
+                <p class="text-[11px] text-slate-500 mt-1">
+                  {{ (selectedPdfFile.size / 1024 / 1024).toFixed(1) }} MB • อัปโหลดแล้ว
+                </p>
               </div>
             </div>
           </div>
 
-          <!-- Action Buttons -->
-          <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-2 md:gap-4 pt-3">
-            <div class="hidden md:block" />
-            <div class="flex flex-wrap items-center gap-3">
-              <button
-                type="submit"
-                :disabled="isUploading || uploadStatus === 'success'"
-                class="px-8 py-2.5 rounded-full bg-amber-400 hover:bg-amber-500 disabled:bg-slate-300 text-slate-950 font-heading font-bold text-sm shadow-sm transition cursor-pointer disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                <template v-if="isUploading">
-                  <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
-                  </svg>
-                  <span>กำลังบันทึก...</span>
-                </template>
-                <template v-else>
-                  <span>บันทึกข้อมูล</span>
-                </template>
-              </button>
-
-              <button
-                type="button"
-                @click="handleCancel"
-                :disabled="isUploading"
-                class="px-8 py-2.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-heading font-bold text-sm transition cursor-pointer disabled:opacity-50"
-              >
-                ยกเลิก
-              </button>
-            </div>
+          <!-- Bottom Right Action Buttons -->
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              @click="handleCancel"
+              :disabled="isUploading"
+              class="px-5 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs sm:text-sm transition cursor-pointer disabled:opacity-50"
+            >
+              ยกเลิก
+            </button>
+            <button
+              type="submit"
+              :disabled="isUploading || uploadStatus === 'success'"
+              class="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:bg-slate-300 text-white font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer disabled:cursor-not-allowed flex items-center gap-2"
+            >
+              <template v-if="isUploading">
+                <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                </svg>
+                <span>กำลังบันทึก...</span>
+              </template>
+              <template v-else>
+                <span>บันทึกข้อมูล</span>
+              </template>
+            </button>
           </div>
-        </section>
+        </div>
       </form>
     </div>
 

@@ -48,13 +48,12 @@ const fetchHomeProjects = async () => {
   try {
     const rawSheets = await sheetService.getRecommended(100)
 
-    // New Updates: chronological newest projects first (top 12)
-    newUpdates.value = rawSheets.slice(0, 12)
+    // New Updates: chronological newest projects first
+    newUpdates.value = rawSheets
 
     // Most Popular: ranked primarily by like/heart count descending, then recency
     popularProjects.value = [...rawSheets]
       .sort((a, b) => (b.favCount || 0) - (a.favCount || 0))
-      .slice(0, 12)
   } catch (err) {
     console.error('Error fetching home showcase projects:', err)
   } finally {
@@ -81,15 +80,15 @@ useHead({
       :student-count="studentCount"
     />
 
-    <!-- 2. Most Popular Carousel -->
-    <HomePopularProjectsSection
-      :projects="popularProjects"
+    <!-- 2. New Updates (โครงงานใหม่) -->
+    <HomeNewUpdatesSection
+      :projects="newUpdates"
       :loading="loadingProjects"
     />
 
-    <!-- 3. New Updates Carousel -->
-    <HomeNewUpdatesSection
-      :projects="newUpdates"
+    <!-- 3. Most Popular (โครงงานแนะนำ) -->
+    <HomePopularProjectsSection
+      :projects="popularProjects"
       :loading="loadingProjects"
     />
 

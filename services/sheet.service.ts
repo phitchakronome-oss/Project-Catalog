@@ -50,10 +50,15 @@ export const sheetService = {
     idmajor: string | number | undefined
     idacc?: string
   }): Promise<void> {
-    await $fetch('/api/sheets', {
-      method: 'POST',
-      body: payload
-    })
+    try {
+      await $fetch('/api/sheets', {
+        method: 'POST',
+        body: payload
+      })
+    } catch (err: any) {
+      const msg = err?.data?.statusMessage || err?.statusMessage || err?.message || 'ไม่สามารถบันทึกข้อมูลโครงงานได้'
+      throw new Error(msg)
+    }
   },
 
   async delete(idsheet: string | number, _filePath?: string): Promise<void> {

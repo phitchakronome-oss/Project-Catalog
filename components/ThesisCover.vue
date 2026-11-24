@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed } from 'vue'
 import type { Sheet } from '~/model'
-
-const gradId = useId()
 
 const props = withDefaults(
   defineProps<{
@@ -99,49 +97,16 @@ const hasCustomCover = computed(() => {
           size === 'sm' ? 'px-3 py-3 pl-4' : 'px-6 py-6 pl-7'
         ]"
       >
-        <!-- Top: Gold Embossed University Crest -->
+        <!-- Top: University Crest (Official RMUTP Logo) -->
         <div class="flex flex-col items-center">
-          <svg
-            :class="size === 'sm' ? 'w-6 h-7 mb-1' : 'w-11 h-13 mb-2'"
-            viewBox="0 0 64 76"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <defs>
-              <linearGradient :id="gradId" x1="0" y1="0" x2="64" y2="76" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stop-color="#F5DFB0" />
-                <stop offset="50%" stop-color="#D4AF6A" />
-                <stop offset="100%" stop-color="#A8823E" />
-              </linearGradient>
-            </defs>
-            <!-- Stylized Thai Academic Lotus Spire Emblem -->
-            <path
-              d="M32 4C34.5 11 39 16.5 39 23C39 27.5 36 31 32 32.5C28 31 25 27.5 25 23C25 16.5 29.5 11 32 4Z"
-              :fill="`url(#${gradId})`"
-            />
-            <path
-              d="M32 14C33.5 18 35.5 21 35.5 24C35.5 26.5 34 28.5 32 29.5C30 28.5 28.5 26.5 28.5 24C28.5 21 30.5 18 32 14Z"
-              fill="#353135"
-              fill-opacity="0.55"
-            />
-            <circle cx="32" cy="44" r="14" :stroke="`url(#${gradId})`" stroke-width="2.4" />
-            <circle cx="32" cy="44" r="10.5" :stroke="`url(#${gradId})`" stroke-width="1" stroke-dasharray="2 2" />
-            <ellipse cx="32" cy="44" rx="9" ry="4" transform="rotate(30 32 44)" :stroke="`url(#${gradId})`" stroke-width="1.2" />
-            <ellipse cx="32" cy="44" rx="9" ry="4" transform="rotate(-30 32 44)" :stroke="`url(#${gradId})`" stroke-width="1.2" />
-            <circle cx="32" cy="44" r="2.2" :fill="`url(#${gradId})`" />
-            <path
-              d="M16 61C21 65.5 26.2 67.5 32 67.5C37.8 67.5 43 65.5 48 61"
-              :stroke="`url(#${gradId})`"
-              stroke-width="2"
-              stroke-linecap="round"
-            />
-            <path
-              d="M21 66C24.5 68.8 28.1 70 32 70C35.9 70 39.5 68.8 43 66"
-              :stroke="`url(#${gradId})`"
-              stroke-width="1.3"
-              stroke-linecap="round"
-            />
-          </svg>
+          <img
+            src="/images/rmutp-logo.png"
+            alt="RMUTP Official Crest"
+            :class="[
+              'object-contain sepia-[0.85] saturate-[1.6] hue-rotate-[-8deg] brightness-105 contrast-115 opacity-95 drop-shadow-[0_1px_3px_rgba(0,0,0,0.75)] select-none pointer-events-none transition-transform duration-300',
+              size === 'sm' ? 'h-11 sm:h-12 w-auto mb-1.5' : 'h-16 sm:h-20 w-auto mb-2'
+            ]"
+          />
         </div>
 
         <!-- Middle: Project Title + Academic Stamp + Author -->

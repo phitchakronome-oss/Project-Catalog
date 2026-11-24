@@ -8,21 +8,28 @@ export interface UploadedFileResult {
 }
 
 export async function uploadViaSignedUrl(file: File, kind: UploadKind): Promise<UploadedFileResult> {
-  const signed = await $fetch<{
+  let signed: {
     bucket: string
     path: string
     signedUrl: string
     token: string
     publicUrl: string
-  }>('/api/uploads/sign', {
-    method: 'POST',
-    body: {
-      kind,
-      filename: file.name,
-      size: file.size,
-      mime: file.type
-    }
-  })
+  }
+
+  try {
+    signed = await $fetch('/api/uploads/sign', {
+      method: 'POST',
+      body: {
+        kind,
+        filename: file.name,
+        size: file.size,
+        mime: file.type
+      }
+    })
+  } catch (err: any) {
+    const msg = err?.data?.statusMessage || err?.statusMessage || err?.message || 'ไม่สามารถสร้างลิงก์อัปโหลดไฟล์ได้'
+    throw new Error(msg)
+  }
 
   const { error } = await supabase.storage
     .from(signed.bucket)
