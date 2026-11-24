@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { User, Menu, X, LogOut, ShieldCheck, Atom } from 'lucide-vue-next'
+import { User, Search, Menu, X, LogOut, ShieldCheck } from 'lucide-vue-next'
 import { useAuth } from '~/composables/useAuth'
 import { useLanguage } from '~/composables/useLanguage'
 
@@ -57,17 +57,15 @@ const toggleSidebar = () => {
 </script>
 
 <template>
-  <nav class="fixed w-full top-0 z-[100] bg-white/85 backdrop-blur-2xl border-b border-purple-200/80 shadow-[0_8px_30px_rgba(88,44,131,0.07)]">
-    <!-- Top Laser Beam Accent -->
-    <div class="h-[2.5px] w-full bg-gradient-to-r from-[#582C83] via-amber-400 to-purple-600" />
-
-    <div class="w-full px-4 sm:px-6 h-[61px] flex justify-between items-center gap-4">
-      <!-- LEFT: Hamburger & Futuristic Sci-Tech Brand -->
-      <div class="flex items-center gap-2.5 sm:gap-3.5 shrink-0 min-w-0">
+  <nav class="fixed w-full top-0 bg-white/95 backdrop-blur-md z-[100] border-b border-slate-100 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+    <div class="w-full px-4 sm:px-6 py-2.5 flex justify-between items-center gap-4">
+      <!-- LEFT: Hamburger & Logo -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0 min-w-0">
+        <!-- Hamburger Menu Button (switches to X when open) -->
         <button
           type="button"
           @click="toggleSidebar"
-          class="p-2 rounded-xl bg-purple-50 hover:bg-amber-50 border border-purple-200/80 hover:border-amber-400 text-[#582C83] hover:text-amber-600 transition-all active:scale-95 cursor-pointer shrink-0 shadow-xs"
+          class="p-2 rounded-lg text-slate-500 hover:text-amber-500 hover:bg-amber-50/70 transition active:scale-95 cursor-pointer shrink-0"
           :title="isSidebarOpen ? 'ปิดเมนู' : 'เปิดเมนู'"
           aria-label="Toggle menu"
         >
@@ -76,41 +74,30 @@ const toggleSidebar = () => {
         </button>
 
         <!-- Science & Technology Logo -->
-        <NuxtLink to="/" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
-          <div class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full p-[2px] bg-gradient-to-tr from-[#582C83] via-amber-400 to-purple-500 shadow-[0_4px_14px_rgba(245,158,11,0.3)] group-hover:shadow-[0_6px_22px_rgba(124,58,237,0.4)] transition-all shrink-0">
-            <div class="w-full h-full rounded-full overflow-hidden bg-white">
-              <img src="/images/logosci.jpg" alt="Science and Technology Logo" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-            </div>
+        <NuxtLink to="/" class="flex items-center gap-2 sm:gap-2.5 group min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden ring-2 ring-amber-400 shadow-sm shrink-0 bg-white">
+            <img src="/images/logosci.jpg" alt="Science and Technology Logo" class="w-full h-full object-cover" />
           </div>
-
           <div class="flex flex-col min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="font-heading font-extrabold text-xs sm:text-sm tracking-wide text-[#3B1566] group-hover:text-amber-600 transition-colors leading-tight truncate">
-                {{ t('nav.brand.title') }}
-              </span>
-              <span class="hidden lg:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-gradient-to-r from-purple-100 to-amber-100 border border-purple-300/70 text-[#582C83] font-mono text-[9px] font-extrabold tracking-wider">
-                <Atom class="w-2.5 h-2.5 text-amber-600 animate-spin" style="animation-duration: 9s" />
-                SCI.LAB
-              </span>
-            </div>
-            <span class="text-[10px] sm:text-[11px] font-semibold text-purple-600/80 leading-tight hidden xs:block truncate">
+            <span class="font-bold text-xs sm:text-sm tracking-tight text-amber-500 leading-tight truncate">
+              {{ t('nav.brand.title') }}
+            </span>
+            <span class="text-[10px] sm:text-[11px] font-medium text-amber-500/80 leading-tight hidden xs:block truncate">
               {{ t('nav.brand.subtitle') }}
             </span>
           </div>
         </NuxtLink>
       </div>
 
-      <!-- RIGHT: Navigation Links & Cyber Controls -->
-      <div class="flex items-center gap-4 lg:gap-7 shrink-0">
-        <!-- Navigation Pill Dock -->
-        <div class="hidden md:flex items-center gap-1.5 p-1 rounded-2xl bg-purple-50/90 border border-purple-200/80 backdrop-blur-md">
+      <!-- RIGHT: Navigation Links & Actions (Figma Style: grouped right with larger fonts) -->
+      <div class="flex items-center gap-6 lg:gap-8 shrink-0">
+        <!-- Navigation Links (Larger font & easier to read) -->
+        <div class="hidden md:flex items-center space-x-6 lg:space-x-8">
           <NuxtLink
             to="/"
             :class="[
-              'px-3.5 py-1.5 rounded-xl text-sm font-extrabold transition-all duration-300',
-              route.path === '/'
-                ? 'bg-gradient-to-r from-[#582C83] to-purple-700 text-amber-300 shadow-[0_4px_15px_rgba(88,44,131,0.3)]'
-                : 'text-slate-700 hover:text-[#582C83] hover:bg-white/80'
+              'text-base lg:text-[17px] font-extrabold transition-colors',
+              route.path === '/' ? 'text-amber-600' : 'text-amber-500 hover:text-amber-600'
             ]"
           >
             {{ t('nav.home') }}
@@ -118,10 +105,8 @@ const toggleSidebar = () => {
           <NuxtLink
             to="/project"
             :class="[
-              'px-3.5 py-1.5 rounded-xl text-sm font-extrabold transition-all duration-300',
-              route.path.startsWith('/project')
-                ? 'bg-gradient-to-r from-[#582C83] to-purple-700 text-amber-300 shadow-[0_4px_15px_rgba(88,44,131,0.3)]'
-                : 'text-slate-700 hover:text-[#582C83] hover:bg-white/80'
+              'text-base lg:text-[17px] font-extrabold transition-colors',
+              route.path.startsWith('/project') ? 'text-amber-600' : 'text-amber-500 hover:text-amber-600'
             ]"
           >
             {{ t('nav.project') }}
@@ -129,10 +114,8 @@ const toggleSidebar = () => {
           <NuxtLink
             to="/Allearn_professor"
             :class="[
-              'px-3.5 py-1.5 rounded-xl text-sm font-extrabold transition-all duration-300',
-              route.path.startsWith('/Allearn_professor')
-                ? 'bg-gradient-to-r from-[#582C83] to-purple-700 text-amber-300 shadow-[0_4px_15px_rgba(88,44,131,0.3)]'
-                : 'text-slate-700 hover:text-[#582C83] hover:bg-white/80'
+              'text-base lg:text-[17px] font-extrabold transition-colors',
+              route.path.startsWith('/Allearn_professor') ? 'text-amber-600' : 'text-amber-500 hover:text-amber-600'
             ]"
           >
             {{ t('nav.advisor') }}
@@ -140,26 +123,24 @@ const toggleSidebar = () => {
           <NuxtLink
             to="/contact"
             :class="[
-              'px-3.5 py-1.5 rounded-xl text-sm font-extrabold transition-all duration-300',
-              route.path.startsWith('/contact')
-                ? 'bg-gradient-to-r from-[#582C83] to-purple-700 text-amber-300 shadow-[0_4px_15px_rgba(88,44,131,0.3)]'
-                : 'text-slate-700 hover:text-[#582C83] hover:bg-white/80'
+              'text-base lg:text-[17px] font-extrabold transition-colors',
+              route.path.startsWith('/contact') ? 'text-amber-600' : 'text-amber-500 hover:text-amber-600'
             ]"
           >
             {{ t('nav.contact') }}
           </NuxtLink>
         </div>
 
-        <!-- Action Icons (Admin, Language, Profile) -->
+        <!-- Action Icons (Admin, EN, Grid, Profile) -->
         <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <!-- Admin Dashboard Shortcut -->
+          <!-- Admin Dashboard Shortcut (Visible for Admin) -->
           <NuxtLink
             v-if="isAdmin"
             to="/admin"
-            class="px-3 py-1.5 bg-gradient-to-r from-[#582C83] to-purple-700 hover:from-purple-700 hover:to-[#582C83] text-amber-300 rounded-xl text-xs font-extrabold transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+            class="px-3 py-1 bg-gradient-to-r from-[#582C83] to-purple-800 hover:from-purple-800 hover:to-[#582C83] text-amber-300 rounded-lg text-xs font-extrabold transition shadow-sm flex items-center gap-1.5 cursor-pointer"
             title="เข้าสู่หน้าจัดการระบบ (Admin Panel)"
           >
-            <ShieldCheck class="w-3.5 h-3.5 text-amber-300" />
+            <ShieldCheck class="w-3.5 h-3.5 text-amber-400" />
             <span class="hidden sm:inline">Admin</span>
           </NuxtLink>
 
@@ -167,7 +148,7 @@ const toggleSidebar = () => {
           <button
             type="button"
             @click="toggleLanguage"
-            class="px-3 py-1.5 bg-purple-50 hover:bg-amber-400 text-[#582C83] hover:text-slate-950 border border-purple-200 hover:border-amber-400 active:scale-95 rounded-xl text-xs font-mono font-extrabold transition-all shadow-2xs cursor-pointer select-none"
+            class="px-2.5 py-1 bg-amber-500 hover:bg-amber-600 active:scale-95 text-white rounded-lg text-xs font-bold transition shadow-sm cursor-pointer select-none"
             :title="t('nav.switchLang')"
           >
             {{ currentLang === 'th' ? 'EN' : 'TH' }}
@@ -178,28 +159,25 @@ const toggleSidebar = () => {
             <NuxtLink
               v-if="isAuthenticated"
               to="/Allearn_profile"
-              class="relative w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-[#582C83] p-[2px] hover:scale-105 transition-transform shadow-sm cursor-pointer shrink-0"
+              class="relative w-8 h-8 rounded-full bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center overflow-hidden ring-2 ring-amber-400 transition shadow-sm cursor-pointer shrink-0"
               :title="displayName"
             >
-              <div class="w-full h-full rounded-full overflow-hidden bg-white flex items-center justify-center">
-                <img
-                  v-if="userProfileImg"
-                  :src="userProfileImg"
-                  alt="profile"
-                  class="w-full h-full object-cover"
-                />
-                <User v-else class="w-4 h-4 text-[#582C83]" />
-              </div>
+              <img
+                v-if="userProfileImg"
+                :src="userProfileImg"
+                alt="profile"
+                class="w-full h-full object-cover"
+              />
+              <User v-else class="w-4 h-4 text-white" />
             </NuxtLink>
 
             <NuxtLink
               v-else
               to="/login"
-              class="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 transition-all shadow-[0_4px_14px_rgba(245,158,11,0.35)] active:scale-95 cursor-pointer shrink-0"
+              class="w-8 h-8 rounded-full bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center transition shadow-sm cursor-pointer shrink-0"
               :title="t('nav.login')"
             >
-              <User class="w-3.5 h-3.5" />
-              <span class="hidden sm:inline">{{ t('nav.login') }}</span>
+              <User class="w-4 h-4 text-white" />
             </NuxtLink>
 
             <!-- Quick Logout Button if logged in -->
@@ -207,7 +185,7 @@ const toggleSidebar = () => {
               v-if="isAuthenticated"
               type="button"
               @click="logout"
-              class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors p-1.5 cursor-pointer"
+              class="text-slate-400 hover:text-rose-500 transition-colors p-1 cursor-pointer"
               :title="t('nav.logout')"
             >
               <LogOut class="w-4 h-4" />

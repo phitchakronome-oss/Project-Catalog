@@ -233,7 +233,7 @@ useHead({
 </script>
 
 <template>
-  <div class="min-h-screen text-slate-900 font-sans pb-24">
+  <div class="bg-[#FAFAF9] min-h-screen text-slate-900 font-sans pb-24">
     <!-- ============================================================================
          CASE 1: ADVISOR PROFILE DETAIL VIEW (When ?id=P01 is selected)
          ============================================================================ -->
@@ -242,21 +242,22 @@ useHead({
       <div class="mb-6">
         <NuxtLink
           to="/Allearn_professor"
-          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-purple-200 text-xs sm:text-sm font-bold text-[#582C83] hover:text-amber-600 hover:border-amber-400 transition-all shadow-2xs"
+          class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-500 hover:text-amber-600 transition-colors"
         >
-          <ArrowLeft class="w-4 h-4 text-amber-500" />
+          <ArrowLeft class="w-4 h-4" />
           <span>กลับไปหน้าทำเนียบอาจารย์ทั้งหมด</span>
         </NuxtLink>
       </div>
 
       <!-- Loading Skeleton -->
-      <div v-if="loading" class="sci-card rounded-[28px] p-8 sm:p-10 animate-pulse">
+      <div v-if="loading" class="bg-white rounded-[28px] border border-slate-200/80 p-8 sm:p-10 shadow-sm animate-pulse">
         <div class="flex flex-col md:flex-row gap-8">
-          <div class="w-48 h-60 rounded-2xl bg-purple-100 shrink-0 mx-auto md:mx-0" />
+          <div class="w-48 h-60 rounded-2xl bg-slate-200/80 shrink-0 mx-auto md:mx-0" />
           <div class="flex-1 space-y-4">
-            <div class="h-5 bg-purple-100 rounded-full w-40" />
-            <div class="h-8 bg-purple-100 rounded-xl w-2/3" />
-            <div class="h-4 bg-purple-50 rounded w-1/3" />
+            <div class="h-5 bg-slate-200 rounded-full w-40" />
+            <div class="h-8 bg-slate-200 rounded-xl w-2/3" />
+            <div class="h-4 bg-slate-100 rounded w-1/3" />
+            <div class="h-24 bg-slate-100 rounded-2xl w-full mt-4" />
           </div>
         </div>
       </div>
@@ -264,13 +265,13 @@ useHead({
       <!-- Not Found -->
       <div
         v-else-if="!selectedProfessor"
-        class="sci-card rounded-[28px] border-dashed py-20 px-6 text-center"
+        class="bg-white rounded-[28px] border border-dashed border-slate-200 py-20 px-6 text-center"
       >
-        <GraduationCap class="w-12 h-12 text-amber-500 mx-auto mb-3" />
-        <p class="text-base font-bold text-slate-900">ไม่พบข้อมูลอาจารย์ที่ระบุ</p>
+        <GraduationCap class="w-12 h-12 text-slate-300 mx-auto mb-3" />
+        <p class="text-base font-bold text-slate-700">ไม่พบข้อมูลอาจารย์ที่ระบุ</p>
         <NuxtLink
           to="/Allearn_professor"
-          class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#582C83] to-purple-700 text-amber-300 text-xs font-extrabold"
+          class="mt-4 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
         >
           ดูรายชื่ออาจารย์ทั้งหมด
         </NuxtLink>
@@ -279,12 +280,13 @@ useHead({
       <!-- Advisor Detail Content -->
       <div v-else class="space-y-12">
         <!-- 1. Main Profile Card -->
-        <section class="relative sci-card rounded-[28px] p-6 sm:p-10 overflow-hidden">
-          <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-[#582C83] via-amber-400 to-purple-500" />
+        <section class="relative bg-white rounded-[28px] border border-slate-200/85 p-6 sm:p-10 shadow-[0_10px_35px_rgba(15,23,42,0.045)] overflow-hidden">
+          <!-- Subtle top decorative gradient -->
+          <div class="absolute top-0 inset-x-0 h-2 bg-gradient-to-r from-[#582C83] via-amber-500 to-amber-400" />
 
           <div class="flex flex-col md:flex-row gap-8 sm:gap-10 items-center md:items-start pt-2">
             <!-- Portrait Photo -->
-            <div class="relative w-44 sm:w-52 aspect-[3/3.7] rounded-2xl overflow-hidden border-2 border-purple-200 shadow-lg shrink-0 bg-purple-50">
+            <div class="relative w-44 sm:w-52 aspect-[3/3.7] rounded-2xl overflow-hidden border border-slate-200 shadow-lg shrink-0 bg-slate-100">
               <img
                 :src="selectedProfessor.img_professor || `/images/${selectedProfessor.idprofessor}.jpg`"
                 :alt="fullProfName(selectedProfessor)"
@@ -296,37 +298,37 @@ useHead({
             <!-- Right Details -->
             <div class="flex-1 min-w-0 w-full text-center md:text-left">
               <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-3">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-100/90 text-[#582C83] border border-purple-300 text-xs font-bold">
-                  <GraduationCap class="w-3.5 h-3.5 text-amber-500" />
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#582C83] border border-purple-200/70 text-xs font-bold">
+                  <GraduationCap class="w-3.5 h-3.5" />
                   <span>{{ selectedProfessor.Major?.major_name || 'คณะวิทยาศาสตร์และเทคโนโลยี' }}</span>
                 </span>
 
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/90 text-amber-800 border border-amber-300 text-xs font-bold">
-                  <FolderKanban class="w-3.5 h-3.5 text-amber-600" />
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70 text-xs font-bold">
+                  <FolderKanban class="w-3.5 h-3.5 text-amber-500" />
                   <span>ที่ปรึกษา {{ advisorProjects.length }} โครงงาน</span>
                 </span>
               </div>
 
-              <h1 class="font-heading text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
+              <h1 class="font-heading text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">
                 {{ fullProfName(selectedProfessor) }}
               </h1>
-              <p v-if="selectedProfessor.Eng_name" class="text-slate-500 text-sm sm:text-base font-medium mt-1">
+              <p v-if="selectedProfessor.Eng_name" class="text-slate-400 text-sm sm:text-base font-medium mt-1">
                 {{ selectedProfessor.Eng_name }}
               </p>
 
               <!-- Contact & Quick Action Row -->
-              <div class="mt-5 pt-5 border-t border-purple-100 flex flex-wrap items-center justify-center md:justify-start gap-3">
+              <div class="mt-5 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-center md:justify-start gap-3">
                 <a
                   v-if="selectedProfessor.professor_email"
                   :href="`mailto:${selectedProfessor.professor_email}`"
-                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100/80 border border-purple-200 text-xs sm:text-sm font-semibold text-[#582C83] transition"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 text-xs sm:text-sm font-semibold text-slate-700 transition"
                 >
                   <Mail class="w-4 h-4 text-amber-500" />
                   <span>{{ selectedProfessor.professor_email }}</span>
                 </a>
                 <span
                   v-else
-                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-400"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-50 border border-slate-200/60 text-xs text-slate-400"
                 >
                   <Mail class="w-4 h-4" />
                   <span>ไม่ระบุอีเมลติดต่อ</span>
@@ -334,7 +336,7 @@ useHead({
 
                 <NuxtLink
                   :to="`/project?advisor=${selectedProfessor.idprofessor}`"
-                  class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#582C83] to-purple-700 hover:from-amber-500 hover:to-amber-400 text-amber-300 hover:text-slate-950 text-xs sm:text-sm font-extrabold transition shadow-sm"
+                  class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold transition shadow-sm"
                 >
                   <FolderKanban class="w-4 h-4" />
                   <span>กรองดูโปรเจกต์ในหน้าคลังผลงาน</span>
@@ -342,8 +344,8 @@ useHead({
               </div>
 
               <!-- Subjects Taught Section -->
-              <div class="mt-6 pt-5 border-t border-purple-100 text-left">
-                <h2 class="text-xs font-mono font-extrabold uppercase tracking-wider text-[#582C83] mb-3 flex items-center gap-1.5">
+              <div class="mt-6 pt-5 border-t border-slate-100 text-left">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
                   <BookOpen class="w-3.5 h-3.5 text-amber-500" />
                   <span>รายวิชาที่รับผิดชอบสอน ({{ selectedProfessor.subjectsList.length }} วิชา)</span>
                 </h2>
@@ -352,9 +354,9 @@ useHead({
                   <span
                     v-for="sub in selectedProfessor.subjectsList"
                     :key="sub.idsubject"
-                    class="inline-flex items-center gap-2 bg-purple-50/70 hover:bg-amber-50 border border-purple-200 hover:border-amber-400 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-800 transition"
+                    class="inline-flex items-center gap-2 bg-slate-50 hover:bg-amber-50/60 border border-slate-200/80 hover:border-amber-300/80 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 transition"
                   >
-                    <span class="font-mono text-[10px] text-[#582C83] bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded">
+                    <span class="font-mono text-[10px] text-amber-700 bg-amber-100/80 px-1.5 py-0.5 rounded">
                       {{ sub.idsubject }}
                     </span>
                     <span>{{ sub.subject_name }}</span>
@@ -372,25 +374,25 @@ useHead({
         <section>
           <div class="flex items-end justify-between gap-4 mb-6">
             <div>
-              <h2 class="font-heading text-xl sm:text-2xl font-black text-slate-900">
+              <h2 class="font-heading text-xl sm:text-2xl font-extrabold text-slate-900">
                 โครงงานนักศึกษาในที่ปรึกษา
               </h2>
               <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
                 ผลงานโครงงานและเอกสารวิชาการที่มี {{ fullProfName(selectedProfessor) }} เป็นอาจารย์ที่ปรึกษา
               </p>
             </div>
-            <span class="text-xs font-mono font-bold text-amber-800 bg-amber-100 border border-amber-300 px-3 py-1 rounded-full shrink-0">
+            <span class="text-xs font-bold text-amber-700 bg-amber-50 border border-amber-200/70 px-3 py-1 rounded-full shrink-0">
               {{ advisorProjects.length }} ผลงาน
             </span>
           </div>
 
           <div
             v-if="advisorProjects.length === 0"
-            class="sci-card rounded-[24px] border-dashed py-14 px-6 text-center"
+            class="bg-white rounded-[24px] border border-dashed border-slate-200 py-14 px-6 text-center"
           >
-            <FolderKanban class="w-9 h-9 text-amber-500 mx-auto mb-2.5" />
-            <p class="text-sm font-bold text-slate-800">ยังไม่มีโครงงานที่ระบุอาจารย์ที่ปรึกษาท่านนี้ในระบบ</p>
-            <p class="text-xs text-slate-500 mt-1">นักศึกษาสามารถเลือกอาจารย์ที่ปรึกษาได้เมื่ออัปโหลดผลงานใหม่</p>
+            <FolderKanban class="w-9 h-9 text-slate-300 mx-auto mb-2.5" />
+            <p class="text-sm font-bold text-slate-700">ยังไม่มีโครงงานที่ระบุอาจารย์ที่ปรึกษาท่านนี้ในระบบ</p>
+            <p class="text-xs text-slate-400 mt-1">นักศึกษาสามารถเลือกอาจารย์ที่ปรึกษาได้เมื่ออัปโหลดผลงานใหม่</p>
           </div>
 
           <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -398,10 +400,10 @@ useHead({
               v-for="(item, idx) in advisorProjects"
               :key="item.idsheet || idx"
               @click="openProject(item)"
-              class="group sci-card rounded-[24px] hover:-translate-y-1.5 flex flex-col justify-between cursor-pointer overflow-hidden"
+              class="group bg-white rounded-[24px] border border-slate-200/80 shadow-[0_8px_30px_rgba(15,23,42,0.04)] hover:shadow-[0_20px_42px_rgba(15,23,42,0.095)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer overflow-hidden"
             >
               <div class="p-4 sm:p-6 flex gap-3.5 sm:gap-6 items-start">
-                <div class="w-[90px] sm:w-[115px] shrink-0 rounded-xl overflow-hidden border border-purple-200">
+                <div class="w-[90px] sm:w-[115px] shrink-0">
                   <ThesisCover :sheet="item" size="sm" />
                 </div>
 
@@ -409,24 +411,24 @@ useHead({
                   <div class="flex flex-wrap items-center gap-1.5 mb-2">
                     <span
                       v-if="item.Subject?.subject_name"
-                      class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-bold max-w-full truncate"
+                      class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200/60 text-[10px] font-bold max-w-full truncate"
                     >
-                      <Sparkles class="w-2.5 h-2.5 text-amber-600 shrink-0" />
+                      <Sparkles class="w-2.5 h-2.5 text-amber-500 shrink-0" />
                       <span class="truncate">{{ item.Subject.subject_name }}</span>
                     </span>
-                    <span class="px-2 py-0.5 rounded-full bg-purple-100 border border-purple-200 text-[#582C83] text-[10px] font-mono font-bold">
+                    <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-mono font-bold">
                       พ.ศ. {{ getBuddhistYear(item.created_at) }}
                     </span>
                   </div>
 
-                  <h3 class="font-heading font-extrabold text-base sm:text-[17px] text-slate-900 group-hover:text-[#582C83] transition-colors leading-snug line-clamp-2 mb-2.5">
+                  <h3 class="font-heading font-extrabold text-base sm:text-[17px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug line-clamp-2 mb-2.5">
                     {{ item.sheet_name || 'โครงงานวิทยาศาสตร์และเทคโนโลยี' }}
                   </h3>
 
                   <div class="space-y-1 text-xs text-slate-500">
                     <p class="truncate">
                       <span class="text-slate-400">โดย : </span>
-                      <span class="font-semibold text-slate-800">{{ formatAuthor(item) }}</span>
+                      <span class="font-semibold text-slate-700">{{ formatAuthor(item) }}</span>
                     </p>
                     <p v-if="item.Major?.major_name" class="truncate">
                       <span class="text-slate-400">สาขา : </span>
@@ -436,12 +438,12 @@ useHead({
                 </div>
               </div>
 
-              <div class="px-5 sm:px-6 py-3 border-t border-purple-100 bg-purple-50/40 flex items-center justify-between text-xs">
+              <div class="px-5 sm:px-6 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs">
                 <div class="flex items-center gap-1.5">
                   <Star class="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                  <span class="font-bold text-slate-800">10/10</span>
+                  <span class="font-bold text-slate-700">10/10</span>
                 </div>
-                <span class="inline-flex items-center gap-1.5 font-extrabold text-[#582C83] group-hover:text-amber-600">
+                <span class="inline-flex items-center gap-1.5 font-bold text-amber-500 group-hover:text-amber-600">
                   <span>เปิดดูรายละเอียด</span>
                   <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                 </span>
@@ -451,14 +453,14 @@ useHead({
         </section>
 
         <!-- 3. Other Advisors in the Faculty -->
-        <section v-if="otherProfessors.length > 0" class="pt-6 border-t border-purple-200/80">
+        <section v-if="otherProfessors.length > 0" class="pt-4 border-t border-slate-200/80">
           <div class="flex items-center justify-between mb-5">
             <h2 class="font-heading text-lg sm:text-xl font-extrabold text-slate-900">
               คณาจารย์ท่านอื่นในคณะ
             </h2>
             <NuxtLink
               to="/Allearn_professor"
-              class="text-xs font-bold text-[#582C83] hover:underline flex items-center gap-1"
+              class="text-xs font-bold text-amber-600 hover:underline flex items-center gap-1"
             >
               <span>ดูทั้งหมด</span>
               <ChevronRight class="w-4 h-4" />
@@ -470,9 +472,9 @@ useHead({
               v-for="other in otherProfessors"
               :key="other.idprofessor"
               :to="`/Allearn_professor?id=${other.idprofessor}`"
-              class="group sci-card rounded-2xl p-4 text-center hover:-translate-y-1.5"
+              class="group bg-white rounded-2xl border border-slate-200/80 p-4 text-center shadow-sm hover:shadow-md hover:border-amber-300/80 hover:-translate-y-1 transition-all"
             >
-              <div class="w-16 h-16 rounded-full overflow-hidden mx-auto mb-3 ring-2 ring-purple-200 group-hover:ring-amber-400 transition">
+              <div class="w-16 h-16 rounded-full overflow-hidden mx-auto mb-3 ring-2 ring-amber-100 group-hover:ring-amber-400 transition">
                 <img
                   :src="other.img_professor || `/images/${other.idprofessor}.jpg`"
                   :alt="fullProfName(other)"
@@ -480,10 +482,10 @@ useHead({
                   @error="(e) => handleImgError(e, other.idprofessor)"
                 />
               </div>
-              <p class="font-heading font-bold text-xs text-slate-900 group-hover:text-[#582C83] line-clamp-1">
+              <p class="font-heading font-bold text-xs text-slate-900 group-hover:text-amber-600 line-clamp-1">
                 {{ other.name }}
               </p>
-              <p class="text-[11px] text-slate-500 line-clamp-1">
+              <p class="text-[11px] text-slate-400 line-clamp-1">
                 {{ other.surname }}
               </p>
             </NuxtLink>
@@ -497,32 +499,31 @@ useHead({
          ============================================================================ -->
     <div v-else>
       <!-- 1. Header Banner -->
-      <section class="relative bg-gradient-to-b from-white/90 via-purple-50/50 to-transparent border-b border-purple-200/70 pt-8 sm:pt-14 pb-6 sm:pb-8 px-4 sm:px-6 overflow-hidden backdrop-blur-md">
-        <div class="absolute -top-24 left-1/3 w-96 h-48 bg-purple-300/25 blur-[120px] rounded-full pointer-events-none" />
-        <div class="max-w-7xl mx-auto relative z-10">
+      <section class="relative bg-gradient-to-b from-white via-white to-[#FAFAF9] border-b border-slate-200/70 pt-8 sm:pt-14 pb-6 sm:pb-8 px-4 sm:px-6">
+        <div class="max-w-7xl mx-auto">
           <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div>
-              <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-purple-100/90 border border-purple-300 text-[#582C83] text-xs font-mono font-extrabold mb-3">
-                <GraduationCap class="w-3.5 h-3.5 text-amber-500" />
-                <span>FACULTY ADVISORS &amp; LECTURERS</span>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 border border-purple-200/70 text-[#582C83] text-xs font-bold mb-3">
+                <GraduationCap class="w-3.5 h-3.5" />
+                <span>FACULTY ADVISORS & LECTURERS</span>
               </div>
-              <h1 class="font-heading text-2xl sm:text-4xl md:text-[40px] font-black sci-text-gradient tracking-tight leading-tight">
+              <h1 class="font-heading text-2xl sm:text-3xl md:text-[36px] font-extrabold text-slate-900 tracking-tight leading-tight">
                 อาจารย์ที่ปรึกษาและคณาจารย์
               </h1>
-              <p class="text-slate-600 text-xs sm:text-sm font-medium mt-1.5 max-w-2xl">
+              <p class="text-slate-500 text-xs sm:text-sm font-medium mt-1.5 max-w-2xl">
                 ทำเนียบคณาจารย์ประจำคณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร ดูรายวิชาที่รับผิดชอบและผลงานโครงงานนักศึกษาในที่ปรึกษาของอาจารย์แต่ละท่าน
               </p>
             </div>
 
             <!-- Summary Pill -->
             <div class="flex items-center gap-3 self-start md:self-auto">
-              <div class="sci-card rounded-2xl px-4 py-2.5 flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center">
+              <div class="bg-white border border-slate-200/90 rounded-2xl px-4 py-2.5 shadow-sm flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
                   <Users class="w-4 h-4" />
                 </div>
                 <div>
-                  <p class="text-xs font-mono font-extrabold text-slate-900">{{ facultyCount }} ท่าน</p>
-                  <p class="text-[11px] text-slate-500">คณาจารย์ประจำสาขา</p>
+                  <p class="text-xs font-extrabold text-slate-900">{{ facultyCount }} ท่าน</p>
+                  <p class="text-[11px] text-slate-400">คณาจารย์ประจำสาขา</p>
                 </div>
               </div>
             </div>
@@ -534,10 +535,10 @@ useHead({
               type="button"
               @click="categoryTab = 'faculty'"
               :class="[
-                'px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border',
+                'px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border',
                 categoryTab === 'faculty'
-                  ? 'bg-gradient-to-r from-[#582C83] to-purple-700 text-amber-300 border-[#582C83] shadow-[0_6px_18px_rgba(88,44,131,0.25)]'
-                  : 'bg-white text-slate-700 border-purple-200 hover:border-amber-400 hover:text-[#582C83]'
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-amber-400 hover:text-amber-600'
               ]"
             >
               คณาจารย์ประจำสาขา ({{ facultyCount }})
@@ -547,10 +548,10 @@ useHead({
               type="button"
               @click="categoryTab = 'all'"
               :class="[
-                'px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border',
+                'px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border',
                 categoryTab === 'all'
-                  ? 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 border-amber-400 shadow-[0_6px_18px_rgba(245,158,11,0.3)]'
-                  : 'bg-white text-slate-700 border-purple-200 hover:border-amber-400 hover:text-[#582C83]'
+                  ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-amber-400 hover:text-amber-600'
               ]"
             >
               ทั้งหมด ({{ allProfessors.length }})
@@ -561,10 +562,10 @@ useHead({
               type="button"
               @click="categoryTab = 'general'"
               :class="[
-                'px-4 py-2 rounded-full text-xs font-extrabold transition-all cursor-pointer border',
+                'px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border',
                 categoryTab === 'general'
-                  ? 'bg-gradient-to-r from-purple-600 to-[#582C83] text-amber-300 border-purple-600 shadow-sm'
-                  : 'bg-white text-slate-700 border-purple-200 hover:border-purple-400 hover:text-[#582C83]'
+                  ? 'bg-[#582C83] text-white border-[#582C83] shadow-sm'
+                  : 'bg-white text-slate-600 border-slate-200 hover:border-purple-400 hover:text-[#582C83]'
               ]"
             >
               หมวดวิชาศึกษาทั่วไป ({{ generalGroupCount }})
@@ -575,22 +576,22 @@ useHead({
 
       <!-- 2. Search & Filter Bar -->
       <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 sm:pt-6">
-        <div class="sci-card rounded-[26px] p-4 sm:p-5 mb-8">
+        <div class="bg-white rounded-[24px] border border-slate-200/85 p-4 sm:p-5 shadow-[0_6px_24px_rgba(15,23,42,0.035)] mb-8">
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3.5 items-center">
             <!-- Search Input -->
             <div class="md:col-span-8 relative">
-              <Search class="w-4 h-4 text-amber-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 v-model="searchQuery"
                 type="text"
                 placeholder="ค้นหาชื่ออาจารย์ (ไทย/อังกฤษ), อีเมล หรือรายวิชาที่สอน..."
-                class="w-full pl-10 pr-9 py-2.5 bg-purple-50/50 hover:bg-purple-50/80 focus:bg-white border border-purple-200 rounded-xl text-xs sm:text-sm font-medium text-slate-900 placeholder:text-slate-400 outline-none focus:border-amber-500 transition"
+                class="w-full pl-10 pr-9 py-2.5 bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200/90 rounded-xl text-xs sm:text-sm font-medium text-slate-800 placeholder:text-slate-400 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 transition"
               />
               <button
                 v-if="searchQuery"
                 type="button"
                 @click="searchQuery = ''"
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 rounded-full hover:bg-purple-100 transition cursor-pointer"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-full hover:bg-slate-100 transition cursor-pointer"
               >
                 <X class="w-3.5 h-3.5" />
               </button>
@@ -598,11 +599,11 @@ useHead({
 
             <!-- Major Filter -->
             <div class="md:col-span-4">
-              <div class="flex items-center gap-2 px-3.5 py-2.5 bg-purple-50/50 hover:bg-purple-50/80 focus-within:bg-white border border-purple-200 focus-within:border-amber-500 rounded-xl transition">
+              <div class="flex items-center gap-2 px-3.5 py-2.5 bg-slate-50/70 hover:bg-slate-50 focus-within:bg-white border border-slate-200/90 focus-within:border-amber-500 rounded-xl transition">
                 <FolderKanban class="w-4 h-4 text-amber-500 shrink-0" />
                 <select
                   v-model="selectedMajor"
-                  class="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-800 outline-none cursor-pointer truncate"
+                  class="w-full bg-transparent text-xs sm:text-sm font-medium text-slate-700 outline-none cursor-pointer truncate"
                 >
                   <option value="">ทุกสาขาวิชา</option>
                   <option
@@ -623,28 +624,31 @@ useHead({
           <div
             v-for="n in 6"
             :key="`prof-skel-${n}`"
-            class="sci-card rounded-[24px] p-6 animate-pulse"
+            class="bg-white rounded-[24px] border border-slate-100 p-6 shadow-sm animate-pulse"
           >
             <div class="flex gap-4 items-center mb-4">
-              <div class="w-20 h-24 rounded-2xl bg-purple-100 shrink-0" />
+              <div class="w-20 h-24 rounded-2xl bg-slate-200/80 shrink-0" />
               <div class="flex-1 space-y-2.5">
-                <div class="h-4 bg-purple-100 rounded w-3/4" />
-                <div class="h-3 bg-purple-50 rounded w-1/2" />
+                <div class="h-4 bg-slate-200 rounded w-3/4" />
+                <div class="h-3 bg-slate-100 rounded w-1/2" />
+                <div class="h-3 bg-slate-100 rounded w-2/3" />
               </div>
             </div>
+            <div class="h-12 bg-slate-50 rounded-xl mb-4" />
+            <div class="h-4 bg-slate-100 rounded w-full" />
           </div>
         </div>
 
         <!-- 4. Empty State -->
         <div
           v-else-if="filteredProfessors.length === 0"
-          class="sci-card rounded-[28px] border-dashed py-16 px-6 text-center"
+          class="bg-white rounded-[28px] border border-dashed border-slate-200 py-16 px-6 text-center"
         >
-          <GraduationCap class="w-12 h-12 text-amber-500 mx-auto mb-3" />
-          <h3 class="font-heading text-base sm:text-lg font-extrabold text-slate-900">
+          <GraduationCap class="w-12 h-12 text-slate-300 mx-auto mb-3" />
+          <h3 class="font-heading text-base sm:text-lg font-extrabold text-slate-800">
             ไม่พบข้อมูลอาจารย์ที่ตรงกับคำค้นหา
           </h3>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
             ลองเปลี่ยนคำค้นหา หรือเลือกดูคณาจารย์ทั้งหมด
           </p>
         </div>
@@ -654,7 +658,7 @@ useHead({
           <article
             v-for="p in filteredProfessors"
             :key="p.idprofessor"
-            class="group sci-card rounded-[26px] hover:-translate-y-2 flex flex-col justify-between overflow-hidden"
+            class="group bg-white rounded-[24px] border border-slate-200/85 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_20px_42px_rgba(15,23,42,0.09)] hover:border-amber-300/85 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden"
           >
             <!-- Card Top & Middle (Clickable to Advisor Profile) -->
             <NuxtLink
@@ -664,7 +668,7 @@ useHead({
               <div>
                 <!-- Profile Header: Portrait + Name -->
                 <div class="flex items-start gap-4 mb-5">
-                  <div class="relative w-20 h-24 rounded-2xl overflow-hidden border border-purple-200 shadow-sm shrink-0 bg-purple-50 group-hover:border-amber-400 group-hover:ring-2 group-hover:ring-amber-300/50 transition-all">
+                  <div class="relative w-20 h-24 rounded-2xl overflow-hidden border border-slate-200/90 shadow-sm shrink-0 bg-slate-100 group-hover:ring-2 group-hover:ring-amber-400 transition-all">
                     <img
                       :src="p.img_professor || `/images/${p.idprofessor}.jpg`"
                       :alt="fullProfName(p)"
@@ -674,11 +678,11 @@ useHead({
                   </div>
 
                   <div class="min-w-0 flex-1 pt-0.5">
-                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-100/90 text-[#582C83] border border-purple-200 text-[10px] font-bold mb-1.5 max-w-full truncate">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-50 text-[#582C83] border border-purple-200/60 text-[10px] font-bold mb-1.5 max-w-full truncate">
                       {{ shortMajorName(p.Major?.major_name) }}
                     </span>
 
-                    <h2 class="font-heading font-extrabold text-base sm:text-[17px] text-slate-900 group-hover:text-[#582C83] transition-colors leading-snug">
+                    <h2 class="font-heading font-extrabold text-base sm:text-[17px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug">
                       {{ fullProfName(p) }}
                     </h2>
 
@@ -686,7 +690,7 @@ useHead({
                       {{ p.Eng_name }}
                     </p>
 
-                    <p v-if="p.professor_email" class="text-[11px] text-slate-500 flex items-center gap-1.5 mt-2 truncate">
+                    <p v-if="p.professor_email" class="text-[11px] text-slate-500 flex items-center gap-1 mt-2 truncate">
                       <Mail class="w-3 h-3 text-amber-500 shrink-0" />
                       <span class="truncate">{{ p.professor_email }}</span>
                     </p>
@@ -694,23 +698,23 @@ useHead({
                 </div>
 
                 <!-- Subjects Taught Pills Preview -->
-                <div class="pt-3.5 border-t border-purple-100">
-                  <p class="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+                <div class="pt-3.5 border-t border-slate-100">
+                  <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center justify-between">
                     <span>รายวิชาที่รับผิดชอบ</span>
-                    <span class="text-[#582C83]">{{ p.subjectsList.length }} วิชา</span>
+                    <span class="font-mono text-slate-500">{{ p.subjectsList.length }} วิชา</span>
                   </p>
 
                   <div v-if="p.subjectsList.length > 0" class="flex flex-wrap gap-1.5">
                     <span
                       v-for="sub in p.subjectsList.slice(0, 2)"
                       :key="sub.idsubject"
-                      class="px-2.5 py-1 rounded-lg bg-purple-50/70 border border-purple-200/70 text-[11px] font-medium text-slate-700 truncate max-w-full"
+                      class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/70 text-[11px] font-medium text-slate-600 truncate max-w-full"
                     >
                       {{ sub.subject_name }}
                     </span>
                     <span
                       v-if="p.subjectsList.length > 2"
-                      class="px-2 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-800 text-[11px] font-bold"
+                      class="px-2 py-1 rounded-lg bg-amber-50 text-amber-700 text-[11px] font-bold"
                     >
                       +{{ p.subjectsList.length - 2 }} วิชา
                     </span>
@@ -723,10 +727,10 @@ useHead({
             </NuxtLink>
 
             <!-- Card Footer: Project Count Link + Profile Link -->
-            <div class="px-6 py-3.5 border-t border-purple-100 bg-purple-50/40 flex items-center justify-between gap-2">
+            <div class="px-6 py-3.5 border-t border-slate-100 bg-gradient-to-r from-slate-50/60 via-white to-amber-50/20 flex items-center justify-between gap-2">
               <NuxtLink
                 :to="`/project?advisor=${p.idprofessor}`"
-                class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-[#582C83] transition-colors"
+                class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-amber-600 transition-colors"
                 title="ดูโครงงานที่อาจารย์ท่านนี้เป็นที่ปรึกษา"
               >
                 <FolderKanban class="w-3.5 h-3.5 text-amber-500" />
@@ -735,7 +739,7 @@ useHead({
 
               <NuxtLink
                 :to="`/Allearn_professor?id=${p.idprofessor}`"
-                class="inline-flex items-center gap-1 text-xs font-extrabold text-[#582C83] group-hover:text-amber-600 transition-colors"
+                class="inline-flex items-center gap-1 text-xs font-bold text-amber-600 group-hover:text-amber-700 transition-colors"
               >
                 <span>ดูประวัติและผลงาน</span>
                 <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />

@@ -341,26 +341,17 @@ useHead({
 </script>
 
 <template>
-  <div class="min-h-screen text-slate-900 font-sans pb-24">
-    <div class="max-w-4xl mx-auto pt-8 sm:pt-12 px-4 sm:px-8">
-      <!-- Page Title Header -->
-      <div class="mb-8">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-purple-100/90 border border-purple-300 text-[#582C83] text-xs font-mono font-extrabold mb-3">
-          <Upload class="w-3.5 h-3.5 text-amber-500" />
-          <span>RESEARCH SUBMISSION TERMINAL // RMUTP.SCI</span>
-        </div>
-        <h1 class="font-heading text-2xl sm:text-4xl font-black sci-text-gradient tracking-tight">
-          ระบบกรอกข้อมูลโครงการและผลงานนักศึกษา
-        </h1>
-        <p class="text-slate-600 text-xs sm:text-sm mt-1.5">
-          อัปโหลดเอกสารโครงงาน (PDF) และภาพผลงานเข้าสู่คลังความรู้ดิจิทัล คณะวิทยาศาสตร์และเทคโนโลยี
-        </p>
-      </div>
+  <div class="min-h-screen bg-[#F5F6F8] text-slate-900 font-sans pb-20">
+    <div class="max-w-4xl mx-auto pt-8 sm:pt-10 px-4 sm:px-8">
+      <!-- Page Title -->
+      <h1 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-6">
+        ระบบกรอกข้อมูลโครงการและผลงานนักศึกษา
+      </h1>
 
       <!-- Status Alerts -->
       <div
         v-if="uploadStatus === 'success'"
-        class="mb-6 p-4 bg-emerald-50 border border-emerald-300 rounded-2xl flex items-center gap-3 shadow-sm"
+        class="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3 shadow-sm"
       >
         <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0">
           <CheckCircle2 class="w-5 h-5" />
@@ -373,88 +364,88 @@ useHead({
 
       <div
         v-if="uploadStatus === 'error'"
-        class="mb-6 p-4 bg-rose-50 border border-rose-300 rounded-2xl flex items-center gap-3 shadow-sm"
+        class="mb-6 p-4 bg-red-50 border border-red-200 rounded-2xl flex items-center gap-3 shadow-sm"
       >
-        <div class="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-red-500 text-white flex items-center justify-center shrink-0">
           <AlertCircle class="w-5 h-5" />
         </div>
         <div>
-          <p class="font-bold text-rose-900 text-sm">ไม่สามารถบันทึกข้อมูลได้</p>
-          <p class="text-xs text-rose-700 mt-0.5">{{ errorMsg }}</p>
+          <p class="font-bold text-red-900 text-sm">ไม่สามารถบันทึกข้อมูลได้</p>
+          <p class="text-xs text-red-700 mt-0.5">{{ errorMsg }}</p>
         </div>
       </div>
 
       <!-- Form Container -->
-      <form @submit.prevent="handleUpload" class="space-y-6">
+      <form @submit.prevent="handleUpload" class="space-y-7">
         <!-- SECTION 1: ส่วนข้อมูลโครงการ -->
-        <section class="sci-card rounded-3xl p-6 sm:p-8 space-y-4">
-          <h2 class="font-heading text-base sm:text-lg font-extrabold text-[#582C83] border-b border-purple-100 pb-3">
-            1. ส่วนข้อมูลโครงการ
+        <section class="space-y-3.5">
+          <h2 class="font-heading text-base sm:text-lg font-extrabold text-slate-900">
+            ส่วนข้อมูลโครงการ
           </h2>
 
           <!-- ชื่อโครงการภาษาไทย -->
           <div class="space-y-1.5">
-            <label class="block text-xs sm:text-sm font-bold text-slate-800">
-              ชื่อโครงการภาษาไทย <span class="text-rose-500">*</span>
+            <label class="block text-xs sm:text-sm font-medium text-slate-700">
+              ชื่อโครงการภาษาไทย <span class="text-red-500">*</span>
             </label>
             <input
               v-model="formData.title_th"
               type="text"
               placeholder="ระบบตรวจจับการง่วงนอนด้วย AI Edge Computing"
               :disabled="isUploading"
-              class="w-full px-4 py-3 rounded-xl bg-purple-50/40 focus:bg-white border border-purple-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
+              class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
             />
           </div>
 
           <!-- ชื่อโครงการภาษาอังกฤษ -->
           <div class="space-y-1.5">
-            <label class="block text-xs sm:text-sm font-bold text-slate-800">
-              ชื่อโครงการภาษาอังกฤษ <span class="text-rose-500">*</span>
+            <label class="block text-xs sm:text-sm font-medium text-slate-700">
+              ชื่อโครงการภาษาอังกฤษ <span class="text-red-500">*</span>
             </label>
             <input
               v-model="formData.title_en"
               type="text"
               placeholder="ชื่อโครงการภาษาอังกฤษ (Project Title EN)"
               :disabled="isUploading"
-              class="w-full px-4 py-3 rounded-xl bg-purple-50/40 focus:bg-white border border-purple-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
+              class="w-full px-4 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
             />
           </div>
 
-          <!-- รุ่นปีการศึกษา -->
+          <!-- รุ่นปีการศึกษา (Dropdown) -->
           <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4 pt-1">
-            <label class="text-xs sm:text-sm font-bold text-slate-800">
-              รุ่นปีการศึกษา <span class="text-rose-500">*</span>
+            <label class="text-xs sm:text-sm font-medium text-slate-700">
+              รุ่นปีการศึกษา <span class="text-red-500">*</span>
             </label>
             <div class="relative">
               <select
                 v-model="academicYear"
                 :disabled="isUploading"
                 :class="[
-                  'w-full appearance-none px-4 py-3 pr-10 rounded-xl bg-purple-50/40 focus:bg-white border border-purple-200 focus:border-amber-500 outline-none text-sm transition cursor-pointer',
-                  academicYear ? 'text-slate-900 font-medium' : 'text-slate-400'
+                  'w-full appearance-none px-4 py-2.5 pr-10 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm transition cursor-pointer',
+                  academicYear ? 'text-slate-800' : 'text-slate-400'
                 ]"
               >
                 <option value="" disabled hidden>เลือกปีการศึกษา</option>
-                <option v-for="yr in academicYearSuggestions" :key="yr" :value="yr" class="text-slate-900">
+                <option v-for="yr in academicYearSuggestions" :key="yr" :value="yr" class="text-slate-800">
                   {{ yr }}
                 </option>
               </select>
-              <ChevronDown class="w-4 h-4 text-[#582C83] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
         </section>
 
-        <!-- SECTION 2: ผู้จัดทำโครงการ (Team Members) -->
-        <section class="sci-card rounded-3xl p-6 sm:p-8 space-y-4">
-          <div class="flex items-center justify-between gap-3 border-b border-purple-100 pb-3">
-            <h2 class="font-heading text-base sm:text-lg font-extrabold text-[#582C83]">
-              2. ผู้จัดทำโครงการ (Team Members)
+        <!-- SECTION 2: ผู้จัดทำโครงการ (Team Members) (กรอกได้หลายคน) -->
+        <section class="space-y-3.5">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="font-heading text-base sm:text-lg font-extrabold text-slate-900">
+              ผู้จัดทำโครงการ (Team Members) (กรอกได้หลายคน)
             </h2>
             <button
               type="button"
               @click="addMemberField"
               :disabled="isUploading"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-purple-100/80 border border-purple-300 hover:bg-[#582C83] text-xs font-extrabold text-[#582C83] hover:text-amber-300 transition cursor-pointer"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-300 hover:border-amber-400 text-xs font-semibold text-slate-700 hover:text-amber-700 transition cursor-pointer"
             >
               <Plus class="w-3.5 h-3.5" />
               <span>เพิ่มสมาชิก</span>
@@ -467,11 +458,11 @@ useHead({
             :key="index"
             class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4"
           >
-            <label class="text-xs sm:text-sm font-bold text-slate-800">
+            <label class="text-xs sm:text-sm font-medium text-slate-700">
               สมาชิกคนที่ {{ index + 1 }}
             </label>
             <div class="flex items-center gap-2.5">
-              <div class="w-11 h-11 rounded-xl bg-purple-100/80 border border-purple-200 flex items-center justify-center text-[#582C83] shrink-0">
+              <div class="w-11 h-10 rounded-xl bg-white border border-slate-300 flex items-center justify-center text-slate-400 shrink-0">
                 <UserIcon class="w-4 h-4" />
               </div>
               <input
@@ -479,14 +470,14 @@ useHead({
                 type="text"
                 :placeholder="`ชื่อ-นามสกุล สมาชิกคนที่ ${index + 1}`"
                 :disabled="isUploading"
-                class="flex-1 px-4 py-2.5 rounded-xl bg-purple-50/40 focus:bg-white border border-purple-200 focus:border-amber-500 outline-none text-sm text-slate-900 placeholder:text-slate-400 transition"
+                class="flex-1 px-4 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
               />
               <button
                 v-if="members.length > 1"
                 type="button"
                 @click="removeMemberField(index)"
                 :disabled="isUploading"
-                class="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                class="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition cursor-pointer"
                 title="ลบสมาชิก"
               >
                 <X class="w-4 h-4" />
@@ -494,78 +485,78 @@ useHead({
             </div>
           </div>
 
-          <!-- สาขาวิชา -->
+          <!-- สาขาวิชา (Dropdown from Major DB) -->
           <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4 pt-1">
-            <label class="text-xs sm:text-sm font-bold text-slate-800">
-              สาขาวิชา <span class="text-rose-500">*</span>
+            <label class="text-xs sm:text-sm font-medium text-slate-700">
+              สาขาวิชา <span class="text-red-500">*</span>
             </label>
             <div class="relative flex items-center">
-              <BookOpen class="w-4 h-4 text-amber-500 absolute left-3.5 pointer-events-none" />
+              <BookOpen class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
               <select
                 v-model="formData.idmajor"
                 :disabled="isUploading"
-                class="w-full appearance-none pl-10 pr-10 py-3 rounded-xl bg-purple-50/40 focus:bg-white border border-purple-200 focus:border-amber-500 outline-none text-sm text-slate-900 transition cursor-pointer"
+                class="w-full appearance-none pl-10 pr-10 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
               >
                 <option value="">เลือกสาขาวิชา</option>
                 <option v-for="m in majors" :key="m.idmajor" :value="m.idmajor">
                   {{ m.major_name }}
                 </option>
               </select>
-              <ChevronDown class="w-4 h-4 text-[#582C83] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
         </section>
 
         <!-- SECTION 3: อาจารย์ที่ปรึกษา -->
-        <section class="sci-card rounded-3xl p-6 sm:p-8 space-y-4">
-          <h2 class="font-heading text-base sm:text-lg font-extrabold text-[#582C83] border-b border-purple-100 pb-3">
-            3. อาจารย์ที่ปรึกษา
+        <section class="space-y-3.5">
+          <h2 class="font-heading text-base sm:text-lg font-extrabold text-slate-900">
+            อาจารย์ที่ปรึกษา
           </h2>
 
           <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4">
-            <label class="text-xs sm:text-sm font-bold text-slate-800">
-              ชื่อ-นามสกุลอาจารย์ที่ปรึกษา <span class="text-rose-500">*</span>
+            <label class="text-xs sm:text-sm font-medium text-slate-700">
+              ชื่อ-นามสกุลอาจารย์ที่ปรึกษา <span class="text-red-500">*</span>
             </label>
             <div class="relative flex items-center">
-              <UserIcon class="w-4 h-4 text-amber-500 absolute left-3.5 pointer-events-none" />
+              <UserIcon class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
               <select
                 v-model="formData.idprofessor"
                 :disabled="isUploading"
-                class="w-full appearance-none pl-10 pr-10 py-3 rounded-xl bg-purple-50/40 focus:bg-white border border-purple-200 focus:border-amber-500 outline-none text-sm text-slate-900 transition cursor-pointer"
+                class="w-full appearance-none pl-10 pr-10 py-2.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
               >
                 <option value="">เลือกอาจารย์ที่ปรึกษา</option>
                 <option v-for="p in professors" :key="p.id" :value="p.id">
                   {{ p.name }}
                 </option>
               </select>
-              <ChevronDown class="w-4 h-4 text-[#582C83] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
         </section>
 
         <!-- SECTION 4: เนื้อหาและไฟล์แนบ -->
-        <section class="sci-card rounded-3xl p-6 sm:p-8 space-y-5">
-          <h2 class="font-heading text-base sm:text-lg font-extrabold text-[#582C83] border-b border-purple-100 pb-3">
-            4. เนื้อหาและไฟล์แนบ
+        <section class="space-y-4">
+          <h2 class="font-heading text-base sm:text-lg font-extrabold text-slate-900">
+            เนื้อหาและไฟล์แนบ
           </h2>
 
           <!-- บทคัดย่อ -->
           <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start gap-2 md:gap-4">
-            <label class="text-xs sm:text-sm font-bold text-slate-800 pt-2">
-              บทคัดย่อ (Abstract)
+            <label class="text-xs sm:text-sm font-medium text-slate-700 pt-2">
+              บทคัดย่อ
             </label>
             <textarea
               v-model="formData.abstract"
-              rows="5"
-              placeholder="กรอกบทคัดย่อหรือรายละเอียดโครงงาน..."
+              rows="4"
+              placeholder="บทคัดย่อ"
               :disabled="isUploading"
-              class="w-full p-4 rounded-xl bg-purple-50/40 focus:bg-white border border-purple-200 focus:border-amber-500 outline-none text-sm text-slate-900 placeholder:text-slate-400 resize-y transition"
+              class="w-full p-3.5 rounded-xl bg-white border border-slate-300 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 resize-y transition"
             />
           </div>
 
           <!-- อัปโหลดรูปภาพผลงาน/Portfolio -->
           <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start gap-2 md:gap-4">
-            <label class="text-xs sm:text-sm font-bold text-slate-800 pt-2">
+            <label class="text-xs sm:text-sm font-medium text-slate-700 pt-2">
               อัปโหลดรูปภาพผลงาน/Portfolio
             </label>
             <div class="space-y-3">
@@ -583,14 +574,14 @@ useHead({
                 @dragleave.prevent="isDraggingPortfolio = false"
                 @drop.prevent="onPortfolioDrop"
                 :class="[
-                  'w-full px-4 py-4 rounded-xl border-2 border-dashed text-center text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-2.5',
+                  'w-full px-4 py-2.5 rounded-xl border border-dashed text-center text-sm transition cursor-pointer flex items-center justify-center gap-2',
                   isDraggingPortfolio
-                    ? 'border-amber-500 bg-amber-50 text-amber-800'
-                    : 'border-purple-200 bg-purple-50/40 hover:border-amber-400 text-[#582C83]'
+                    ? 'border-amber-500 bg-amber-50/70 text-amber-800'
+                    : 'border-slate-300 bg-white hover:border-amber-400 text-slate-600'
                 ]"
               >
-                <ImageIcon class="w-4 h-4 text-amber-500" />
-                <span>คลิกเลือกไฟล์รูปภาพ หรือลากมาวางที่นี่ (Drag &amp; Drop)</span>
+                <ImageIcon class="w-4 h-4 text-slate-400" />
+                <span>Drag &amp; Drop or Browse</span>
               </div>
 
               <!-- Thumbnail Previews -->
@@ -598,7 +589,7 @@ useHead({
                 <div
                   v-for="(img, idx) in portfolioImages"
                   :key="img.id"
-                  class="group relative w-20 h-24 rounded-xl overflow-hidden border border-purple-200 bg-white shadow-sm"
+                  class="group relative w-20 h-24 rounded-lg overflow-hidden border border-slate-200 bg-white shadow-xs"
                 >
                   <img
                     :src="img.previewUrl"
@@ -607,7 +598,7 @@ useHead({
                   />
                   <span
                     v-if="idx === 0"
-                    class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-amber-400 text-[9px] font-extrabold text-slate-950"
+                    class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-amber-400/95 text-[9px] font-bold text-slate-950"
                   >
                     หน้าปก
                   </span>
@@ -616,7 +607,7 @@ useHead({
                       v-if="idx === 0"
                       type="button"
                       @click.stop="openCropForPortfolio(idx)"
-                      class="w-5 h-5 rounded-full bg-slate-900/85 text-amber-300 flex items-center justify-center hover:bg-amber-400 hover:text-slate-950 cursor-pointer"
+                      class="w-5 h-5 rounded-full bg-slate-900/80 text-white flex items-center justify-center hover:bg-amber-500 hover:text-slate-950 cursor-pointer"
                       title="จัดกรอบภาพปก 16:9"
                     >
                       <Crop class="w-3 h-3" />
@@ -624,7 +615,7 @@ useHead({
                     <button
                       type="button"
                       @click.stop="removePortfolioImage(idx)"
-                      class="w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center hover:bg-rose-500 cursor-pointer"
+                      class="w-5 h-5 rounded-full bg-red-500/90 text-white flex items-center justify-center hover:bg-red-600 cursor-pointer"
                       title="ลบรูปภาพ"
                     >
                       <X class="w-3 h-3" />
@@ -635,11 +626,11 @@ useHead({
             </div>
           </div>
 
-          <!-- อัปโหลดเอกสารโครงงาน (PDF) -->
+          <!-- อัปโหลดเอกสารโครงงาน (Project Document - PDF) -->
           <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] items-start md:items-center gap-2 md:gap-4">
-            <label class="text-xs sm:text-sm font-bold text-slate-800">
+            <label class="text-xs sm:text-sm font-medium text-slate-700">
               อัปโหลดเอกสารโครงงาน<br class="hidden md:inline" />
-              (PDF Document) <span class="text-rose-500">*</span>
+              (Project Document - PDF) <span class="text-red-500">*</span>
             </label>
             <div>
               <input
@@ -655,33 +646,33 @@ useHead({
                 @dragleave.prevent="isDraggingPdf = false"
                 @drop.prevent="onPdfDrop"
                 :class="[
-                  'w-full px-4 py-3.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3',
+                  'w-full px-4 py-2.5 rounded-xl border transition cursor-pointer flex items-center justify-between gap-3',
                   isDraggingPdf
-                    ? 'border-amber-500 bg-amber-50'
+                    ? 'border-amber-500 bg-amber-50/70'
                     : selectedPdfFile
-                      ? 'border-emerald-400 bg-emerald-50/70'
-                      : 'border-purple-200 bg-purple-50/40 hover:border-amber-400'
+                      ? 'border-emerald-300 bg-emerald-50/40'
+                      : 'border-slate-300 bg-white hover:border-amber-400'
                 ]"
               >
                 <div class="flex items-center gap-2.5 min-w-0">
                   <FileText
                     :class="[
                       'w-4 h-4 shrink-0',
-                      selectedPdfFile ? 'text-emerald-600' : 'text-amber-500'
+                      selectedPdfFile ? 'text-emerald-600' : 'text-slate-400'
                     ]"
                   />
                   <span
                     :class="[
                       'text-sm truncate',
-                      selectedPdfFile ? 'font-bold text-emerald-900' : 'text-[#582C83] font-semibold'
+                      selectedPdfFile ? 'font-semibold text-slate-800' : 'text-slate-500'
                     ]"
                   >
-                    {{ selectedPdfFile ? selectedPdfFile.name : 'คลิกเพื่อเลือกไฟล์เอกสาร .PDF' }}
+                    {{ selectedPdfFile ? selectedPdfFile.name : 'อัปโหลดไฟล์' }}
                   </span>
                 </div>
                 <span
                   v-if="selectedPdfFile"
-                  class="text-xs font-mono font-bold text-emerald-700 shrink-0"
+                  class="text-xs text-slate-500 shrink-0"
                 >
                   {{ (selectedPdfFile.size / 1024 / 1024).toFixed(2) }} MB
                 </span>
@@ -690,13 +681,13 @@ useHead({
           </div>
 
           <!-- Action Buttons -->
-          <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-2 md:gap-4 pt-4">
+          <div class="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-2 md:gap-4 pt-3">
             <div class="hidden md:block" />
-            <div class="flex flex-wrap items-center gap-3.5">
+            <div class="flex flex-wrap items-center gap-3">
               <button
                 type="submit"
                 :disabled="isUploading || uploadStatus === 'success'"
-                class="px-8 py-3 rounded-full bg-gradient-to-r from-[#582C83] via-purple-700 to-amber-500 hover:from-amber-500 hover:to-amber-400 disabled:opacity-40 text-white hover:text-slate-950 font-heading font-extrabold text-sm shadow-[0_8px_24px_rgba(88,44,131,0.3)] transition cursor-pointer disabled:cursor-not-allowed flex items-center gap-2"
+                class="px-8 py-2.5 rounded-full bg-amber-400 hover:bg-amber-500 disabled:bg-slate-300 text-slate-950 font-heading font-bold text-sm shadow-sm transition cursor-pointer disabled:cursor-not-allowed flex items-center gap-2"
               >
                 <template v-if="isUploading">
                   <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
@@ -706,7 +697,7 @@ useHead({
                   <span>กำลังบันทึก...</span>
                 </template>
                 <template v-else>
-                  <span>บันทึกข้อมูลโครงงาน</span>
+                  <span>บันทึกข้อมูล</span>
                 </template>
               </button>
 
@@ -714,7 +705,7 @@ useHead({
                 type="button"
                 @click="handleCancel"
                 :disabled="isUploading"
-                class="px-8 py-3 rounded-full bg-purple-50 hover:bg-purple-100 border border-purple-200 text-slate-700 font-heading font-bold text-sm transition cursor-pointer disabled:opacity-50"
+                class="px-8 py-2.5 rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-heading font-bold text-sm transition cursor-pointer disabled:opacity-50"
               >
                 ยกเลิก
               </button>

@@ -12,7 +12,7 @@ const popularProjects = ref<Sheet[]>([])
 const newUpdates = ref<Sheet[]>([])
 const loadingProjects = ref<boolean>(true)
 
-const animateCounter = (refVal: { value: number }, target: number, duration = 1100) => {
+const animateCounter = (refVal: { value: number }, target: number, duration = 800) => {
   if (target <= 0) {
     refVal.value = 0
     return
@@ -47,7 +47,11 @@ const fetchHomeProjects = async () => {
   loadingProjects.value = true
   try {
     const rawSheets = await sheetService.getRecommended(100)
+
+    // New Updates: chronological newest projects first (top 12)
     newUpdates.value = rawSheets.slice(0, 12)
+
+    // Most Popular: ranked primarily by like/heart count descending, then recency
     popularProjects.value = [...rawSheets]
       .sort((a, b) => (b.favCount || 0) - (a.favCount || 0))
       .slice(0, 12)
@@ -69,8 +73,8 @@ useHead({
 </script>
 
 <template>
-  <div class="min-h-screen font-sans text-slate-900">
-    <!-- 1. 3D Quantum Hero Section -->
+  <div class="bg-[#FAFAF9] min-h-screen font-sans text-slate-900">
+    <!-- 1. Hero Section (Video, Search, Autocomplete, Quick Tags, Stats) -->
     <HomeHeroSection
       :project-count="projectCount"
       :professor-count="professorCount"

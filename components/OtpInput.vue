@@ -60,14 +60,14 @@ const handleResend = () => {
 
 <template>
   <form @submit.prevent="emit('submit')" class="space-y-4">
-    <div class="p-3.5 bg-purple-50 border border-purple-200 rounded-2xl text-xs text-slate-700 flex items-center justify-between gap-2">
+    <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-600 flex items-center justify-between gap-2">
       <div>
-        ส่งรหัสยืนยันไปที่ <strong class="text-[#582C83]">{{ email }}</strong>
+        ส่งรหัสยืนยันไปที่ <strong class="text-slate-900">{{ email }}</strong>
       </div>
       <button
         type="button"
         @click="emit('changeEmail')"
-        class="text-[#582C83] hover:text-amber-600 font-extrabold shrink-0 hover:underline cursor-pointer"
+        class="text-[#582C83] hover:text-amber-600 font-bold shrink-0 hover:underline cursor-pointer"
       >
         เปลี่ยนอีเมล
       </button>
@@ -86,7 +86,7 @@ const handleResend = () => {
         maxlength="6"
         required
         placeholder="000000"
-        class="w-full px-4 py-3.5 text-center font-mono text-2xl tracking-[0.5em] font-black bg-purple-50/50 focus:bg-white border border-purple-200 rounded-xl outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-400/20 text-[#582C83] placeholder:text-purple-300 transition"
+        class="w-full px-4 py-3.5 text-center font-mono text-2xl tracking-[0.5em] font-bold bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-amber-500 focus:bg-white text-slate-900 transition"
       />
       <p class="text-[11px] text-slate-500 mt-1.5 ml-1">
         รหัสมีอายุ 10 นาที หากไม่พบในกล่องขาเข้า กรุณาตรวจสอบโฟลเดอร์ Spam / จดหมายขยะ
@@ -96,7 +96,7 @@ const handleResend = () => {
     <button
       type="submit"
       :disabled="loading || modelValue.length !== 6"
-      class="w-full bg-gradient-to-r from-[#582C83] via-purple-700 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-white hover:text-slate-950 font-extrabold py-3.5 rounded-xl transition text-sm shadow-[0_8px_22px_rgba(88,44,131,0.3)] active:scale-95 disabled:opacity-40 flex items-center justify-center gap-2 cursor-pointer"
+      class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold py-3.5 rounded-xl transition text-sm shadow-md shadow-amber-500/20 active:scale-95 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
     >
       <span v-if="loading" class="animate-spin text-base">⏳</span>
       <span>{{ loading ? 'กำลังตรวจสอบ...' : submitLabel }}</span>

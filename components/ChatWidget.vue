@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { ref, nextTick } from 'vue'
+import { ref, watch, nextTick, onMounted } from 'vue'
 import {
+  MessageSquare,
   Send,
   X,
   Bot,
   Sparkles,
   RotateCcw,
   User,
+  GraduationCap,
   Globe,
   ExternalLink
 } from 'lucide-vue-next'
-import { formatChatMarkdown } from '~/utils/formatChatMarkdown'
 
 interface SourceItem {
   title: string
@@ -39,11 +40,13 @@ const suggestedQuestions = [
 
 const messages = ref<ChatMessage[]>([])
 
+// ฟังก์ชันดึงเวลาปัจจุบัน
 const getCurrentTime = () => {
   const now = new Date()
   return now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
 }
 
+// เลื่อนหน้าจอแชทลงล่างสุด
 const scrollToBottom = async () => {
   await nextTick()
   if (messagesContainer.value) {
@@ -51,6 +54,7 @@ const scrollToBottom = async () => {
   }
 }
 
+// เปิด/ปิด หน้าต่างแชท
 const toggleChat = () => {
   isOpen.value = !isOpen.value
   if (isOpen.value) {
@@ -61,14 +65,17 @@ const toggleChat = () => {
   }
 }
 
+// ล้างประวัติการแชท
 const clearChat = () => {
   messages.value = []
 }
 
+// ส่งข้อความ
 const sendMessage = async (textToSend?: string) => {
   const content = (textToSend || inputMessage.value).trim()
   if (!content || isLoading.value) return
 
+  // เพิ่มข้อความของผู้ใช้
   messages.value.push({
     role: 'user',
     text: content,
@@ -110,12 +117,15 @@ const sendMessage = async (textToSend?: string) => {
   }
 }
 
+import { formatChatMarkdown } from '~/utils/formatChatMarkdown'
+
+// ฟังก์ชันแปลง Markdown ในคำตอบของ AI ให้แสดงผลสวยงามปลอดภัย
 const formatReply = (text: string) => formatChatMarkdown(text)
 </script>
 
 <template>
   <div class="fixed bottom-6 right-6 z-[999] font-sans">
-    <!-- 1. Floating Quantum AI Button -->
+    <!-- 1. ปุ่มลอยเปิดแชท (Floating Button) เมื่อปิดอยู่ -->
     <Transition
       enter-active-class="transition duration-300 ease-out"
       enter-from-class="scale-75 opacity-0"
@@ -125,29 +135,30 @@ const formatReply = (text: string) => formatChatMarkdown(text)
       leave-to-class="scale-75 opacity-0"
     >
       <div v-if="!isOpen" class="relative group">
-        <div class="absolute -top-11 right-0 bg-white/95 border border-purple-200 text-[#582C83] text-[11px] font-bold py-1.5 px-3.5 rounded-full shadow-lg whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition duration-200 flex items-center gap-1.5 backdrop-blur-xl">
-          <Sparkles class="w-3 h-3 text-amber-500" />
+        <!-- Badge ข้อความเชื้อเชิญ -->
+        <div class="absolute -top-10 right-0 bg-slate-900 text-white text-[11px] font-medium py-1 px-3 rounded-full shadow-lg whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition duration-200 flex items-center gap-1.5">
+          <Sparkles class="w-3 h-3 text-amber-400" />
           <span>ถาม AI ประจำคณะวิทย์</span>
         </div>
 
         <button
           type="button"
           @click="toggleChat"
-          class="flex items-center gap-2.5 bg-gradient-to-r from-[#582C83] via-purple-700 to-amber-500 hover:from-purple-700 hover:to-amber-400 text-white px-4 py-3.5 rounded-full shadow-[0_10px_30px_rgba(88,44,131,0.35)] hover:shadow-[0_14px_35px_rgba(245,158,11,0.45)] transition-all duration-300 active:scale-95 border-2 border-white/80 cursor-pointer"
+          class="flex items-center gap-2.5 bg-gradient-to-r from-rmutp-violet to-purple-800 hover:from-purple-900 hover:to-rmutp-violet text-white px-4 py-3.5 rounded-full shadow-2xl hover:shadow-purple-500/25 transition-all duration-300 active:scale-95 border-2 border-white/20"
           title="เปิดแชท AI คณะวิทยาศาสตร์และเทคโนโลยี"
         >
           <div class="relative">
-            <Bot class="w-6 h-6 text-amber-200" />
-            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 border-2 border-[#582C83] rounded-full animate-pulse" />
+            <Bot class="w-6 h-6 text-white" />
+            <span class="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 border-2 border-purple-800 rounded-full animate-pulse" />
           </div>
-          <span class="font-heading font-extrabold text-xs pr-1 hidden sm:inline-block tracking-tight">
+          <span class="font-heading font-bold text-xs pr-1 hidden sm:inline-block tracking-tight">
             ถาม AI คณะวิทย์
           </span>
         </button>
       </div>
     </Transition>
 
-    <!-- 2. Bright Holographic Chat Window -->
+    <!-- 2. หน้าต่างแชท (Chat Window) -->
     <Transition
       enter-active-class="transition duration-300 ease-out"
       enter-from-class="translate-y-8 opacity-0 scale-95"
@@ -158,12 +169,12 @@ const formatReply = (text: string) => formatChatMarkdown(text)
     >
       <div
         v-if="isOpen"
-        class="w-[92vw] sm:w-[410px] h-[580px] max-h-[85vh] bg-white/95 backdrop-blur-2xl rounded-3xl shadow-[0_24px_70px_rgba(88,44,131,0.22)] border border-purple-200/90 flex flex-col overflow-hidden text-slate-900"
+        class="w-[92vw] sm:w-[410px] h-[580px] max-h-[85vh] bg-white rounded-3xl shadow-2xl border border-slate-200/80 flex flex-col overflow-hidden"
       >
         <!-- Header -->
-        <div class="bg-gradient-to-r from-[#582C83] via-purple-800 to-[#4C1D95] text-white p-4 flex items-center justify-between shrink-0 border-b border-amber-400/30">
+        <div class="bg-gradient-to-r from-rmutp-violet to-purple-900 text-white p-4 flex items-center justify-between shrink-0 shadow-sm">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-2xl bg-white/15 backdrop-blur-sm border border-amber-300/40 flex items-center justify-center text-amber-300 font-bold shadow-sm">
+            <div class="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-amber-400 font-bold shadow-sm">
               <Bot class="w-5 h-5 text-amber-300" />
             </div>
             <div>
@@ -171,22 +182,22 @@ const formatReply = (text: string) => formatChatMarkdown(text)
                 <span class="font-heading font-black text-sm tracking-tight text-white">
                   SCI Assistant
                 </span>
-                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold bg-amber-400/20 text-amber-300 border border-amber-300/40">
+                <span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-400/20 text-amber-300 border border-amber-300/30">
                   RMUTP.AI
                 </span>
               </div>
-              <p class="text-[11px] text-purple-100 flex items-center gap-1.5 font-medium">
+              <p class="text-[11px] text-purple-200 flex items-center gap-1.5 font-medium">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                ตอบเฉพาะเรื่องคณะวิทย์ &amp; มทร.พระนคร
+                ตอบเฉพาะเรื่องคณะวิทย์ & มทร.พระนคร
               </p>
             </div>
           </div>
 
-          <div class="flex items-center gap-1 text-purple-100">
+          <div class="flex items-center gap-1 text-purple-200">
             <button
               type="button"
               @click="clearChat"
-              class="p-2 hover:bg-white/15 hover:text-amber-300 rounded-xl transition text-xs cursor-pointer"
+              class="p-2 hover:bg-white/10 rounded-xl transition text-xs"
               title="ล้างข้อความการสนทนา"
             >
               <RotateCcw class="w-4 h-4" />
@@ -194,7 +205,7 @@ const formatReply = (text: string) => formatChatMarkdown(text)
             <button
               type="button"
               @click="toggleChat"
-              class="p-2 hover:bg-white/15 hover:text-amber-300 rounded-xl transition cursor-pointer"
+              class="p-2 hover:bg-white/10 rounded-xl transition"
               title="ปิดหน้าต่างแชท"
             >
               <X class="w-5 h-5" />
@@ -202,14 +213,15 @@ const formatReply = (text: string) => formatChatMarkdown(text)
           </div>
         </div>
 
-        <!-- Chat Body -->
+        <!-- Chat Body (Messages) -->
         <div
           ref="messagesContainer"
-          class="flex-1 p-4 overflow-y-auto space-y-4 bg-[#F8F6FF]/85 text-xs"
+          class="flex-1 p-4 overflow-y-auto space-y-4 bg-slate-50/70 text-xs"
         >
+          <!-- Welcome Box เมื่อยังไม่มีข้อความ -->
           <div v-if="messages.length === 0" class="space-y-4 py-2">
-            <div class="bg-white p-4 rounded-2xl border border-purple-200/80 shadow-xs space-y-2">
-              <div class="flex items-center gap-2 text-[#582C83] font-bold font-heading text-sm">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
+              <div class="flex items-center gap-2 text-rmutp-violet font-bold font-heading text-sm">
                 <Sparkles class="w-4 h-4 text-amber-500" />
                 <span>สวัสดีครับ! ยินดีต้อนรับสู่ SCI Assistant 👋</span>
               </div>
@@ -218,8 +230,9 @@ const formatReply = (text: string) => formatChatMarkdown(text)
               </p>
             </div>
 
+            <!-- คำถามแนะนำ (Suggested Prompts) -->
             <div class="space-y-2">
-              <span class="text-[10px] font-mono font-bold text-purple-600/80 uppercase tracking-widest block ml-1">
+              <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block ml-1">
                 คำถามที่พบบ่อย
               </span>
               <div class="flex flex-col gap-1.5">
@@ -228,10 +241,10 @@ const formatReply = (text: string) => formatChatMarkdown(text)
                   :key="idx"
                   type="button"
                   @click="sendMessage(question)"
-                  class="text-left p-2.5 rounded-xl bg-white hover:bg-purple-50 hover:border-amber-400 border border-purple-200/70 text-slate-700 hover:text-[#582C83] transition text-xs font-medium flex items-center justify-between group cursor-pointer shadow-2xs"
+                  class="text-left p-2.5 rounded-xl bg-white hover:bg-purple-50 hover:border-purple-200 border border-slate-200/80 text-slate-700 hover:text-rmutp-violet transition text-xs font-medium shadow-2xs flex items-center justify-between group cursor-pointer"
                 >
                   <span>{{ question }}</span>
-                  <span class="text-purple-400 group-hover:text-amber-600 transition-transform group-hover:translate-x-0.5">
+                  <span class="text-slate-300 group-hover:text-rmutp-violet transition-transform group-hover:translate-x-0.5">
                     →
                   </span>
                 </button>
@@ -246,27 +259,30 @@ const formatReply = (text: string) => formatChatMarkdown(text)
               :key="index"
               :class="['flex gap-2.5', msg.role === 'user' ? 'justify-end' : 'justify-start']"
             >
+              <!-- AI Avatar -->
               <div
                 v-if="msg.role === 'model'"
-                class="w-7 h-7 rounded-lg bg-[#582C83] text-white flex items-center justify-center shrink-0 text-xs mt-0.5 shadow-xs"
+                class="w-7 h-7 rounded-lg bg-rmutp-violet text-white flex items-center justify-center shrink-0 text-xs shadow-xs mt-0.5"
               >
                 <Bot class="w-4 h-4 text-amber-300" />
               </div>
 
+              <!-- Message Content -->
               <div
                 :class="[
-                  'max-w-[82%] rounded-2xl p-3.5 leading-relaxed text-[12px] whitespace-pre-wrap break-words shadow-xs',
+                  'max-w-[82%] rounded-2xl p-3.5 leading-relaxed text-[12px] shadow-2xs whitespace-pre-wrap break-words',
                   msg.role === 'user'
-                    ? 'bg-gradient-to-r from-[#582C83] to-purple-700 text-white rounded-tr-xs font-medium'
-                    : 'bg-white text-slate-800 border border-purple-200/80 rounded-tl-xs'
+                    ? 'bg-rmutp-violet text-white rounded-tr-xs font-medium'
+                    : 'bg-white text-slate-800 border border-slate-200/80 rounded-tl-xs'
                 ]"
               >
                 <div v-if="msg.role === 'model'" v-html="formatReply(msg.text)" />
                 <div v-else>{{ msg.text }}</div>
 
-                <div v-if="msg.sources && msg.sources.length > 0" class="mt-2.5 pt-2 border-t border-purple-100 space-y-1">
-                  <div class="text-[9.5px] font-bold text-[#582C83] flex items-center gap-1 uppercase tracking-wider">
-                    <Globe class="w-3 h-3 text-amber-500" />
+                <!-- Web Search Sources -->
+                <div v-if="msg.sources && msg.sources.length > 0" class="mt-2.5 pt-2 border-t border-slate-100 space-y-1">
+                  <div class="text-[9.5px] font-bold text-slate-400 flex items-center gap-1 uppercase tracking-wider">
+                    <Globe class="w-3 h-3 text-rmutp-violet" />
                     <span>ข้อมูลอ้างอิงจากเว็บ:</span>
                   </div>
                   <div class="flex flex-wrap gap-1">
@@ -276,7 +292,7 @@ const formatReply = (text: string) => formatChatMarkdown(text)
                       :href="source.url"
                       target="_blank"
                       rel="noopener noreferrer"
-                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 hover:bg-amber-50 text-[#582C83] text-[10px] font-medium border border-purple-200/70 transition max-w-[200px] truncate"
+                      class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-purple-50 hover:bg-purple-100 text-rmutp-violet text-[10px] font-medium border border-purple-200/60 transition max-w-[200px] truncate"
                       :title="source.title"
                     >
                       <span class="truncate">{{ source.title }}</span>
@@ -296,31 +312,32 @@ const formatReply = (text: string) => formatChatMarkdown(text)
                 </div>
               </div>
 
+              <!-- User Avatar -->
               <div
                 v-if="msg.role === 'user'"
-                class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 text-xs mt-0.5 font-bold"
+                class="w-7 h-7 rounded-lg bg-slate-800 text-white flex items-center justify-center shrink-0 text-xs shadow-xs mt-0.5"
               >
                 <User class="w-4 h-4" />
               </div>
             </div>
           </template>
 
-          <!-- Loading Indicator -->
+          <!-- Loading Indicator (Typing animation) -->
           <div v-if="isLoading" class="flex gap-2.5 justify-start items-center">
-            <div class="w-7 h-7 rounded-lg bg-[#582C83] text-white flex items-center justify-center shrink-0 text-xs">
+            <div class="w-7 h-7 rounded-lg bg-rmutp-violet text-white flex items-center justify-center shrink-0 text-xs shadow-xs">
               <Bot class="w-4 h-4 text-amber-300" />
             </div>
-            <div class="bg-white border border-purple-200/80 rounded-2xl rounded-tl-xs px-4 py-3 flex items-center gap-1.5 text-slate-500 text-xs shadow-2xs">
-              <span class="w-1.5 h-1.5 bg-[#582C83] rounded-full animate-bounce" />
-              <span class="w-1.5 h-1.5 bg-amber-500 rounded-full animate-bounce [animation-delay:0.2s]" />
-              <span class="w-1.5 h-1.5 bg-[#582C83] rounded-full animate-bounce [animation-delay:0.4s]" />
-              <span class="text-[11px] text-[#582C83] font-medium ml-1">กำลังประมวลผล...</span>
+            <div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-xs px-4 py-3 shadow-2xs flex items-center gap-1.5 text-slate-400 text-xs">
+              <span class="w-1.5 h-1.5 bg-rmutp-violet rounded-full animate-bounce" />
+              <span class="w-1.5 h-1.5 bg-rmutp-violet rounded-full animate-bounce [animation-delay:0.2s]" />
+              <span class="w-1.5 h-1.5 bg-rmutp-violet rounded-full animate-bounce [animation-delay:0.4s]" />
+              <span class="text-[11px] text-slate-500 font-medium ml-1">กำลังคิดคำตอบ...</span>
             </div>
           </div>
         </div>
 
         <!-- Input Box -->
-        <div class="p-3 bg-white border-t border-purple-100 shrink-0">
+        <div class="p-3 bg-white border-t border-slate-200/80 shrink-0">
           <form @submit.prevent="() => sendMessage()" class="flex items-center gap-2">
             <input
               ref="inputField"
@@ -328,12 +345,12 @@ const formatReply = (text: string) => formatChatMarkdown(text)
               type="text"
               :disabled="isLoading"
               placeholder="พิมพ์คำถามเกี่ยวกับคณะหรือมหาลัย..."
-              class="flex-1 bg-purple-50/60 focus:bg-white border border-purple-200 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 outline-none transition disabled:opacity-50"
+              class="flex-1 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 focus:border-rmutp-violet focus:ring-1 focus:ring-rmutp-violet/20 rounded-xl px-3.5 py-2.5 text-xs text-slate-800 placeholder:text-slate-400 outline-none transition disabled:opacity-50"
             />
             <button
               type="submit"
               :disabled="!inputMessage.trim() || isLoading"
-              class="bg-gradient-to-r from-[#582C83] to-purple-700 hover:from-purple-700 hover:to-[#582C83] disabled:opacity-40 text-amber-300 p-2.5 rounded-xl transition shadow-xs active:scale-95 cursor-pointer shrink-0 font-bold"
+              class="bg-rmutp-violet hover:bg-purple-900 disabled:opacity-40 disabled:hover:bg-rmutp-violet text-white p-2.5 rounded-xl transition shadow-xs active:scale-95 cursor-pointer shrink-0"
               title="ส่งคำถาม"
             >
               <Send class="w-4 h-4" />

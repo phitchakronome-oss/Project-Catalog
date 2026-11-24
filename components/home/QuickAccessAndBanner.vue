@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { BookOpen, GraduationCap, Upload, ArrowRight, ExternalLink, Atom, Sparkles } from 'lucide-vue-next'
+import { ref, onMounted } from 'vue'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { BookOpen, GraduationCap, Upload, ArrowRight, ExternalLink } from 'lucide-vue-next'
 import { useLanguage } from '~/composables/useLanguage'
 
 defineProps<{
@@ -8,183 +11,208 @@ defineProps<{
 }>()
 
 const { t, currentLang } = useLanguage()
+const quickGridRef = ref<HTMLElement | null>(null)
+const bannerRef = ref<HTMLElement | null>(null)
+
+onMounted(() => {
+  if (!import.meta.client) return
+  gsap.registerPlugin(ScrollTrigger)
+
+  if (quickGridRef.value) {
+    gsap.fromTo(
+      quickGridRef.value.children,
+      { opacity: 0, y: 28 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.7,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: quickGridRef.value,
+          start: 'top 86%',
+          once: true
+        }
+      }
+    )
+  }
+
+  if (bannerRef.value) {
+    gsap.fromTo(
+      bannerRef.value,
+      { opacity: 0, y: 32, scale: 0.98 },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.85,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: bannerRef.value,
+          start: 'top 86%',
+          once: true
+        }
+      }
+    )
+  }
+})
 </script>
 
 <template>
   <div>
-    <!-- ================= 4. BRIGHT HOLOGRAPHIC QUICK ACCESS MODULES ================= -->
-    <section class="max-w-7xl mx-auto px-6 py-10 sm:py-14">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <!-- ================= 4. QUICK ACCESS & DIRECTORY ================= -->
+    <section class="max-w-7xl mx-auto px-6 py-8 sm:py-12">
+      <div ref="quickGridRef" class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <!-- Card 1: Browse Projects -->
         <NuxtLink
           to="/project"
-          class="group relative sci-card rounded-[26px] hover:-translate-y-2 flex flex-col justify-between overflow-hidden"
+          class="group bg-white rounded-[24px] border border-slate-200/80 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_18px_38px_rgba(15,23,42,0.085)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden"
         >
-          <div class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-[#582C83] via-amber-400 to-purple-500" />
-
           <div class="p-6 sm:p-7">
             <div class="flex items-center justify-between gap-3 mb-5">
-              <div class="w-12 h-12 rounded-2xl bg-amber-100/80 border border-amber-300 text-amber-700 group-hover:bg-gradient-to-br group-hover:from-amber-400 group-hover:to-amber-500 group-hover:text-slate-950 flex items-center justify-center transition-all duration-300 shadow-xs">
+              <div class="w-11 h-11 rounded-2xl bg-amber-50 border border-amber-200/60 text-amber-600 group-hover:bg-amber-500 group-hover:text-white group-hover:border-amber-500 flex items-center justify-center transition-colors duration-300 shadow-sm">
                 <BookOpen class="w-5 h-5" />
               </div>
-              <span class="text-xs font-mono font-bold text-[#582C83] bg-purple-50 border border-purple-200 px-3 py-1 rounded-full">
-                {{ projectCount > 0 ? (currentLang === 'en' ? `${projectCount} Projects` : `${projectCount} ผลงานในระบบ`) : 'PDF Archive' }}
+              <span class="text-xs font-semibold text-slate-500 bg-slate-100/80 px-3 py-1 rounded-full">
+                {{ projectCount > 0 ? (currentLang === 'en' ? `${projectCount} Projects Available` : `${projectCount} ผลงานในระบบ`) : 'PDF Archive' }}
               </span>
             </div>
 
-            <h3 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 group-hover:text-[#582C83] transition-colors mb-2">
+            <h3 class="font-heading font-extrabold text-lg text-slate-900 group-hover:text-amber-600 transition-colors mb-2">
               {{ t('home.quick.catalogTitle') }}
             </h3>
-            <p class="text-slate-600 text-xs sm:text-[13px] leading-relaxed">
+            <p class="text-slate-500 text-xs sm:text-[13px] leading-relaxed">
               {{ t('home.quick.catalogDesc') }}
             </p>
           </div>
 
-          <div class="px-6 sm:px-7 py-4 border-t border-purple-100 bg-purple-50/40 group-hover:bg-amber-50/70 flex items-center justify-between transition-colors">
-            <span class="text-xs font-extrabold text-[#582C83] group-hover:text-amber-700">
+          <div class="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/50 group-hover:bg-amber-50/40 flex items-center justify-between transition-colors">
+            <span class="text-xs font-bold text-slate-700 group-hover:text-amber-700 transition-colors">
               {{ t('home.quick.btn') }}
             </span>
-            <ArrowRight class="w-4 h-4 text-amber-500 group-hover:translate-x-1.5 transition-transform" />
+            <ArrowRight class="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
           </div>
         </NuxtLink>
 
         <!-- Card 2: Advisors Directory -->
         <NuxtLink
           to="/Allearn_professor"
-          class="group relative sci-card rounded-[26px] hover:-translate-y-2 flex flex-col justify-between overflow-hidden"
+          class="group bg-white rounded-[24px] border border-slate-200/80 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_18px_38px_rgba(15,23,42,0.085)] hover:border-purple-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden"
         >
-          <div class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-purple-500 via-[#582C83] to-amber-400" />
-
           <div class="p-6 sm:p-7">
             <div class="flex items-center justify-between gap-3 mb-5">
-              <div class="w-12 h-12 rounded-2xl bg-purple-100/80 border border-purple-300 text-[#582C83] group-hover:bg-gradient-to-br group-hover:from-[#582C83] group-hover:to-purple-700 group-hover:text-amber-300 flex items-center justify-center transition-all duration-300 shadow-xs">
+              <div class="w-11 h-11 rounded-2xl bg-purple-50 border border-purple-200/60 text-[#582C83] group-hover:bg-[#582C83] group-hover:text-white group-hover:border-[#582C83] flex items-center justify-center transition-colors duration-300 shadow-sm">
                 <GraduationCap class="w-5 h-5" />
               </div>
-              <span class="text-xs font-mono font-bold text-[#582C83] bg-purple-50 border border-purple-200 px-3 py-1 rounded-full">
-                {{ professorCount > 0 ? (currentLang === 'en' ? `${professorCount} Advisors` : `อาจารย์ ${professorCount} ท่าน`) : t('sidebar.advisor') }}
+              <span class="text-xs font-semibold text-slate-500 bg-slate-100/80 px-3 py-1 rounded-full">
+                {{ professorCount > 0 ? (currentLang === 'en' ? `${professorCount} Faculty Members` : `อาจารย์ ${professorCount} ท่าน`) : t('sidebar.advisor') }}
               </span>
             </div>
 
-            <h3 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 group-hover:text-[#582C83] transition-colors mb-2">
+            <h3 class="font-heading font-extrabold text-lg text-slate-900 group-hover:text-[#582C83] transition-colors mb-2">
               {{ t('home.quick.advisorTitle') }}
             </h3>
-            <p class="text-slate-600 text-xs sm:text-[13px] leading-relaxed">
+            <p class="text-slate-500 text-xs sm:text-[13px] leading-relaxed">
               {{ t('home.quick.advisorDesc') }}
             </p>
           </div>
 
-          <div class="px-6 sm:px-7 py-4 border-t border-purple-100 bg-purple-50/40 group-hover:bg-purple-100/50 flex items-center justify-between transition-colors">
-            <span class="text-xs font-extrabold text-[#582C83]">
+          <div class="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/50 group-hover:bg-purple-50/40 flex items-center justify-between transition-colors">
+            <span class="text-xs font-bold text-slate-700 group-hover:text-[#582C83] transition-colors">
               {{ t('home.quick.btn') }}
             </span>
-            <ArrowRight class="w-4 h-4 text-[#582C83] group-hover:translate-x-1.5 transition-all" />
+            <ArrowRight class="w-4 h-4 text-slate-400 group-hover:text-[#582C83] group-hover:translate-x-1 transition-all" />
           </div>
         </NuxtLink>
 
         <!-- Card 3: Upload Student Project -->
         <NuxtLink
           to="/Allearn_uploadui"
-          class="group relative sci-card rounded-[26px] hover:-translate-y-2 flex flex-col justify-between overflow-hidden"
+          class="group bg-white rounded-[24px] border border-slate-200/80 shadow-[0_6px_24px_rgba(15,23,42,0.035)] hover:shadow-[0_18px_38px_rgba(15,23,42,0.085)] hover:border-amber-300/80 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden"
         >
-          <div class="absolute top-0 inset-x-0 h-[3px] bg-gradient-to-r from-amber-400 via-[#582C83] to-amber-500" />
-
           <div class="p-6 sm:p-7">
             <div class="flex items-center justify-between gap-3 mb-5">
-              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-100 to-amber-100 border border-amber-300 text-[#582C83] group-hover:from-amber-400 group-hover:to-yellow-300 group-hover:text-slate-950 flex items-center justify-center transition-all duration-300 shadow-xs">
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 border border-slate-200/80 text-slate-700 group-hover:bg-slate-900 group-hover:text-amber-400 group-hover:border-slate-900 flex items-center justify-center transition-colors duration-300 shadow-sm">
                 <Upload class="w-5 h-5" />
               </div>
-              <span class="text-xs font-mono font-bold text-amber-800 bg-amber-100/80 border border-amber-300 px-3 py-1 rounded-full">
+              <span class="text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/60 px-3 py-1 rounded-full">
                 {{ currentLang === 'en' ? 'For Students' : 'สำหรับนักศึกษา' }}
               </span>
             </div>
 
-            <h3 class="font-heading font-extrabold text-lg sm:text-xl text-slate-900 group-hover:text-[#582C83] transition-colors mb-2">
+            <h3 class="font-heading font-extrabold text-lg text-slate-900 group-hover:text-amber-600 transition-colors mb-2">
               {{ t('home.quick.uploadTitle') }}
             </h3>
-            <p class="text-slate-600 text-xs sm:text-[13px] leading-relaxed">
+            <p class="text-slate-500 text-xs sm:text-[13px] leading-relaxed">
               {{ t('home.quick.uploadDesc') }}
             </p>
           </div>
 
-          <div class="px-6 sm:px-7 py-4 border-t border-purple-100 bg-purple-50/40 group-hover:bg-amber-50/70 flex items-center justify-between transition-colors">
-            <span class="text-xs font-extrabold text-[#582C83] group-hover:text-amber-700">
+          <div class="px-6 sm:px-7 py-3.5 border-t border-slate-100 bg-slate-50/50 group-hover:bg-amber-50/40 flex items-center justify-between transition-colors">
+            <span class="text-xs font-bold text-slate-700 group-hover:text-amber-700 transition-colors">
               {{ t('home.quick.btn') }}
             </span>
-            <ArrowRight class="w-4 h-4 text-amber-500 group-hover:translate-x-1.5 transition-transform" />
+            <ArrowRight class="w-4 h-4 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
           </div>
         </NuxtLink>
       </div>
     </section>
 
-    <!-- ================= 5. VIBRANT ROYAL PURPLE & GOLD FACULTY SHOWCASE BANNER ================= -->
-    <section class="py-10 sm:py-12 px-6 max-w-7xl mx-auto pb-24">
-      <div class="relative bg-gradient-to-br from-[#582C83] via-[#6D28D9] to-[#4C1D95] text-white rounded-[32px] p-8 sm:p-12 border-2 border-amber-300/60 shadow-[0_24px_60px_rgba(88,44,131,0.28)] flex flex-col md:flex-row gap-10 items-center overflow-hidden">
-        <!-- Radiant Gold & Lavender Sunflares -->
-        <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-amber-300/30 blur-3xl pointer-events-none" />
-        <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-purple-300/25 blur-3xl pointer-events-none" />
+    <!-- ================= 5. ABOUT FACULTY BANNER ================= -->
+    <section class="py-10 sm:py-12 px-6 max-w-7xl mx-auto pb-20">
+      <div ref="bannerRef" class="relative bg-gradient-to-br from-[#582C83] via-[#4B2373] to-[#361757] text-white rounded-3xl p-8 sm:p-12 shadow-lg flex flex-col md:flex-row gap-10 items-center overflow-hidden">
+        <div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-400/15 blur-3xl pointer-events-none" />
 
-        <div class="md:w-1/2 space-y-5 relative z-10">
-          <div class="inline-flex items-center gap-2 bg-white/15 border border-amber-300/60 text-amber-200 text-xs font-bold px-3.5 py-1.5 rounded-full backdrop-blur-md">
-            <Atom class="w-4 h-4 text-amber-300 animate-spin" style="animation-duration: 10s" />
-            <span>{{ currentLang === 'en' ? 'Student Project Archive & Quantum Repository' : 'ระบบจัดเก็บโครงงานและคลังความรู้ดิจิทัล' }}</span>
+        <div class="md:w-1/2 space-y-4 relative z-10">
+          <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 text-white/90 text-xs font-medium px-3 py-1 rounded-full backdrop-blur-sm">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400" />
+            <span>{{ currentLang === 'en' ? 'Student Project Archive & Repository' : 'ระบบจัดเก็บโครงงานและผลงานนักศึกษา' }}</span>
           </div>
-
-          <h2 class="font-heading text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
+          <h2 class="font-heading text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug">
             {{ currentLang === 'en' ? 'Faculty of Science & Technology' : 'คณะวิทยาศาสตร์และเทคโนโลยี' }} <br />
-            <span class="text-amber-300">{{ currentLang === 'en' ? 'Rajamangala University of Technology Phra Nakhon' : 'มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร' }}</span>
+            <span class="text-amber-400">{{ currentLang === 'en' ? 'Rajamangala University of Technology Phra Nakhon' : 'มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร' }}</span>
           </h2>
-
-          <p class="text-purple-100 text-xs sm:text-sm leading-relaxed">
+          <p class="text-purple-100/90 text-xs sm:text-sm leading-relaxed">
             {{ t('home.banner.desc') }}
           </p>
-
-          <div class="pt-2 flex flex-wrap items-center gap-3.5">
+          <div class="pt-2 flex flex-wrap items-center gap-3">
             <NuxtLink
               to="/Allearn_uploadui"
-              class="inline-flex items-center gap-2 bg-gradient-to-r from-amber-400 via-amber-300 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 px-6 py-3 rounded-xl font-extrabold text-xs transition active:scale-95 shadow-[0_6px_20px_rgba(245,158,11,0.45)]"
+              class="inline-flex items-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-900 px-5 py-2.5 rounded-xl font-bold text-xs transition active:scale-95 shadow-sm"
             >
-              <Upload class="w-4 h-4" />
+              <Upload class="w-3.5 h-3.5" />
               <span>{{ t('sidebar.upload') }}</span>
             </NuxtLink>
-
             <NuxtLink
               to="/contact"
-              class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-white/35 text-white px-5 py-3 rounded-xl font-bold text-xs transition active:scale-95 backdrop-blur-md"
+              class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/20 text-white px-5 py-2.5 rounded-xl font-bold text-xs transition active:scale-95"
             >
               <span>{{ t('nav.contact') }}</span>
-              <ArrowRight class="w-3.5 h-3.5 text-amber-300" />
+              <ArrowRight class="w-3.5 h-3.5" />
             </NuxtLink>
-
             <a
               href="https://sci.rmutp.ac.th"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200 hover:text-white px-2 py-2 transition"
+              class="inline-flex items-center gap-1.5 text-xs text-purple-200 hover:text-white px-2 py-2 transition"
             >
               <span>{{ t('home.banner.btn') }}</span>
-              <ExternalLink class="w-3.5 h-3.5" />
+              <ExternalLink class="w-3 h-3" />
             </a>
           </div>
         </div>
 
-        <div class="md:w-1/2 w-full relative z-10 group">
-          <div class="absolute -inset-1 rounded-3xl bg-gradient-to-r from-amber-300 via-purple-300 to-amber-300 opacity-60 blur-md group-hover:opacity-90 transition-opacity" />
-          <div class="relative rounded-2xl overflow-hidden border-2 border-white/60 shadow-2xl">
-            <img
-              src="/images/B-Sci-scaled.jpg"
-              alt="อาคารคณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร"
-              class="w-full h-64 sm:h-72 object-cover group-hover:scale-105 transition-transform duration-700"
-            />
-            <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/90 backdrop-blur-md border border-purple-200 text-[11px] font-mono font-bold text-[#582C83] shadow-md">
-              <span class="flex items-center gap-1.5">
-                <Sparkles class="w-3.5 h-3.5 text-amber-500" />
-                RMUTP.SCI CAMPUS
-              </span>
-              <span class="text-amber-600">BANGKOK, TH</span>
-            </div>
-          </div>
+        <div class="md:w-1/2 w-full relative z-10">
+          <img
+            src="/images/B-Sci-scaled.jpg"
+            alt="อาคารคณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร"
+            class="rounded-2xl w-full h-64 sm:h-72 object-cover border border-white/15 shadow-2xl"
+          />
         </div>
       </div>
     </section>
   </div>
 </template>
+

@@ -10,5 +10,5 @@ if (id) {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#F7F5FF]" />
+  <div class="min-h-screen bg-[#FAFAF9]" />
 </template>
