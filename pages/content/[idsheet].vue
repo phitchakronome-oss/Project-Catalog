@@ -26,6 +26,7 @@ import { sheetService } from '~/services'
 import {
   resolveBannerForSheet
 } from '~/utils/projectBanners'
+import { getLocalizedMajorName, getLocalizedProfessorName } from '~/utils/academicConstants'
 
 const route = useRoute()
 const idsheet = computed(() => route.params.idsheet as string)
@@ -113,11 +114,45 @@ const authorName = computed(() => {
 })
 
 const advisorName = computed(() => {
-  const prof = sheet.value?.Professor
-  if (prof?.name || prof?.surname) {
-    return cleanText(`${prof.name || ''} ${prof.surname || ''}`)
+  return getLocalizedProfessorName(
+    sheet.value?.Professor,
+    currentLang.value,
+    'คณาจารย์ประจำสาขาวิชา',
+    'Faculty Advisor'
+  )
+})
+
+const departmentName = computed(() => {
+  return getLocalizedMajorName(
+    sheet.value?.Major || sheet.value?.idmajor,
+    currentLang.value
+  )
+})
+
+const formattedDescription = computed(() => {
+  const desc = sheet.value?.description || ''
+  if (!desc) {
+    return currentLang.value === 'en'
+      ? 'No abstract description provided for this project. Please open the original PDF document on the right to view the full report.'
+      : 'ไม่มีคำอธิบายบทคัดย่อเพิ่มเติมสำหรับเอกสารโครงงานนี้ สามารถเปิดดูรายละเอียดและเนื้อหาฉบับเต็มได้จากปุ่ม PDF ด้านขวามือ'
   }
-  return currentLang.value === 'en' ? 'Faculty Advisor' : 'คณาจารย์ประจำสาขาวิชา'
+  if (currentLang.value !== 'en') return desc
+  return desc
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trim()
+      if (trimmed.startsWith('ชื่อโครงการภาษาอังกฤษ:')) {
+        return line.replace('ชื่อโครงการภาษาอังกฤษ:', 'English Title:')
+      }
+      if (trimmed.startsWith('ปีการศึกษา:')) {
+        return line.replace('ปีการศึกษา:', 'Academic Year:')
+      }
+      if (trimmed.startsWith('ผู้จัดทำโครงการ:')) {
+        return line.replace('ผู้จัดทำโครงการ:', 'Authors:')
+      }
+      return line
+    })
+    .join('\n')
 })
 
 const buddhistYear = computed(() => {
@@ -340,7 +375,7 @@ useHead({
                 <p>
                   <span class="text-slate-500">{{ currentLang === 'en' ? 'Department :' : 'สาขาวิชา :' }}</span>
                   <span class="text-slate-600 font-medium ml-1">
-                    {{ sheet.Major?.major_name || (currentLang === 'en' ? 'Computer Science, RMUTP' : 'วิทยาการคอมพิวเตอร์ มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร') }}
+                    {{ departmentName }}
                   </span>
                 </p>
                 <p>
@@ -474,12 +509,7 @@ useHead({
               </h2>
 
               <div class="text-sm sm:text-[15px] text-slate-700 leading-[1.9] whitespace-pre-line">
-                {{
-                  sheet.description ||
-                    (currentLang === 'en'
-                      ? 'No abstract description provided for this project. Please open the original PDF document on the right to view the full report.'
-                      : 'ไม่มีคำอธิบายบทคัดย่อเพิ่มเติมสำหรับเอกสารโครงงานนี้ สามารถเปิดดูรายละเอียดและเนื้อหาฉบับเต็มได้จากปุ่ม PDF ด้านขวามือ')
-                }}
+                {{ formattedDescription }}
               </div>
             </div>
 

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { accountRepo } from '~/server/repositories/account'
 import { findAccountById } from '~/server/utils/auth'
-import { isRmutpEmail, validatePassword, validateStudentId } from '~/server/utils/validators'
+import { isProfessorRmutpEmail, isRmutpEmail, validatePassword, validateStudentId } from '~/server/utils/validators'
 
 export default defineEventHandler(async (event) => {
   const session = await getUserSession(event)
@@ -41,16 +41,26 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'กรุณากรอกชื่อและนามสกุล' })
   }
 
-  const sid = validateStudentId(body?.studentId || '')
-  if (!sid.valid) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'กรุณากรอกรหัสนักศึกษาให้ถูกต้อง (12–13 หลัก)'
-    })
+  const isProfessor = isProfessorRmutpEmail(email)
+  const role = isProfessor ? 'professor' : 'user'
+
+  let formattedStudentId: string | null = null
+  if (!isProfessor) {
+    const sid = validateStudentId(body?.studentId || '')
+    if (!sid.valid) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'กรุณากรอกรหัสนักศึกษาให้ถูกต้อง (12–13 หลัก)'
+      })
+    }
+    formattedStudentId = sid.formatted
   }
 
-  if (!body?.idmajor || !body?.idyear) {
-    throw createError({ statusCode: 400, statusMessage: 'กรุณาเลือกสาขาวิชาและชั้นปี' })
+  if (!body?.idmajor || (!isProfessor && !body?.idyear)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: isProfessor ? 'กรุณาเลือกสาขาวิชา' : 'กรุณาเลือกสาขาวิชาและปีการศึกษา'
+    })
   }
 
   const existing = await accountRepo.findByEmail(email)
@@ -70,9 +80,10 @@ export default defineEventHandler(async (event) => {
     passwordHash,
     fname,
     lname,
-    studentId: sid.formatted,
+    studentId: formattedStudentId,
     idmajor: body.idmajor,
-    idyear: body.idyear
+    idyear: isProfessor ? null : body.idyear,
+    role
   })
 
   await replaceUserSession(event, {

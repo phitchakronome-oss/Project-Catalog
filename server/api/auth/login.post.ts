@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { accountRepo } from '~/server/repositories/account'
 import { findAccountById } from '~/server/utils/auth'
 import { checkAndHitRateLimit, clearRateBucket, recordRateHit } from '~/server/utils/rateLimit'
+import { isProfessorRmutpEmail } from '~/server/utils/validators'
 
 function safePlaintextEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a, 'utf8')
@@ -58,6 +59,15 @@ export default defineEventHandler(async (event) => {
   }
 
   await clearRateBucket(rateBucket).catch(() => {})
+
+  // Auto-assign professor role if email uses dot separator (e.g. sirichai.s@rmutp.ac.th)
+  if (
+    row.email &&
+    isProfessorRmutpEmail(row.email) &&
+    (!row.role || row.role.toLowerCase() === 'user')
+  ) {
+    await accountRepo.updateRole(row.idacc, 'professor')
+  }
 
   await replaceUserSession(event, {
     user: { idacc: row.idacc }

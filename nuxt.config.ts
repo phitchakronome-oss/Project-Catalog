@@ -26,6 +26,21 @@ export default defineNuxtConfig({
   experimental: {
     appManifest: false
   },
+  routeRules: {
+    // Prerender only static pages that do not depend on frequent DB updates
+    '/contact': { prerender: true },
+    '/login': { prerender: true },
+    // Keep all data-driven and frequently updated pages on real-time SSR
+    '/': { ssr: true },
+    '/project': { ssr: true },
+    '/content/**': { ssr: true },
+    '/Allearn_professor': { ssr: true },
+    '/Allearn_professor/**': { ssr: true },
+    '/Allearn_profile': { ssr: true },
+    '/Allearn_uploadui': { ssr: true },
+    '/admin': { ssr: true },
+    '/verify-email': { ssr: true }
+  },
   runtimeConfig: {
     geminiApiKey: process.env.GEMINI_API_KEY || '',
     supabaseUrl: process.env.SUPABASE_URL || '',

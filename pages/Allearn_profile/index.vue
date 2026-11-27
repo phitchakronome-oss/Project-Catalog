@@ -233,6 +233,13 @@ useHead({
                   <span>ผู้ดูแลระบบ (Admin)</span>
                 </span>
                 <span
+                  v-else-if="user?.role?.toLowerCase() === 'professor'"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  <span>อาจารย์ / ที่ปรึกษา (Verified)</span>
+                </span>
+                <span
                   v-else
                   class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
                 >
@@ -246,8 +253,11 @@ useHead({
                 สาขาวิชา{{ user?.Major?.major_name || 'วิทยาการคอมพิวเตอร์' }} คณะวิทยาศาสตร์และเทคโนโลยี มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร
               </p>
 
-              <!-- Subtitle 2: Student ID · Advisor · Academic Year -->
-              <p class="text-xs text-slate-400 font-normal mt-1 flex items-center gap-1.5 flex-wrap">
+              <!-- Subtitle 2: Student ID · Advisor · Academic Year (Students only) -->
+              <p
+                v-if="user?.role?.toLowerCase() !== 'professor'"
+                class="text-xs text-slate-400 font-normal mt-1 flex items-center gap-1.5 flex-wrap"
+              >
                 <span>รหัสนักศึกษา: <strong class="text-slate-600 font-mono font-semibold">{{ user?.student_id || 'ยังไม่ระบุ' }}</strong></span>
                 <span>·</span>
                 <span>อ.ที่ปรึกษา: <span class="text-slate-600">{{ firstProjectAdvisor }}</span></span>

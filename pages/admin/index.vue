@@ -63,7 +63,6 @@ const userSearch = ref<string>('')
 const userRoleFilter = ref<'all' | 'admin' | 'user'>('all')
 
 const projectSearch = ref<string>('')
-const projectSubjectFilter = ref<string>('')
 
 const profSearch = ref<string>('')
 const profMajorFilter = ref<string>('')
@@ -131,9 +130,7 @@ const handleConfirmAction = async () => {
 }
 
 // ================= CHART REFERENCES =================
-const chartSubjectCanvas = ref<HTMLCanvasElement | null>(null)
 const chartRoleCanvas = ref<HTMLCanvasElement | null>(null)
-let chartSubjectInstance: Chart | null = null
 let chartRoleInstance: Chart | null = null
 
 // ================= PROJECT EDIT MODAL STATE =================
@@ -142,7 +139,6 @@ const editProjectForm = ref({
   idsheet: '',
   sheet_name: '',
   idacc: '',
-  idsubject: '',
   idprofessor: '',
   idmajor: '',
   description: '',
@@ -347,9 +343,6 @@ const filteredUsers = computed(() => {
 const filteredProjects = computed(() => {
   const q = projectSearch.value.toLowerCase().trim()
   return allProjects.value.filter((p) => {
-    if (projectSubjectFilter.value && String(p.idsubject) !== projectSubjectFilter.value) {
-      return false
-    }
     if (!q) return true
     const owner = p.Account ? `${p.Account.name} ${p.Account.surname}` : ''
     const advisor = p.Professor ? `${p.Professor.name} ${p.Professor.surname}` : ''
@@ -357,7 +350,7 @@ const filteredProjects = computed(() => {
       (p.sheet_name || '').toLowerCase().includes(q) ||
       owner.toLowerCase().includes(q) ||
       advisor.toLowerCase().includes(q) ||
-      (p.Subject?.subject_name || '').toLowerCase().includes(q)
+      (p.Major?.major_name || '').toLowerCase().includes(q)
     )
   })
 })
@@ -394,52 +387,7 @@ const loadAllData = async () => {
 const renderCharts = () => {
   if (activePage.value !== 'analytics') return
 
-  // 1. Subject Bar Chart
-  if (chartSubjectCanvas.value) {
-    const counts: Record<string, number> = {}
-    allProjects.value.forEach((p) => {
-      const n = cleanText(p.Subject?.subject_name) || 'ไม่ระบุรายวิชา'
-      counts[n] = (counts[n] || 0) + 1
-    })
-    const sorted = Object.entries(counts)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 7)
-
-    if (chartSubjectInstance) chartSubjectInstance.destroy()
-    chartSubjectInstance = new Chart(chartSubjectCanvas.value, {
-      type: 'bar',
-      data: {
-        labels: sorted.map(([k]) => (k.length > 22 ? k.slice(0, 22) + '…' : k)),
-        datasets: [
-          {
-            data: sorted.map(([, v]) => v),
-            backgroundColor: '#F59E0B',
-            hoverBackgroundColor: '#D97706',
-            borderRadius: 8,
-            maxBarThickness: 38
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          x: {
-            grid: { display: false },
-            ticks: { font: { family: 'IBM Plex Sans Thai', size: 11 }, color: '#64748b' }
-          },
-          y: {
-            beginAtZero: true,
-            grid: { color: '#f1f5f9' },
-            ticks: { stepSize: 1, color: '#64748b' }
-          }
-        }
-      }
-    })
-  }
-
-  // 2. Role Doughnut Chart
+  // Role Doughnut Chart
   if (chartRoleCanvas.value) {
     const admin = allUsers.value.filter((u) => u.role?.toLowerCase() === 'admin').length
     const regular = Math.max(0, allUsers.value.length - admin)
@@ -703,7 +651,6 @@ const openEditProjectModal = (p: Sheet) => {
     idsheet: String(p.idsheet || ''),
     sheet_name: p.sheet_name || '',
     idacc: p.idacc || '',
-    idsubject: String(p.idsubject || ''),
     idprofessor: String(p.idprofessor || p.Professor?.idprofessor || ''),
     idmajor: String(p.idmajor || p.Major?.idmajor || ''),
     description: p.description || '',
@@ -718,7 +665,6 @@ const saveProject = async () => {
     const updates: Record<string, any> = {
       sheet_name: editProjectForm.value.sheet_name.trim(),
       idacc: editProjectForm.value.idacc || undefined,
-      idsubject: editProjectForm.value.idsubject || undefined,
       idprofessor: editProjectForm.value.idprofessor || null,
       idmajor: editProjectForm.value.idmajor || undefined,
       description: editProjectForm.value.description.trim(),
@@ -1065,7 +1011,7 @@ useHead({
              ============================================================================ -->
         <div v-show="activePage === 'analytics'" class="space-y-8">
           <!-- KPI Stat Cards -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
             <!-- Card 1: Professors -->
             <div
               @click="switchTab('professors')"
@@ -1126,43 +1072,10 @@ useHead({
                 ผู้ดูแลระบบ {{ totalAdmins }} บัญชี
               </p>
             </div>
-
-            <!-- Card 4: Subjects -->
-            <div class="bg-white p-6 rounded-[24px] border border-slate-200/85 shadow-[0_6px_24px_rgba(15,23,42,0.03)] relative overflow-hidden">
-              <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-bold text-slate-500">รายวิชาในหลักสูตร</span>
-                <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                  <BookOpen class="w-5 h-5" />
-                </div>
-              </div>
-              <div class="font-heading text-3xl font-extrabold text-slate-900">
-                {{ totalSubjects }}
-                <span class="text-xs font-bold text-slate-400 ml-1">วิชา</span>
-              </div>
-              <p class="text-[11px] text-slate-400 mt-2">
-                ครอบคลุม {{ allMajors.length || 4 }} สาขาวิชาหลัก
-              </p>
-            </div>
           </div>
 
           <!-- Charts & Lists Grid -->
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <!-- Subject Bar Chart -->
-            <div class="bg-white p-6 rounded-[24px] border border-slate-200/85 shadow-[0_6px_24px_rgba(15,23,42,0.03)]">
-              <div class="flex items-center justify-between mb-4">
-                <div>
-                  <h3 class="font-heading font-extrabold text-base text-slate-900">โครงงานแยกตามรายวิชา</h3>
-                  <p class="text-xs text-slate-400">จำนวนโครงงานที่อัปโหลดในแต่ละรายวิชาสูงสุด</p>
-                </div>
-                <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold">
-                  Top Subjects
-                </span>
-              </div>
-              <div class="h-60 relative">
-                <canvas ref="chartSubjectCanvas" />
-              </div>
-            </div>
-
             <!-- User Role Doughnut Chart -->
             <div class="bg-white p-6 rounded-[24px] border border-slate-200/85 shadow-[0_6px_24px_rgba(15,23,42,0.03)]">
               <div class="flex items-center justify-between mb-4">
@@ -1590,16 +1503,6 @@ useHead({
               </div>
 
               <div class="flex flex-wrap items-center gap-3">
-                <select
-                  v-model="projectSubjectFilter"
-                  class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-700 outline-none focus:border-amber-500 cursor-pointer"
-                >
-                  <option value="">ทุกรายวิชา</option>
-                  <option v-for="s in allSubjects" :key="s.idsubject" :value="String(s.idsubject)">
-                    {{ s.subject_name }}
-                  </option>
-                </select>
-
                 <div class="relative w-full sm:w-64">
                   <Search class="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
@@ -1619,7 +1522,7 @@ useHead({
                     <th class="p-4">ชื่อโครงงาน</th>
                     <th class="p-4">ผู้จัดทำ</th>
                     <th class="p-4">อาจารย์ที่ปรึกษา</th>
-                    <th class="p-4">รายวิชา</th>
+                    <th class="p-4">สาขาวิชา</th>
                     <th class="p-4 text-right">การจัดการ</th>
                   </tr>
                 </thead>
@@ -1643,7 +1546,7 @@ useHead({
                     </td>
                     <td class="p-4">
                       <span class="bg-amber-50 text-amber-800 border border-amber-200/60 px-2.5 py-1 rounded-full text-[11px] font-bold">
-                        {{ p.Subject?.subject_name || '-' }}
+                        {{ shortMajorName(p.Major?.major_name) }}
                       </span>
                     </td>
                     <td class="p-4 text-right space-x-2 whitespace-nowrap">
@@ -2166,31 +2069,17 @@ useHead({
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">รายวิชา</label>
-              <select
-                v-model="editProjectForm.idsubject"
-                class="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs outline-none focus:border-amber-500"
-              >
-                <option v-for="s in allSubjects" :key="s.idsubject" :value="String(s.idsubject)">
-                  {{ s.subject_name }}
-                </option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">สาขาวิชา</label>
-              <select
-                v-model="editProjectForm.idmajor"
-                class="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs outline-none focus:border-amber-500"
-              >
-                <option value="">-- เลือกสาขาวิชา --</option>
-                <option v-for="m in allMajors" :key="m.idmajor" :value="String(m.idmajor)">
-                  {{ shortMajorName(m.major_name) }}
-                </option>
-              </select>
-            </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">สาขาวิชา</label>
+            <select
+              v-model="editProjectForm.idmajor"
+              class="w-full bg-slate-50 focus:bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs outline-none focus:border-amber-500"
+            >
+              <option value="">-- เลือกสาขาวิชา --</option>
+              <option v-for="m in allMajors" :key="m.idmajor" :value="String(m.idmajor)">
+                {{ shortMajorName(m.major_name) }}
+              </option>
+            </select>
           </div>
 
           <div>

@@ -17,6 +17,8 @@ import {
   ChevronRight
 } from 'lucide-vue-next'
 import { academicService, professorService, sheetService } from '~/services'
+import { useLanguage } from '~/composables/useLanguage'
+import { getLocalizedMajorName, getLocalizedProfessorName } from '~/utils/academicConstants'
 import type { Professor, Major, Sheet, Subject } from '~/model'
 
 interface EnrichedProfessor extends Professor {
@@ -28,6 +30,7 @@ interface EnrichedProfessor extends Professor {
 
 const route = useRoute()
 const router = useRouter()
+const { currentLang } = useLanguage()
 
 const currentId = computed(() => (route.query.id as string) || '')
 
@@ -49,8 +52,7 @@ const cleanText = (str?: string | null): string => {
 }
 
 const fullProfName = (p?: Professor | null): string => {
-  if (!p) return 'ไม่ระบุชื่ออาจารย์'
-  return cleanText(`${p.name || ''} ${p.surname || ''}`)
+  return getLocalizedProfessorName(p, currentLang.value, 'ไม่ระบุชื่ออาจารย์', 'Faculty Advisor')
 }
 
 const cleanEmail = (email?: string | null): string => {
@@ -60,6 +62,9 @@ const cleanEmail = (email?: string | null): string => {
 }
 
 const shortMajorName = (name?: string): string => {
+  if (currentLang.value === 'en') {
+    return name ? getLocalizedMajorName(name, 'en') : 'Faculty of Science and Technology'
+  }
   if (!name) return 'คณะวิทยาศาสตร์และเทคโนโลยี'
   return name.replace(/^วท\.บ\.\s*(สาขาวิชา|สาขา)?/i, '').trim() || name
 }
@@ -300,7 +305,7 @@ useHead({
               <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-3">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-50 text-[#582C83] border border-purple-200/70 text-xs font-bold">
                   <GraduationCap class="w-3.5 h-3.5" />
-                  <span>{{ selectedProfessor.Major?.major_name || 'คณะวิทยาศาสตร์และเทคโนโลยี' }}</span>
+                  <span>{{ shortMajorName(selectedProfessor.Major?.major_name) }}</span>
                 </span>
 
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200/70 text-xs font-bold">

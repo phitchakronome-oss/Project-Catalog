@@ -2,7 +2,7 @@ import { getDb } from '~/server/utils/db'
 import { getMajorById } from '~/utils/academicConstants'
 
 const SHEET_SELECT =
-  '*, Account(name, surname, idyear), Professor(idprofessor, name, surname)'
+  '*, Account(name, surname, idyear), Professor(idprofessor, name, surname, Eng_name)'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)

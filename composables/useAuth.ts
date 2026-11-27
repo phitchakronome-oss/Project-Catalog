@@ -12,6 +12,7 @@ export function useAuth() {
   const isAuthenticated = computed(() => Boolean(currentUser.value))
   const isVerified = computed(() => Boolean(currentUser.value?.emailVerified))
   const isAdmin = computed(() => Boolean(currentUser.value?.emailVerified && currentUser.value?.role?.toLowerCase() === 'admin'))
+  const isProfessor = computed(() => Boolean(currentUser.value?.emailVerified && currentUser.value?.role?.toLowerCase() === 'professor'))
   const isLoading = useState<boolean>('auth_loading', () => false)
   const error = useState<string | null>('auth_error', () => null)
 
@@ -147,6 +148,7 @@ export function useAuth() {
     isAuthenticated,
     isVerified,
     isAdmin,
+    isProfessor,
     isLoading,
     error,
     checkAuth,

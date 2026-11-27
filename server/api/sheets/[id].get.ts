@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   const db = getDb()
   const { data, error } = await db
     .from('Sheet')
-    .select('*, Account(name, surname, idyear), Professor(idprofessor, name, surname)')
+    .select('*, Account(name, surname, idyear), Professor(idprofessor, name, surname, Eng_name)')
     .eq('idsheet', idsheet)
     .maybeSingle()
 

@@ -1,5 +1,6 @@
 import type { Sheet } from '~/model'
 import type { Lang } from '~/composables/useLanguage'
+import { getLocalizedMajorName, getLocalizedProfessorName } from '~/utils/academicConstants'
 
 export function cleanWhitespace(str?: string | null): string {
   if (!str) return ''
@@ -16,8 +17,8 @@ export function formatProjectAuthor(item: Sheet, fallback: string): string {
 
 export function formatProjectAdvisor(item: Sheet, lang: Lang, fallback: string): string {
   const prof = item.Professor
-  if (prof?.name || prof?.surname) {
-    return cleanWhitespace(`${prof.name || ''} ${prof.surname || ''}`)
+  if (prof?.name || prof?.surname || prof?.Eng_name) {
+    return getLocalizedProfessorName(prof, lang, fallback, fallback)
   }
   if (item.Subject?.subject_name) {
     return lang === 'en' ? item.Subject.subject_name : `วิชา${item.Subject.subject_name}`
@@ -33,8 +34,11 @@ export function getBuddhistYear(dateStr?: string): string {
   return yr > 2400 ? String(yr) : String(yr + 543)
 }
 
-export function shortMajorName(name?: string): string {
-  if (!name) return 'ไม่ระบุสาขา'
+export function shortMajorName(name?: string, lang: Lang = 'th'): string {
+  if (!name) return lang === 'en' ? 'Unspecified Major' : 'ไม่ระบุสาขา'
+  if (lang === 'en') {
+    return getLocalizedMajorName(name, 'en')
+  }
   return name.replace(/^วท\.บ\.\s*(สาขาวิชา|สาขา)?/i, '').trim() || name
 }
 

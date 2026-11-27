@@ -24,12 +24,13 @@ import {
 } from 'lucide-vue-next'
 import { academicService, professorService, sheetService } from '~/services'
 import { useLanguage } from '~/composables/useLanguage'
+import { getLocalizedProfessorName } from '~/utils/academicConstants'
 import {
   cleanWhitespace,
   formatProjectAuthor,
   formatProjectAdvisor,
   getBuddhistYear,
-  shortMajorName,
+  shortMajorName as formatShortMajorName,
   formatRelativeProjectDate
 } from '~/utils/projectFormatters'
 import type { Sheet, Major, Professor, Year } from '~/model'
@@ -70,7 +71,8 @@ watch(
 // ================= HELPERS =================
 const formatAuthor = (item: Sheet): string => formatProjectAuthor(item, t('home.unknownAuthor'))
 const formatAdvisor = (item: Sheet): string => formatProjectAdvisor(item, currentLang.value, t('home.unknownAdvisor'))
-const formatProfessorOption = (prof: Professor): string => cleanWhitespace(`${prof.name || ''} ${prof.surname || ''}`)
+const formatProfessorOption = (prof: Professor): string => getLocalizedProfessorName(prof, currentLang.value)
+const shortMajorName = (name?: string): string => formatShortMajorName(name, currentLang.value)
 const formatRelativeThaiDate = (dateStr?: string): string => formatRelativeProjectDate(dateStr, currentLang.value)
 
 // ================= FETCH CATALOG DATA =================

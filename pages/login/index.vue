@@ -174,11 +174,17 @@
 
         <!-- Step 3: Password + Profile -->
         <form v-else @submit.prevent="handleCompleteSignUp" class="space-y-3.5">
-          <div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-medium text-center">
-            ยืนยันอีเมล {{ registerEmail }} แล้ว
+          <div class="p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-700 font-medium text-center flex items-center justify-center gap-2 flex-wrap">
+            <span>ยืนยันอีเมล {{ registerEmail }} แล้ว</span>
+            <span
+              v-if="isProfessorEmail"
+              class="px-2 py-0.5 rounded-full bg-purple-100 text-[#582C83] text-[10px] font-bold"
+            >
+              บัญชีอาจารย์
+            </span>
           </div>
 
-          <div>
+          <div v-if="!isProfessorEmail">
             <label class="block text-xs font-bold text-slate-700 mb-1 ml-1 flex items-center justify-between">
               <span>รหัสนักศึกษา (Student ID) <span class="text-red-500">*</span></span>
               <span class="text-[10px] font-medium text-purple-700 bg-purple-50 border border-purple-200/80 px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -189,7 +195,7 @@
             <input
               v-model="formData.studentId"
               type="text"
-              required
+              :required="!isProfessorEmail"
               maxlength="14"
               placeholder="เช่น 016630204001-1 (12–13 หลัก)"
               class="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 focus:bg-white transition"
@@ -293,13 +299,13 @@
               </select>
             </div>
 
-            <div>
+            <div v-if="!isProfessorEmail">
               <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
-                ชั้นปี <span class="text-red-500">*</span>
+                ปีการศึกษา <span class="text-red-500">*</span>
               </label>
               <select
                 v-model="formData.idyear"
-                required
+                :required="!isProfessorEmail"
                 class="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl text-slate-900 outline-none focus:border-yellow-400 cursor-pointer transition"
               >
                 <option v-for="y in displayYears" :key="y.idyear" :value="y.idyear">
@@ -357,6 +363,10 @@ const successMessage = ref<string>('')
 const loginIdentifier = ref<string>('')
 const loginPassword = ref<string>('')
 const registerEmail = ref<string>('')
+const isProfessorEmail = computed(() => {
+  const localPart = registerEmail.value.trim().toLowerCase().split('@')[0] || ''
+  return localPart.includes('.')
+})
 const otpCode = ref<string>('')
 
 const showLoginPassword = ref<boolean>(false)
@@ -375,7 +385,7 @@ const formData = ref({
   fname: '',
   lname: '',
   idmajor: 'M01',
-  idyear: 'Y01'
+  idyear: String(ACADEMIC_YEARS[0]?.idyear || '2569')
 })
 
 const safeRedirectPath = (fallback: string): string => {
@@ -454,16 +464,16 @@ const handleSendRegisterOtp = async () => {
     return
   }
 
-  loading.value = true
+  registerEmail.value = cleaned
+  signUpStep.value = 'otp'
+  successMessage.value = 'กำลังส่งรหัสยืนยัน 6 หลักไปยังอีเมลของคุณ... เมื่อได้รับอีเมลแล้วสามารถกรอกรหัสได้เลย'
+
   try {
     await sendOtp(cleaned, 'register')
-    registerEmail.value = cleaned
-    signUpStep.value = 'otp'
     successMessage.value = 'ส่งรหัสยืนยัน 6 หลักไปที่อีเมลของคุณแล้ว'
   } catch (err: any) {
+    successMessage.value = ''
     errorMessage.value = err.message || 'ไม่สามารถส่งรหัสยืนยันได้'
-  } finally {
-    loading.value = false
   }
 }
 
@@ -488,7 +498,7 @@ const handleCompleteSignUp = async () => {
 
   const { studentId, password, confirmPassword, fname, lname, idmajor, idyear } = formData.value
   const cleanedStudentId = studentId.replace(/[^0-9]/g, '')
-  if (cleanedStudentId.length < 12 || cleanedStudentId.length > 13) {
+  if (!isProfessorEmail.value && (cleanedStudentId.length < 12 || cleanedStudentId.length > 13)) {
     errorMessage.value = 'กรุณากรอกรหัสนักศึกษาให้ถูกต้อง (12–13 หลัก)'
     return
   }
@@ -508,12 +518,12 @@ const handleCompleteSignUp = async () => {
   loading.value = true
   try {
     await register({
-      studentId: studentId.trim(),
+      studentId: isProfessorEmail.value ? '' : studentId.trim(),
       password,
       fname: fname.trim(),
       lname: lname.trim(),
       idmajor,
-      idyear
+      idyear: isProfessorEmail.value ? '' : idyear
     })
     navigateTo(safeRedirectPath('/Allearn_profile'))
   } catch (err: any) {

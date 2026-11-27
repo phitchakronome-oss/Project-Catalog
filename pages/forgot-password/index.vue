@@ -26,16 +26,16 @@ const handleSendOtp = async () => {
     return
   }
 
-  loading.value = true
+  email.value = cleaned
+  step.value = 'otp'
+  successMessage.value = 'กำลังส่งรหัสยืนยัน 6 หลักไปยังอีเมลของคุณ... เมื่อได้รับอีเมลแล้วสามารถกรอกรหัสได้เลย'
+
   try {
     await sendOtp(cleaned, 'reset_password')
-    email.value = cleaned
-    step.value = 'otp'
     successMessage.value = 'หากอีเมลนี้ยืนยันแล้ว ระบบได้ส่งรหัส 6 หลักไปให้เรียบร้อย'
   } catch (err: any) {
+    successMessage.value = ''
     errorMessage.value = err.message || 'ไม่สามารถส่งรหัสยืนยันได้'
-  } finally {
-    loading.value = false
   }
 }
 

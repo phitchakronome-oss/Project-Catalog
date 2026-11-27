@@ -9,6 +9,13 @@ export function isRmutpEmail(email: string): boolean {
   return RMUTP_EMAIL_REGEX.test(normalized)
 }
 
+export function isProfessorRmutpEmail(email: string): boolean {
+  const normalized = normalizeEmail(email)
+  if (!isRmutpEmail(normalized)) return false
+  const localPart = normalized.split('@')[0] || ''
+  return localPart.includes('.')
+}
+
 export function validatePassword(password: string): string | null {
   if (typeof password !== 'string' || password.length < 8) {
     return 'รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร'

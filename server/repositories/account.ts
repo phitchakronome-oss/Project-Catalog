@@ -1,4 +1,5 @@
 import { getDb } from '../utils/db'
+import { isProfessorRmutpEmail } from '../utils/validators'
 
 export interface AccountRow {
   idacc: string
@@ -83,9 +84,10 @@ export const accountRepo = {
     passwordHash: string
     fname: string
     lname: string
-    studentId: string
+    studentId?: string | null
     idmajor: string | number
-    idyear: string | number
+    idyear?: string | number | null
+    role?: string
   }): Promise<void> {
     const db = getDb()
     const normalizedEmail = payload.email.trim().toLowerCase()
@@ -98,10 +100,10 @@ export const accountRepo = {
       apass: null,
       name: payload.fname,
       surname: payload.lname,
-      student_id: payload.studentId,
+      student_id: payload.studentId || null,
       idmajor: payload.idmajor,
-      idyear: payload.idyear,
-      role: 'user'
+      idyear: payload.idyear || null,
+      role: payload.role || 'user'
     })
 
     if (error) throw error
@@ -109,12 +111,22 @@ export const accountRepo = {
 
   async setVerifiedEmail(idacc: string, email: string): Promise<void> {
     const db = getDb()
+    const normalizedEmail = email.trim().toLowerCase()
+    const updatePayload: Record<string, any> = {
+      email: normalizedEmail,
+      email_verified_at: new Date().toISOString()
+    }
+
+    if (isProfessorRmutpEmail(normalizedEmail)) {
+      const existing = await this.findByIdWithAuth(idacc)
+      if (!existing?.role || existing.role.toLowerCase() !== 'admin') {
+        updatePayload.role = 'professor'
+      }
+    }
+
     const { error } = await db
       .from('Account')
-      .update({
-        email: email.trim().toLowerCase(),
-        email_verified_at: new Date().toISOString()
-      })
+      .update(updatePayload)
       .eq('idacc', idacc)
 
     if (error) throw error
