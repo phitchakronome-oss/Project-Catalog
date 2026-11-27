@@ -36,30 +36,15 @@ const hasCoverImage = computed(() => {
   )
 })
 
-// In the reference image, items alternate between "POSTER" and "เล่มโครงงาน"
-// If item has a real custom cover, show it as POSTER.
-// If not, alternate based on index or default to thesis hardcover.
-const isPoster = computed(() => {
-  if (hasCoverImage.value) return true
-  // If no uploaded cover, alternate: odd indexes show a default poster, even show thesis hardcover
-  return props.index % 2 === 1
-})
+// Only render as POSTER when the user actually uploaded a custom cover image
+const isPoster = computed(() => hasCoverImage.value)
 
 const posterBadgeBg = computed(() => {
   return props.posterColor === 'purple' ? 'bg-[#582C83]' : 'bg-amber-500'
 })
 
 const posterImageSrc = computed(() => {
-  if (hasCoverImage.value) {
-    return props.sheet.sheet_cover!
-  }
-  // Alternate placeholder posters matching the mockup
-  const placeholders = [
-    '/images/pepstudy.jpg',
-    '/images/samo.jpg',
-    '/images/B-Sci-scaled.jpg'
-  ]
-  return placeholders[props.index % placeholders.length]
+  return props.sheet?.sheet_cover || ''
 })
 
 const barcodeNumber = computed(() => {

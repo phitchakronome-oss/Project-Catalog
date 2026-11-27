@@ -130,21 +130,15 @@ const buddhistYear = computed(() => {
 
 const galleryImages = computed(() => {
   const banner = resolveBannerForSheet(sheet.value)
-  const featuredImage = banner.isCustom ? banner.imageUrl : '/images/pepstudy.jpg'
-  return {
-    topLeft: {
-      src: '/images/B-Sci-scaled.jpg',
-      alt: currentLang.value === 'en' ? 'Faculty of Science and Technology Building' : 'อาคารคณะวิทยาศาสตร์และเทคโนโลยี มทร.พระนคร'
-    },
-    bottomLeft: {
-      src: '/images/samo.jpg',
-      alt: currentLang.value === 'en' ? 'Student Activities' : 'กิจกรรมนักศึกษาคณะวิทยาศาสตร์และเทคโนโลยี'
-    },
-    rightTall: {
-      src: featuredImage,
+  if (!banner.isCustom || !banner.imageUrl) {
+    return []
+  }
+  return [
+    {
+      src: banner.imageUrl,
       alt: sheet.value?.sheet_name || (currentLang.value === 'en' ? 'Project Featured Image' : 'ภาพประกอบโครงงาน')
     }
-  }
+  ]
 })
 
 const triggerBannerFileSelect = () => {
@@ -489,49 +483,46 @@ useHead({
               </div>
             </div>
 
-            <!-- TAB 2: PICTURE (3-Photo Bento Collage Grid matching Figma) -->
+            <!-- TAB 2: PICTURE -->
             <div v-else>
               <h2 class="font-heading text-2xl sm:text-[26px] font-bold text-slate-900 text-center mb-6">
                 Picture
               </h2>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <!-- Left Column: 2 Stacked Landscape Photos -->
-                <div class="flex flex-col gap-4">
-                  <button
-                    type="button"
-                    @click="lightboxImage = galleryImages.topLeft"
-                    class="group relative rounded-2xl overflow-hidden aspect-[16/10] w-full bg-slate-100 shadow-xs hover:shadow-md transition cursor-pointer"
-                  >
-                    <img
-                      :src="galleryImages.topLeft.src"
-                      :alt="galleryImages.topLeft.alt"
-                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </button>
-
-                  <button
-                    type="button"
-                    @click="lightboxImage = galleryImages.bottomLeft"
-                    class="group relative rounded-2xl overflow-hidden aspect-[16/10] w-full bg-slate-100 shadow-xs hover:shadow-md transition cursor-pointer"
-                  >
-                    <img
-                      :src="galleryImages.bottomLeft.src"
-                      :alt="galleryImages.bottomLeft.alt"
-                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </button>
+              <!-- Empty State when user did not upload any pictures -->
+              <div
+                v-if="galleryImages.length === 0"
+                class="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 py-14 px-6 text-center"
+              >
+                <div class="w-12 h-12 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-slate-400 mx-auto mb-3">
+                  <ImageIcon class="w-5 h-5" />
                 </div>
+                <p class="text-sm font-bold text-slate-700">
+                  {{ currentLang === 'en' ? 'No pictures available' : 'ไม่มีรูปภาพ' }}
+                </p>
+                <p class="text-xs text-slate-500 mt-1">
+                  {{ currentLang === 'en' ? 'The author has not uploaded any pictures for this project yet.' : 'ผู้จัดทำยังไม่ได้อัปโหลดรูปภาพสำหรับโครงงานนี้' }}
+                </p>
+              </div>
 
-                <!-- Right Column: 1 Tall Featured Portrait/Gallery Photo -->
+              <!-- Uploaded Pictures Grid -->
+              <div
+                v-else
+                :class="[
+                  'grid gap-4',
+                  galleryImages.length === 1 ? 'grid-cols-1 max-w-2xl mx-auto' : 'grid-cols-1 sm:grid-cols-2'
+                ]"
+              >
                 <button
+                  v-for="(img, idx) in galleryImages"
+                  :key="idx"
                   type="button"
-                  @click="lightboxImage = galleryImages.rightTall"
-                  class="group relative rounded-2xl overflow-hidden h-64 sm:h-full min-h-[260px] w-full bg-slate-100 shadow-xs hover:shadow-md transition cursor-pointer"
+                  @click="lightboxImage = img"
+                  class="group relative rounded-2xl overflow-hidden aspect-[16/10] w-full bg-slate-100 shadow-xs hover:shadow-md transition cursor-pointer"
                 >
                   <img
-                    :src="galleryImages.rightTall.src"
-                    :alt="galleryImages.rightTall.alt"
+                    :src="img.src"
+                    :alt="img.alt"
                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 </button>
