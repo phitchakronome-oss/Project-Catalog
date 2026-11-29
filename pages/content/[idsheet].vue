@@ -17,7 +17,8 @@ import {
   Mail,
   Building2,
   Trash2,
-  Pencil
+  Pencil,
+  Users
 } from 'lucide-vue-next'
 import { useSheets } from '~/composables/useSheets'
 import { useAuth } from '~/composables/useAuth'
@@ -39,7 +40,7 @@ const { currentLang } = useLanguage()
 const activeTab = ref<'abstract' | 'picture'>('abstract')
 const lightboxImage = ref<{ src: string; alt: string } | null>(null)
 
-// Ownership & Admin check
+// Ownership, Collaborator & Admin check
 const isOwner = computed(() => {
   if (!currentUser.value || !sheet.value) return false
   return String(sheet.value.idacc || '') === String(currentUser.value.idacc || '')
@@ -48,8 +49,17 @@ const isOwner = computed(() => {
 const canEditSheet = computed(() => {
   if (!currentUser.value || !sheet.value) return false
   const isAdmin = currentUser.value.role?.toLowerCase() === 'admin'
-  return isAdmin || isOwner.value
+  const isCollabEditor = Boolean((sheet.value as any)?.canEdit)
+  return isAdmin || isOwner.value || isCollabEditor
 })
+
+const canManageAccess = computed(() => {
+  if (!currentUser.value || !sheet.value) return false
+  const isAdmin = currentUser.value.role?.toLowerCase() === 'admin'
+  return isAdmin || isOwner.value || Boolean((sheet.value as any)?.canManageAccess)
+})
+
+const isCollabModalOpen = ref(false)
 
 // Favorite & Share state
 const isFavorited = ref(false)
@@ -353,8 +363,8 @@ useHead({
 
           <!-- 2-Column Hero Grid -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-            <!-- LEFT: Title, Authors, Faculty Metadata -->
-            <div class="lg:col-span-6 space-y-5">
+            <!-- LEFT (PC) / SECOND (Mobile): Title, Authors, Faculty Metadata -->
+            <div class="lg:col-span-6 space-y-5 order-2 lg:order-1">
               <h1 class="font-heading text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-slate-900 leading-snug tracking-tight">
                 {{ sheet.sheet_name || (currentLang === 'en' ? 'Science and Technology Project' : 'โครงงานวิทยาศาสตร์และเทคโนโลยี') }}
               </h1>
@@ -389,8 +399,8 @@ useHead({
               </div>
             </div>
 
-            <!-- RIGHT: 16:9 Banner + 3 Action Pills -->
-            <div class="lg:col-span-6">
+            <!-- RIGHT (PC) / TOP (Mobile): 16:9 Banner + Action Pills -->
+            <div class="lg:col-span-6 order-1 lg:order-2">
               <!-- Hidden File Input for Banner Upload -->
               <input
                 ref="bannerInputRef"
@@ -447,15 +457,27 @@ useHead({
                 </button>
               </div>
 
-              <button
-                v-if="canEditSheet"
-                type="button"
-                @click="isEditModalOpen = true"
-                class="mt-3 w-full h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/80 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
-              >
-                <Pencil class="w-3.5 h-3.5 text-amber-500" />
-                <span>{{ currentLang === 'en' ? 'Edit Project' : 'แก้ไขโครงงาน' }}</span>
-              </button>
+              <div v-if="canEditSheet || canManageAccess" class="mt-3 flex items-center gap-2.5">
+                <button
+                  v-if="canEditSheet"
+                  type="button"
+                  @click="isEditModalOpen = true"
+                  class="flex-1 h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200/80 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
+                >
+                  <Pencil class="w-3.5 h-3.5 text-amber-500" />
+                  <span>{{ currentLang === 'en' ? 'Edit Project' : 'แก้ไขโครงงาน' }}</span>
+                </button>
+
+                <button
+                  v-if="canManageAccess"
+                  type="button"
+                  @click="isCollabModalOpen = true"
+                  class="flex-1 h-10 px-4 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#582C83] border border-purple-200/80 text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer shadow-xs"
+                >
+                  <Users class="w-3.5 h-3.5" />
+                  <span>{{ currentLang === 'en' ? 'Manage Access' : 'จัดการสิทธิ์' }}</span>
+                </button>
+              </div>
 
               <p
                 v-if="favoriteError"
@@ -478,7 +500,7 @@ useHead({
                   : 'text-slate-500 hover:text-slate-800 border-b-[3px] border-transparent'
               ]"
             >
-              Abstract
+              {{ currentLang === 'en' ? 'Abstract' : 'บทคัดย่อ' }}
             </button>
 
             <button
@@ -491,7 +513,7 @@ useHead({
                   : 'text-slate-500 hover:text-slate-800 border-b-[3px] border-transparent'
               ]"
             >
-              Picture
+              {{ currentLang === 'en' ? 'Picture' : 'รูปภาพ' }}
             </button>
           </div>
         </div>
@@ -500,12 +522,12 @@ useHead({
       <!-- ================= 2. LOWER CONTENT SECTION: 2 COLUMNS ================= -->
       <section class="max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-14">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          <!-- LEFT COLUMN (8 cols): Abstract OR Profile Tab Content -->
+          <!-- LEFT COLUMN (8 cols): Abstract OR Picture Tab Content -->
           <div class="lg:col-span-8">
             <!-- TAB 1: ABSTRACT -->
             <div v-if="activeTab === 'abstract'">
               <h2 class="font-heading text-2xl sm:text-[26px] font-bold text-slate-900 text-center mb-6">
-                {{ currentLang === 'en' ? 'Abstract' : 'Abstract' }}
+                {{ currentLang === 'en' ? 'Abstract' : 'บทคัดย่อ' }}
               </h2>
 
               <div class="text-sm sm:text-[15px] text-slate-700 leading-[1.9] whitespace-pre-line">
@@ -516,7 +538,7 @@ useHead({
             <!-- TAB 2: PICTURE -->
             <div v-else>
               <h2 class="font-heading text-2xl sm:text-[26px] font-bold text-slate-900 text-center mb-6">
-                Picture
+                {{ currentLang === 'en' ? 'Picture' : 'รูปภาพ' }}
               </h2>
 
               <!-- Empty State when user did not upload any pictures -->
@@ -564,7 +586,7 @@ useHead({
           <div class="lg:col-span-4 flex flex-col items-center lg:items-start">
             <div class="w-full max-w-[230px]">
               <h2 class="font-heading text-2xl sm:text-[26px] font-bold text-slate-900 mb-4 text-center lg:text-left">
-                Project
+                {{ currentLang === 'en' ? 'Project' : 'เล่มโครงงาน' }}
               </h2>
 
               <!-- Realistic Thesis Cover -->
@@ -594,7 +616,7 @@ useHead({
                 disabled
                 class="mt-4 w-full inline-flex items-center justify-center gap-2 bg-slate-200 text-slate-400 font-bold text-sm py-3 px-6 rounded-xl cursor-not-allowed"
               >
-                <span>PDF (Unavailable)</span>
+                <span>{{ currentLang === 'en' ? 'PDF (Unavailable)' : 'ไม่พบไฟล์ PDF' }}</span>
               </button>
             </div>
           </div>
@@ -704,6 +726,13 @@ useHead({
       @close="isEditModalOpen = false"
       @saved="handleProjectSaved"
       @request-delete="handleRequestDelete"
+    />
+
+    <!-- Manage Collaborators Modal -->
+    <ManageCollaboratorsModal
+      :is-open="isCollabModalOpen"
+      :sheet="sheet"
+      @close="isCollabModalOpen = false"
     />
   </div>
 </template>

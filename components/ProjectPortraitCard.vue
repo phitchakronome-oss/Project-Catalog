@@ -2,7 +2,10 @@
 import { computed } from 'vue'
 import { FileText, Sparkles } from 'lucide-vue-next'
 import ThesisCover from '~/components/ThesisCover.vue'
+import { useLanguage } from '~/composables/useLanguage'
 import type { Sheet } from '~/model'
+
+const { currentLang } = useLanguage()
 
 const props = withDefaults(
   defineProps<{
@@ -21,7 +24,7 @@ const authorName = computed(() => {
   if (acc?.name || acc?.surname) {
     return `${acc.name || ''} ${acc.surname || ''}`.trim()
   }
-  return 'นักศึกษาคณะวิทยาศาสตร์ฯ'
+  return currentLang.value === 'en' ? 'Science & Tech Student' : 'นักศึกษาคณะวิทยาศาสตร์ฯ'
 })
 
 const hasCoverImage = computed(() => {
@@ -93,7 +96,7 @@ const barcodeNumber = computed(() => {
             <span
               class="inline-block px-2.5 py-0.5 rounded-md bg-slate-950/60 backdrop-blur-md text-white/95 font-semibold text-[9px] sm:text-[10px] shadow-xs"
             >
-              เล่มโครงงาน
+              {{ currentLang === 'en' ? 'Thesis' : 'เล่มโครงงาน' }}
             </span>
           </div>
 

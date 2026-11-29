@@ -69,3 +69,57 @@ export async function sendOtpEmail(to: string, code: string, purpose: OtpPurpose
     html
   })
 }
+
+export async function sendCollaboratorInviteEmail(params: {
+  to: string
+  inviterName: string
+  projectName: string
+  role: 'editor' | 'viewer'
+  projectUrl: string
+}): Promise<boolean> {
+  const config = useRuntimeConfig()
+  const host = config.smtpHost || 'smtp.gmail.com'
+  const port = Number(config.smtpPort || 465)
+  const user = config.smtpUser
+  const pass = String(config.smtpPass || '').replace(/\s+/g, '')
+  const from = config.smtpFrom || `RMUTP.SCI <${user}>`
+
+  if (!user || !pass) {
+    return false
+  }
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass }
+  })
+
+  const roleText = params.role === 'editor' ? 'แก้ไขและดูแลโครงงานได้' : 'ดูข้อมูลโครงงานได้'
+  const html = `
+    <div style="font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px; background: #ffffff;">
+      <div style="text-align: center; margin-bottom: 16px;">
+        <span style="display: inline-block; padding: 6px 14px; background: #582C83; color: #ffffff; border-radius: 999px; font-weight: 700; font-size: 13px;">RMUTP.SCI</span>
+      </div>
+      <h2 style="margin: 0 0 10px; color: #111827; font-size: 19px; text-align: center;">คุณได้รับเชิญให้เข้าร่วมดูแลโครงงาน</h2>
+      <p style="margin: 0 0 16px; color: #4b5563; font-size: 14px; line-height: 1.6; text-align: center;">
+        <strong>${params.inviterName}</strong> ได้เชิญคุณเข้ามามีสิทธิ์ <strong>${roleText}</strong> ในโครงงาน:
+      </p>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; text-align: center; margin-bottom: 20px;">
+        <div style="font-size: 15px; font-weight: 700; color: #0f172a;">${params.projectName}</div>
+      </div>
+      <div style="text-align: center;">
+        <a href="${params.projectUrl}" style="display: inline-block; padding: 11px 24px; background: #0f172a; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px;">เปิดดูโครงงาน</a>
+      </div>
+    </div>
+  `
+
+  await transporter.sendMail({
+    from,
+    to: params.to,
+    subject: `[RMUTP.SCI] คำเชิญร่วมดูแลโครงงาน: ${params.projectName}`,
+    text: `${params.inviterName} ได้เชิญคุณเข้ามามีสิทธิ์${roleText}ในโครงงาน "${params.projectName}"\nเปิดดูได้ที่: ${params.projectUrl}`,
+    html
+  })
+  return true
+}

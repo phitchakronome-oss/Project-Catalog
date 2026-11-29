@@ -301,7 +301,7 @@
 
             <div v-if="!isProfessorEmail">
               <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
-                ปีการศึกษา <span class="text-red-500">*</span>
+                ปีการศึกษาที่เข้าเรียน <span class="text-red-500">*</span>
               </label>
               <select
                 v-model="formData.idyear"
@@ -312,6 +312,9 @@
                   {{ y.year }}
                 </option>
               </select>
+              <p class="text-[11px] text-slate-400 mt-1 ml-1">
+                ระบุปี พ.ศ. ที่เข้าศึกษา (เช่น รหัส 66 เลือก 2566)
+              </p>
             </div>
           </div>
 

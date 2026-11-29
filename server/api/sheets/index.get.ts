@@ -27,7 +27,18 @@ export default defineEventHandler(async (event) => {
     .order('created_at', { ascending: false })
 
   if (query.owner) {
-    req = req.eq('idacc', String(query.owner))
+    const ownerId = String(query.owner)
+    const { data: collabRows } = await db
+      .from('sheet_collaborators')
+      .select('idsheet')
+      .eq('idacc', ownerId)
+      .eq('role', 'editor')
+    const collabIds = (collabRows || []).map((c: any) => c.idsheet).filter(Boolean)
+    if (collabIds.length > 0) {
+      req = req.or(`idacc.eq.${ownerId},idsheet.in.(${collabIds.join(',')})`)
+    } else {
+      req = req.eq('idacc', ownerId)
+    }
   }
 
   if (query.q) {

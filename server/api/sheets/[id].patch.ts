@@ -1,5 +1,6 @@
 import { requireVerified } from '~/server/utils/auth'
 import { getDb } from '~/server/utils/db'
+import { getSheetAccess } from '~/server/utils/sheetAccess'
 
 export default defineEventHandler(async (event) => {
   const user = await requireVerified(event)
@@ -8,22 +9,17 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'ไม่พบรหัสโครงงาน' })
   }
 
-  const db = getDb()
-  const { data: existing, error: fetchErr } = await db
-    .from('Sheet')
-    .select('idsheet, idacc')
-    .eq('idsheet', idsheet)
-    .maybeSingle()
-
-  if (fetchErr || !existing) {
+  const access = await getSheetAccess(idsheet, user)
+  if (!access) {
     throw createError({ statusCode: 404, statusMessage: 'ไม่พบโครงงานที่ต้องการแก้ไข' })
   }
 
-  const isOwner = String(existing.idacc) === String(user.idacc)
-  const isAdmin = user.role?.toLowerCase() === 'admin'
-  if (!isOwner && !isAdmin) {
+  if (!access.canEdit) {
     throw createError({ statusCode: 403, statusMessage: 'คุณไม่มีสิทธิ์แก้ไขโครงงานนี้' })
   }
+
+  const isAdmin = access.isAdmin
+  const db = getDb()
 
   const body = await readBody<Record<string, any>>(event)
   const updates: Record<string, any> = {}

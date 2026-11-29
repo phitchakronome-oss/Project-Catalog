@@ -519,6 +519,19 @@ const handleClose = () => {
                   />
                 </div>
 
+                <!-- ชื่อโครงงานภาษาอังกฤษ (ไม่บังคับ) -->
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-bold text-slate-600">
+                    ชื่อโครงงานภาษาอังกฤษ (ไม่บังคับ)
+                  </label>
+                  <input
+                    v-model="titleEn"
+                    type="text"
+                    placeholder="Project Title in English (optional)..."
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
+                  />
+                </div>
+
                 <!-- คณะผู้จัดทำ * + เพิ่มรายชื่อ -->
                 <div class="space-y-2">
                   <div class="flex items-center justify-between gap-2">
@@ -560,33 +573,21 @@ const handleClose = () => {
                   </div>
                 </div>
 
-                <!-- คณะ / สาขาวิชา -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div class="space-y-1.5">
-                    <label class="block text-xs font-bold text-slate-700">คณะ:</label>
-                    <select
-                      disabled
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-600 cursor-not-allowed outline-none"
-                    >
-                      <option selected>คณะวิทยาศาสตร์และเทคโนโลยี</option>
-                    </select>
-                  </div>
-
-                  <div class="space-y-1.5">
-                    <label class="block text-xs font-bold text-slate-700">สาขาวิชา</label>
-                    <select
-                      v-model="selectedMajor"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
-                    >
-                      <option value="">เลือกสาขาวิชา</option>
-                      <option v-for="m in displayMajors" :key="m.idmajor" :value="m.idmajor">
-                        {{ m.major_name }}
-                      </option>
-                    </select>
-                  </div>
+                <!-- สาขาวิชา -->
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-bold text-slate-700">สาขาวิชา</label>
+                  <select
+                    v-model="selectedMajor"
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
+                  >
+                    <option value="">เลือกสาขาวิชา</option>
+                    <option v-for="m in displayMajors" :key="m.idmajor" :value="m.idmajor">
+                      {{ m.major_name }}
+                    </option>
+                  </select>
                 </div>
 
-                <!-- อาจารย์ที่ปรึกษาโครงงาน / ปีการศึกษา -->
+                <!-- อาจารย์ที่ปรึกษาโครงงาน / ปีการศึกษาที่เข้าเรียน -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                   <div class="sm:col-span-7 space-y-1.5">
                     <label class="block text-xs font-bold text-slate-700">อาจารย์ที่ปรึกษาโครงงาน</label>
@@ -602,16 +603,19 @@ const handleClose = () => {
                   </div>
 
                   <div class="sm:col-span-5 space-y-1.5">
-                    <label class="block text-xs font-bold text-slate-700">ปีการศึกษา</label>
+                    <label class="block text-xs font-bold text-slate-700">ปีการศึกษาที่เข้าเรียน</label>
                     <select
                       v-model="academicYear"
                       class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
                     >
-                      <option value="">เลือกปีการศึกษา</option>
+                      <option value="">เลือกปีที่เข้าเรียน</option>
                       <option v-for="yr in academicYearSuggestions" :key="yr" :value="yr">
                         {{ yr }}
                       </option>
                     </select>
+                    <p class="text-[11px] text-slate-400 leading-tight">
+                      ระบุปี พ.ศ. ที่เข้าศึกษา (เช่น รหัส 66 เลือก 2566)
+                    </p>
                   </div>
                 </div>
               </div>
@@ -772,18 +776,6 @@ const handleClose = () => {
                         rows="8"
                         placeholder="กรอกบทคัดย่อหรือรายละเอียดโครงงาน..."
                         class="w-full p-4 rounded-2xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 leading-relaxed resize-y transition"
-                      />
-                    </div>
-
-                    <div class="space-y-1.5">
-                      <label class="block text-xs font-bold text-slate-600">
-                        ชื่อโครงงานภาษาอังกฤษ (ไม่บังคับ)
-                      </label>
-                      <input
-                        v-model="titleEn"
-                        type="text"
-                        placeholder="Project Title in English (optional)..."
-                        class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
                       />
                     </div>
                   </template>

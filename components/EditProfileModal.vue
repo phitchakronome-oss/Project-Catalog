@@ -301,17 +301,20 @@ const handleSave = async () => {
         <!-- Year Dropdown -->
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1 ml-1">
-            ชั้นปี
+            ปีการศึกษาที่เข้าเรียน
           </label>
           <select
             v-model="selectedYear"
             class="w-full px-4 py-2.5 rounded-xl border border-slate-200 outline-none focus:border-yellow-400 text-xs font-medium bg-slate-50 focus:bg-white cursor-pointer transition"
           >
-            <option value="" disabled>-- เลือกชั้นปี --</option>
+            <option value="" disabled>-- เลือกปีที่เข้าเรียน --</option>
             <option v-for="y in displayYears" :key="y.idyear" :value="y.idyear">
               {{ y.year }}
             </option>
           </select>
+          <p class="text-[11px] text-slate-400 mt-1 ml-1">
+            ระบุปี พ.ศ. ที่เข้าศึกษา (เช่น รหัส 66 เลือก 2566)
+          </p>
         </div>
       </div>
 

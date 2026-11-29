@@ -12,13 +12,15 @@ import {
   Trash2,
   Image as ImageIcon,
   CheckCircle2,
-  Heart
+  Heart,
+  Users
 } from 'lucide-vue-next'
 import { authService, sheetService } from '~/services'
 import { useAuth } from '~/composables/useAuth'
 import { useSheets } from '~/composables/useSheets'
 import EditProfileModal from '~/components/EditProfileModal.vue'
 import EditProjectModal from '~/components/EditProjectModal.vue'
+import ManageCollaboratorsModal from '~/components/ManageCollaboratorsModal.vue'
 import BannerCropperModal from '~/components/BannerCropperModal.vue'
 import SheetGrid from '~/components/SheetGrid.vue'
 import type { Account, Sheet } from '~/model'
@@ -42,6 +44,8 @@ const isProfileModalOpen = ref<boolean>(false)
 // Edit Project Modal State
 const isEditProjectModalOpen = ref<boolean>(false)
 const selectedSheetForEdit = ref<Sheet | null>(null)
+const isCollabModalOpen = ref<boolean>(false)
+const selectedSheetForCollab = ref<Sheet | null>(null)
 const showDeleteConfirmModal = ref<boolean>(false)
 const sheetToDelete = ref<Sheet | null>(null)
 const isDeletingSheet = ref<boolean>(false)
@@ -106,6 +110,11 @@ const handleLogout = () => {
 const openEditProject = (sheet: Sheet) => {
   selectedSheetForEdit.value = sheet
   isEditProjectModalOpen.value = true
+}
+
+const openManageCollaborators = (sheet: Sheet) => {
+  selectedSheetForCollab.value = sheet
+  isCollabModalOpen.value = true
 }
 
 const handleProjectSaved = async () => {
@@ -400,6 +409,16 @@ useHead({
                   <span>อัปเดตไฟล์ฉบับแก้ไข</span>
                 </button>
 
+                <!-- Button 3: จัดการสิทธิ์ผู้ร่วมโครงงาน -->
+                <button
+                  type="button"
+                  @click="openManageCollaborators(sheet)"
+                  class="px-4 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#582C83] border border-purple-200/80 font-semibold text-xs sm:text-sm transition shadow-2xs cursor-pointer flex items-center gap-1.5"
+                >
+                  <Users class="w-3.5 h-3.5" />
+                  <span>จัดการสิทธิ์</span>
+                </button>
+
                 <!-- View Project Link Button -->
                 <NuxtLink
                   :to="`/content/${sheet.idsheet}`"
@@ -529,6 +548,13 @@ useHead({
       :image-src="rawCropDataUrl"
       @crop="onPosterCropped"
       @cancel="showPosterCropperModal = false"
+    />
+
+    <!-- Manage Collaborators Modal -->
+    <ManageCollaboratorsModal
+      :is-open="isCollabModalOpen"
+      :sheet="selectedSheetForCollab"
+      @close="isCollabModalOpen = false"
     />
   </div>
 </template>

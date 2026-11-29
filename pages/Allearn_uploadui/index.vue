@@ -468,6 +468,20 @@ useHead({
               />
             </div>
 
+            <!-- ชื่อโครงงานภาษาอังกฤษ (ไม่บังคับ) -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold text-slate-600">
+                ชื่อโครงงานภาษาอังกฤษ (ไม่บังคับ)
+              </label>
+              <input
+                v-model="formData.title_en"
+                type="text"
+                placeholder="Project Title in English (optional)..."
+                :disabled="isUploading"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
+              />
+            </div>
+
             <!-- คณะผู้จัดทำ * + เพิ่มรายชื่อ -->
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
@@ -512,41 +526,26 @@ useHead({
               </div>
             </div>
 
-            <!-- คณะ / สาขาวิชา (2 Columns) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="space-y-1.5">
-                <label class="block text-xs font-bold text-slate-700">คณะ:</label>
-                <div class="relative">
-                  <select
-                    disabled
-                    class="w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-600 cursor-not-allowed outline-none"
-                  >
-                    <option selected>คณะวิทยาศาสตร์และเทคโนโลยี</option>
-                  </select>
-                  <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
-              </div>
-
-              <div class="space-y-1.5">
-                <label class="block text-xs font-bold text-slate-700">
-                  สาขาวิชา <span class="text-rose-500">*</span>
-                </label>
-                <div class="relative">
-                  <select
-                    v-model="formData.idmajor"
-                    :disabled="isUploading"
-                    :class="[
-                      'w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm transition cursor-pointer',
-                      formData.idmajor ? 'text-slate-800' : 'text-slate-400'
-                    ]"
-                  >
-                    <option value="">เลือกสาขาวิชา</option>
-                    <option v-for="m in majors" :key="m.idmajor" :value="m.idmajor" class="text-slate-800">
-                      {{ m.major_name }}
-                    </option>
-                  </select>
-                  <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                </div>
+            <!-- สาขาวิชา * -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold text-slate-700">
+                สาขาวิชา <span class="text-rose-500">*</span>
+              </label>
+              <div class="relative">
+                <select
+                  v-model="formData.idmajor"
+                  :disabled="isUploading"
+                  :class="[
+                    'w-full appearance-none px-3.5 py-2.5 pr-9 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm transition cursor-pointer',
+                    formData.idmajor ? 'text-slate-800' : 'text-slate-400'
+                  ]"
+                >
+                  <option value="">เลือกสาขาวิชา</option>
+                  <option v-for="m in majors" :key="m.idmajor" :value="m.idmajor" class="text-slate-800">
+                    {{ m.major_name }}
+                  </option>
+                </select>
+                <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
 
@@ -576,7 +575,7 @@ useHead({
 
               <div class="sm:col-span-5 space-y-1.5">
                 <label class="block text-xs font-bold text-slate-700">
-                  ปีการศึกษา <span class="text-rose-500">*</span>
+                  ปีการศึกษาที่เข้าเรียน <span class="text-rose-500">*</span>
                 </label>
                 <div class="relative">
                   <select
@@ -587,13 +586,16 @@ useHead({
                       academicYear ? 'text-slate-800' : 'text-slate-400'
                     ]"
                   >
-                    <option value="" disabled hidden>เลือกปีการศึกษา</option>
+                    <option value="" disabled hidden>เลือกปีที่เข้าเรียน</option>
                     <option v-for="yr in academicYearSuggestions" :key="yr" :value="yr" class="text-slate-800">
                       {{ yr }}
                     </option>
                   </select>
                   <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
+                <p class="text-[11px] text-slate-400 leading-tight">
+                  ระบุปี พ.ศ. ที่เข้าศึกษา (เช่น รหัส 66 เลือก 2566)
+                </p>
               </div>
             </div>
           </div>
@@ -754,19 +756,6 @@ useHead({
                     placeholder="กรอกบทคัดย่อหรือรายละเอียดโครงงาน..."
                     :disabled="isUploading"
                     class="w-full p-4 rounded-2xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 leading-relaxed resize-y transition"
-                  />
-                </div>
-
-                <div class="space-y-1.5">
-                  <label class="block text-xs font-bold text-slate-600">
-                    ชื่อโครงงานภาษาอังกฤษ (ไม่บังคับ)
-                  </label>
-                  <input
-                    v-model="formData.title_en"
-                    type="text"
-                    placeholder="Project Title in English (optional)..."
-                    :disabled="isUploading"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
                   />
                 </div>
               </template>
