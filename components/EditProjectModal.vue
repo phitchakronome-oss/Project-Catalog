@@ -27,8 +27,12 @@ import { sheetService } from '~/services'
 import { useAcademic } from '~/composables/useAcademic'
 import { useProfessors } from '~/composables/useProfessors'
 import { FACULTY_MAJORS } from '~/utils/academicConstants'
+import { parsePortfolioFromDescription, appendPortfolioToDescription, type SavedPortfolioItem } from '~/utils/portfolioMeta'
+import { MAX_IMAGE_BYTES, formatFileSize, validateImageFile, validatePdfFile } from '~/utils/fileValidation'
 import BannerCropperModal from '~/components/BannerCropperModal.vue'
+import ImageEditorModal from '~/components/ImageEditorModal.vue'
 import ProjectBanner from '~/components/ProjectBanner.vue'
+import ThesisCover from '~/components/ThesisCover.vue'
 import type { Sheet, Major, Professor } from '~/model'
 
 const props = defineProps<{
@@ -49,7 +53,7 @@ const activeTab = ref<ModalTab>('abstract')
 // Portfolio Gallery Composer State
 interface PortfolioPostItem {
   id: string
-  file: File
+  file?: File
   previewUrl: string
   caption: string
   orientation: 'portrait' | 'landscape'
@@ -61,16 +65,35 @@ const portfolioDraftCaption = ref('')
 const portfolioDraftFile = ref<File | null>(null)
 const portfolioDraftPreviewUrl = ref('')
 const portfolioPostInputRef = ref<HTMLInputElement | null>(null)
+const showPortfolioEditor = ref(false)
+
+const onPortfolioImageEdited = (payload: {
+  file: File
+  previewUrl: string
+  orientation: 'portrait' | 'landscape'
+}) => {
+  showPortfolioEditor.value = false
+  if (payload.file.size > MAX_IMAGE_BYTES) {
+    errorMsg.value = `ไฟล์รูปภาพหลังปรับขนาดมีขนาด ${formatFileSize(payload.file.size)} เกินกำหนด (สูงสุด 5 MB)`
+    return
+  }
+  errorMsg.value = ''
+  portfolioDraftFile.value = payload.file
+  portfolioDraftPreviewUrl.value = payload.previewUrl
+  portfolioDraftOrientation.value = payload.orientation
+}
 
 const onPortfolioPostFileSelected = (e: Event) => {
   const target = e.target as HTMLInputElement
   const file = target.files?.[0]
   if (!file) return
-  if (!file.type.startsWith('image/')) {
-    errorMsg.value = 'กรุณาเลือกไฟล์รูปภาพเท่านั้น (.jpg, .png, .webp)'
+  const err = validateImageFile(file, 'รูปภาพผลงาน')
+  if (err) {
+    errorMsg.value = err
     target.value = ''
     return
   }
+  errorMsg.value = ''
   portfolioDraftFile.value = file
   portfolioDraftPreviewUrl.value = URL.createObjectURL(file)
   target.value = ''
@@ -138,22 +161,85 @@ const pdfInputRef = ref<HTMLInputElement | null>(null)
 const newPdfFile = ref<File | null>(null)
 const isPdfDeleted = ref(false)
 
+// Optional Poster state (for home & catalog POSTER card)
+const posterInputRef = ref<HTMLInputElement | null>(null)
+const existingPosterUrl = ref('')
+const newPosterFile = ref<File | null>(null)
+const newPosterPreviewUrl = ref<string | null>(null)
+const isPosterDeleted = ref(false)
+const showPosterEditor = ref(false)
+
+const effectivePosterPreview = computed(() => {
+  if (isPosterDeleted.value) return ''
+  return newPosterPreviewUrl.value || existingPosterUrl.value || ''
+})
+
+const posterStatusLabel = computed(() => {
+  if (newPosterPreviewUrl.value) return 'โปสเตอร์ใหม่ (รอการบันทึก)'
+  if (effectivePosterPreview.value) return 'กำลังใช้โปสเตอร์ที่อัปโหลดเอง'
+  return 'กำลังใช้ปกเล่มโครงงานอัตโนมัติ'
+})
+
+const onPosterFileSelected = (e: Event) => {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  target.value = ''
+  if (!file) return
+  const err = validateImageFile(file, 'โปสเตอร์')
+  if (err) {
+    errorMsg.value = err
+    return
+  }
+  errorMsg.value = ''
+  newPosterFile.value = file
+  newPosterPreviewUrl.value = URL.createObjectURL(file)
+  isPosterDeleted.value = false
+}
+
+const onPosterEdited = (payload: { file: File; previewUrl: string; orientation: 'portrait' | 'landscape' }) => {
+  showPosterEditor.value = false
+  if (payload.file.size > MAX_IMAGE_BYTES) {
+    errorMsg.value = `ไฟล์โปสเตอร์หลังปรับขนาดมีขนาด ${formatFileSize(payload.file.size)} เกินกำหนด (สูงสุด 5 MB)`
+    return
+  }
+  errorMsg.value = ''
+  newPosterFile.value = payload.file
+  newPosterPreviewUrl.value = payload.previewUrl
+  isPosterDeleted.value = false
+}
+
+const handleRemovePoster = () => {
+  newPosterFile.value = null
+  newPosterPreviewUrl.value = null
+  isPosterDeleted.value = true
+}
+
 const displayMajors = computed(() => {
   return majors.value && majors.value.length > 0 ? majors.value : FACULTY_MAJORS
 })
 
 // Banner preview sheet object for ProjectBanner
 const bannerPreviewSheet = computed(() => {
-  if (isBannerDeleted.value) {
-    return { ...props.sheet, sheet_cover: null }
+  const base = {
+    ...props.sheet,
+    idmajor: selectedMajor.value ? Number(selectedMajor.value) : props.sheet?.idmajor
   }
-  return props.sheet
+  if (isBannerDeleted.value) {
+    return { ...base, sheet_cover: null }
+  }
+  return base
 })
 
 const hasCustomBanner = computed(() => {
   if (isBannerDeleted.value) return false
   if (newBannerPreviewUrl.value) return true
   return Boolean(props.sheet?.sheet_cover)
+})
+
+const bannerStatusLabel = computed(() => {
+  if (newBannerPreviewUrl.value) return 'รูปหน้าปกใหม่ (รอการบันทึก)'
+  if (props.sheet?.sheet_cover && !isBannerDeleted.value) return 'กำลังใช้รูปหน้าปกที่อัปโหลดเอง'
+  return 'กำลังใช้รูปหน้าปกอัตโนมัติของสาขา'
 })
 
 // Current PDF status
@@ -176,12 +262,14 @@ const currentPdfName = computed(() => {
 
 // Parse existing description into parts
 const parseDescriptionPayload = (desc?: string | null) => {
-  if (!desc) {
+  const { cleanDescription, items: portfolioItems } = parsePortfolioFromDescription(desc)
+  if (!cleanDescription) {
     return {
       title_en: '',
       year: '',
       members: [''],
-      abstract: ''
+      abstract: '',
+      portfolioItems
     }
   }
 
@@ -190,7 +278,7 @@ const parseDescriptionPayload = (desc?: string | null) => {
   let extractedMembers: string[] = []
   const remainingLines: string[] = []
 
-  const lines = desc.split('\n')
+  const lines = cleanDescription.split('\n')
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim()
     if (line.startsWith('ชื่อโครงการภาษาอังกฤษ:')) {
@@ -222,7 +310,9 @@ const parseDescriptionPayload = (desc?: string | null) => {
     title_en: extractedEn,
     year: extractedYear,
     members: extractedMembers,
-    abstract: remainingLines.join('\n').trim()
+    abstract: remainingLines.join('\n').trim(),
+    portfolioItems,
+    posterUrl: parsePortfolioFromDescription(desc).posterUrl
   }
 }
 
@@ -239,6 +329,15 @@ const syncFormFromSheet = () => {
   members.value = parsed.members.length > 0 ? [...parsed.members] : ['']
   abstractText.value = parsed.abstract
 
+  portfolioPosts.value = parsed.portfolioItems.map((item, idx) => ({
+    id: `saved_${idx}_${Date.now()}`,
+    previewUrl: item.url,
+    caption: item.caption || '',
+    orientation: item.orientation || 'portrait'
+  }))
+  showPortfolioComposer.value = portfolioPosts.value.length === 0
+  clearPortfolioDraft()
+
   // Reset file states
   newBannerFile.value = null
   newBannerPreviewUrl.value = null
@@ -246,9 +345,22 @@ const syncFormFromSheet = () => {
 
   newPdfFile.value = null
   isPdfDeleted.value = false
+
+  existingPosterUrl.value = parsed.posterUrl || ''
+  newPosterFile.value = null
+  newPosterPreviewUrl.value = null
+  isPosterDeleted.value = false
+  showPosterEditor.value = false
+
   errorMsg.value = ''
   activeTab.value = 'abstract'
 }
+
+watch(errorMsg, (val) => {
+  if (val) {
+    useToast().error(val)
+  }
+})
 
 watch(
   () => props.isOpen,
@@ -308,10 +420,13 @@ const onBannerFileSelected = (e: Event) => {
   const file = target.files?.[0]
   if (!file) return
 
-  if (!file.type.startsWith('image/')) {
-    errorMsg.value = 'กรุณาเลือกไฟล์รูปภาพเท่านั้น (.jpg, .png, .webp)'
+  const err = validateImageFile(file, 'หน้าปก')
+  if (err) {
+    errorMsg.value = err
+    target.value = ''
     return
   }
+  errorMsg.value = ''
 
   const reader = new FileReader()
   reader.onload = () => {
@@ -324,10 +439,16 @@ const onBannerFileSelected = (e: Event) => {
   target.value = ''
 }
 
-const onBannerCropped = (payload: { file: File; previewUrl: string }) => {
+const onBannerCropped = (file: File, previewUrl: string) => {
   showCropperModal.value = false
-  newBannerFile.value = payload.file
-  newBannerPreviewUrl.value = payload.previewUrl
+  if (!file) return
+  if (file.size > MAX_IMAGE_BYTES) {
+    errorMsg.value = `ไฟล์หน้าปกหลังครอปมีขนาด ${formatFileSize(file.size)} เกินกำหนด (สูงสุด 5 MB)`
+    return
+  }
+  errorMsg.value = ''
+  newBannerFile.value = file
+  newBannerPreviewUrl.value = previewUrl
   isBannerDeleted.value = false
 }
 
@@ -347,8 +468,10 @@ const onPdfFileSelected = (e: Event) => {
   const file = target.files?.[0]
   if (!file) return
 
-  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-    errorMsg.value = 'กรุณาเลือกไฟล์เอกสารนามสกุล .PDF เท่านั้น'
+  const err = validatePdfFile(file)
+  if (err) {
+    errorMsg.value = err
+    target.value = ''
     return
   }
 
@@ -402,11 +525,33 @@ const handleSave = async () => {
   errorMsg.value = ''
 
   try {
+    const finalPortfolioItems: SavedPortfolioItem[] = await Promise.all(
+      portfolioPosts.value.map(async (post) => {
+        const url = post.file ? await sheetService.uploadBanner(post.file) : post.previewUrl
+        return {
+          url,
+          caption: post.caption,
+          orientation: post.orientation
+        }
+      })
+    )
+
+    let finalPosterUrl = existingPosterUrl.value
+    if (newPosterFile.value) {
+      finalPosterUrl = await sheetService.uploadBanner(newPosterFile.value)
+    } else if (isPosterDeleted.value) {
+      finalPosterUrl = ''
+    }
+
     const updates: Record<string, any> = {
       sheet_name: cleanTitleTh,
-      description: buildDescriptionPayload(),
-      idmajor: selectedMajor.value ? Number(selectedMajor.value) : null,
-      idprofessor: selectedProfessor.value ? Number(selectedProfessor.value) : null
+      description: appendPortfolioToDescription(buildDescriptionPayload(), finalPortfolioItems, finalPosterUrl),
+      idmajor: selectedMajor.value
+        ? Number.isNaN(Number(selectedMajor.value))
+          ? selectedMajor.value
+          : Number(selectedMajor.value)
+        : null,
+      idprofessor: selectedProfessor.value || null
     }
 
     // 1. Banner changes
@@ -491,17 +636,27 @@ const handleClose = () => {
             </button>
           </div>
 
-          <!-- Modal Body -->
-          <div class="p-6 sm:p-8 overflow-y-auto flex-1 text-slate-800 space-y-8">
-            <!-- Error Alert -->
-            <div
-              v-if="errorMsg"
-              class="p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs flex items-center gap-2.5 font-medium"
-            >
+          <!-- Pinned Error Alert (always visible regardless of scroll) -->
+          <div
+            v-if="errorMsg"
+            class="mx-6 mt-4 p-3.5 bg-rose-50 border border-rose-200 rounded-2xl text-rose-700 text-xs flex items-center justify-between gap-2.5 font-medium shrink-0 shadow-xs"
+          >
+            <div class="flex items-center gap-2.5">
               <AlertCircle class="w-4 h-4 shrink-0 text-rose-500" />
               <span>{{ errorMsg }}</span>
             </div>
+            <button
+              type="button"
+              @click="errorMsg = ''"
+              class="text-rose-400 hover:text-rose-700 p-0.5 rounded-lg transition cursor-pointer shrink-0"
+              title="ปิดการแจ้งเตือน"
+            >
+              <X class="w-4 h-4" />
+            </button>
+          </div>
 
+          <!-- Modal Body -->
+          <div class="p-6 sm:p-8 overflow-y-auto flex-1 text-slate-800 space-y-8">
             <!-- TOP SECTION: 2-Column Grid -->
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
               <!-- LEFT COLUMN: Project Info & Members -->
@@ -631,57 +786,52 @@ const handleClose = () => {
                 />
 
                 <div
-                  class="relative w-full min-h-[290px] rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 hover:border-slate-300 transition-all flex flex-col items-center justify-center p-5 text-center overflow-hidden"
+                  class="relative w-full min-h-[290px] rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 hover:border-slate-300 transition-all flex flex-col items-center justify-center p-4 sm:p-5 text-center overflow-hidden"
                 >
-                  <template v-if="hasCustomBanner">
-                    <div class="w-full space-y-3">
-                      <div class="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs">
-                        <ProjectBanner
-                          :sheet="bannerPreviewSheet"
-                          :custom-preview-url="newBannerPreviewUrl"
-                          overlay="none"
-                        />
-                      </div>
-
-                      <div class="flex flex-wrap items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          @click="triggerBannerSelect"
-                          class="px-4 py-1.5 rounded-full bg-white border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700 transition cursor-pointer flex items-center gap-1.5"
-                        >
-                          <RefreshCw class="w-3.5 h-3.5" />
-                          <span>เปลี่ยนรูปภาพ</span>
-                        </button>
-                        <button
-                          type="button"
-                          @click="handleDeleteBanner"
-                          class="px-4 py-1.5 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-transparent text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
-                        >
-                          <Trash2 class="w-3.5 h-3.5" />
-                          <span>ลบรูปภาพ</span>
-                        </button>
+                  <div class="w-full space-y-3">
+                    <div class="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs">
+                      <ProjectBanner
+                        :sheet="bannerPreviewSheet"
+                        :custom-preview-url="newBannerPreviewUrl"
+                        overlay="none"
+                      />
+                      <div
+                        :class="[
+                          'absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-sm shadow-xs border',
+                          hasCustomBanner
+                            ? 'bg-emerald-950/75 text-emerald-200 border-emerald-400/30'
+                            : 'bg-slate-950/75 text-amber-200 border-amber-400/30'
+                        ]"
+                      >
+                        {{ bannerStatusLabel }}
                       </div>
                     </div>
-                  </template>
 
-                  <template v-else>
-                    <div class="w-12 h-12 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-slate-500 mb-3">
-                      <Upload class="w-5 h-5" />
+                    <p class="text-[11px] text-slate-500">
+                      รองรับไฟล์ PNG, JPG, WEBP ขนาดไม่เกิน 5 MB (แนะนำ 16:9 • 1280 × 720 px)
+                    </p>
+
+                    <div class="flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        @click="triggerBannerSelect"
+                        class="px-4 py-1.5 rounded-full bg-white border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                      >
+                        <RefreshCw v-if="hasCustomBanner" class="w-3.5 h-3.5" />
+                        <Upload v-else class="w-3.5 h-3.5" />
+                        <span>{{ hasCustomBanner ? 'เปลี่ยนรูปภาพ' : 'อัปโหลดรูปหน้าปกใหม่' }}</span>
+                      </button>
+                      <button
+                        v-if="hasCustomBanner"
+                        type="button"
+                        @click="handleDeleteBanner"
+                        class="px-4 py-1.5 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-transparent text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+                      >
+                        <Trash2 class="w-3.5 h-3.5" />
+                        <span>ใช้หน้าปกอัตโนมัติ</span>
+                      </button>
                     </div>
-                    <p class="text-sm font-bold text-slate-800">
-                      เพิ่มรูปภาพหน้าปกโครงงาน (แนวนอน)
-                    </p>
-                    <p class="text-xs text-slate-500 mt-1 mb-4">
-                      รองรับไฟล์ PNG, JPG แนะนำสัดส่วน 16:9 (1280 × 720 px)
-                    </p>
-                    <button
-                      type="button"
-                      @click="triggerBannerSelect"
-                      class="px-5 py-1.5 rounded-full bg-white border border-slate-200 hover:border-amber-400 hover:text-amber-600 text-xs font-bold text-slate-700 shadow-2xs transition cursor-pointer"
-                    >
-                      เลือกรูปภาพ
-                    </button>
-                  </template>
+                  </div>
                 </div>
               </div>
             </div>
@@ -857,11 +1007,14 @@ const handleClose = () => {
                         ]"
                       >
                         <template v-if="!portfolioDraftPreviewUrl">
-                          <div class="flex items-center gap-3 text-slate-500">
-                            <div class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center">
-                              <Plus class="w-4 h-4 text-slate-600" />
+                          <div class="flex flex-col items-center gap-1.5 text-slate-500 text-center">
+                            <div class="flex items-center gap-3">
+                              <div class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center">
+                                <Plus class="w-4 h-4 text-slate-600" />
+                              </div>
+                              <span class="text-xs sm:text-sm font-semibold">เพิ่มรูปภาพผลงาน</span>
                             </div>
-                            <span class="text-xs sm:text-sm font-semibold">เพิ่มรูปภาพผลงาน</span>
+                            <span class="text-[11px] text-slate-400">รองรับไฟล์ .JPG, .PNG, .WEBP ขนาดไม่เกิน 5 MB</span>
                           </div>
                         </template>
 
@@ -877,6 +1030,15 @@ const handleClose = () => {
                               alt="Portfolio draft preview"
                               class="w-full h-full object-cover"
                             />
+                            <button
+                              type="button"
+                              @click.stop="showPortfolioEditor = true"
+                              class="absolute bottom-2 left-2 px-2.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white text-[11px] font-bold flex items-center gap-1 shadow-md transition cursor-pointer backdrop-blur-xs"
+                              title="หมุนและปรับขนาดรูปภาพ"
+                            >
+                              <Sliders class="w-3 h-3 text-amber-400" />
+                              <span>หมุน / ปรับขนาด</span>
+                            </button>
                             <button
                               type="button"
                               @click.stop="portfolioDraftFile = null; portfolioDraftPreviewUrl = ''"
@@ -909,28 +1071,28 @@ const handleClose = () => {
                     </div>
 
                     <!-- Posted Portfolio Items -->
-                    <div v-if="portfolioPosts.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div v-if="portfolioPosts.length > 0" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 items-start">
                       <div
                         v-for="(post, idx) in portfolioPosts"
                         :key="post.id"
-                        class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs flex flex-col"
+                        class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs flex flex-col max-w-[220px]"
                       >
-                        <div class="relative bg-slate-900" :class="post.orientation === 'portrait' ? 'aspect-[3/4]' : 'aspect-video'">
+                        <div class="relative bg-slate-900" :class="post.orientation === 'portrait' ? 'aspect-[3/4] max-h-52' : 'aspect-video'">
                           <img :src="post.previewUrl" class="w-full h-full object-cover" />
                           <button
                             type="button"
                             @click="removePortfolioPost(idx)"
-                            class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white flex items-center justify-center shadow cursor-pointer"
+                            class="absolute top-2 right-2 w-6 h-6 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white flex items-center justify-center shadow cursor-pointer"
                             title="ลบโพสต์"
                           >
-                            <X class="w-3.5 h-3.5" />
+                            <X class="w-3 h-3" />
                           </button>
                         </div>
-                        <div class="p-3.5 space-y-1">
+                        <div class="p-2.5 space-y-1">
                           <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
                             {{ post.orientation === 'portrait' ? 'แนวตั้ง' : 'แนวนอน' }}
                           </span>
-                          <p v-if="post.caption" class="text-xs text-slate-700 leading-relaxed">
+                          <p v-if="post.caption" class="text-[11px] text-slate-700 leading-relaxed line-clamp-2">
                             {{ post.caption }}
                           </p>
                         </div>
@@ -996,6 +1158,80 @@ const handleClose = () => {
                       {{ newPdfFile ? `${(newPdfFile.size / 1024 / 1024).toFixed(1)} MB • อัปโหลดแล้ว` : 'อัปโหลดแล้ว' }}
                     </p>
                   </div>
+
+                  <!-- Optional Poster Management -->
+                  <div class="pt-4 mt-4 border-t border-slate-200/80 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="block text-xs sm:text-sm font-bold text-slate-800">
+                        โปสเตอร์แสดงหน้าแรก (ไม่บังคับ)
+                      </label>
+                    </div>
+                    <input
+                      ref="posterInputRef"
+                      type="file"
+                      class="hidden"
+                      accept="image/jpeg,image/png,image/webp"
+                      @change="onPosterFileSelected"
+                    />
+                    <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-3.5 flex flex-col items-center text-center gap-2.5">
+                      <div class="relative w-32 aspect-[3/4] rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-2xs">
+                        <img
+                          v-if="effectivePosterPreview"
+                          :src="effectivePosterPreview"
+                          alt="Poster preview"
+                          class="w-full h-full object-cover"
+                        />
+                        <ThesisCover
+                          v-else
+                          :sheet="props.sheet"
+                          size="sm"
+                          :force-book-style="true"
+                          class="w-full h-full"
+                        />
+                      </div>
+                      <span
+                        :class="[
+                          'px-2.5 py-0.5 rounded-full text-[10px] font-bold border',
+                          effectivePosterPreview
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200'
+                        ]"
+                      >
+                        {{ posterStatusLabel }}
+                      </span>
+                      <p class="text-[10px] text-slate-400 leading-tight">
+                        รองรับ .JPG, .PNG, .WEBP ไม่เกิน 5 MB
+                      </p>
+                      <div class="flex flex-wrap items-center justify-center gap-1.5 w-full">
+                        <button
+                          type="button"
+                          @click="posterInputRef?.click()"
+                          class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-400 text-[11px] font-bold text-slate-700 transition cursor-pointer flex items-center gap-1 shadow-2xs"
+                        >
+                          <ImageIcon class="w-3 h-3" />
+                          <span>{{ effectivePosterPreview ? 'เปลี่ยนโปสเตอร์' : 'อัปโหลดโปสเตอร์' }}</span>
+                        </button>
+                        <button
+                          v-if="effectivePosterPreview"
+                          type="button"
+                          @click="showPosterEditor = true"
+                          class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
+                        >
+                          <Sliders class="w-3 h-3 text-amber-400" />
+                          <span>หมุน / ปรับขนาด</span>
+                        </button>
+                        <button
+                          v-if="effectivePosterPreview"
+                          type="button"
+                          @click="handleRemovePoster"
+                          class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-transparent text-[11px] font-bold transition cursor-pointer flex items-center gap-1"
+                        >
+                          <Trash2 class="w-3 h-3" />
+                          <span>ใช้ปกอัตโนมัติ</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1032,6 +1268,24 @@ const handleClose = () => {
       :image-src="rawBannerDataUrl"
       @crop="onBannerCropped"
       @cancel="showCropperModal = false"
+    />
+
+    <!-- Portfolio Image Rotate & Resize Modal -->
+    <ImageEditorModal
+      v-if="showPortfolioEditor && portfolioDraftPreviewUrl"
+      :image-src="portfolioDraftPreviewUrl"
+      :initial-orientation="portfolioDraftOrientation"
+      @save="onPortfolioImageEdited"
+      @cancel="showPortfolioEditor = false"
+    />
+
+    <!-- Poster Rotate & Resize Modal -->
+    <ImageEditorModal
+      v-if="showPosterEditor && effectivePosterPreview"
+      :image-src="effectivePosterPreview"
+      initial-orientation="portrait"
+      @save="onPosterEdited"
+      @cancel="showPosterEditor = false"
     />
   </div>
 </template>

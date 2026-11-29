@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import {
   Upload,
   FileText,
@@ -17,6 +17,10 @@ import { useAcademic } from '~/composables/useAcademic'
 import { useProfessors } from '~/composables/useProfessors'
 import { useSheets } from '~/composables/useSheets'
 import { useAuth } from '~/composables/useAuth'
+import { sheetService } from '~/services'
+import { appendPortfolioToDescription, type SavedPortfolioItem } from '~/utils/portfolioMeta'
+import { MAX_IMAGE_BYTES, formatFileSize, validateImageFile, validatePdfFile } from '~/utils/fileValidation'
+import ImageEditorModal from '~/components/ImageEditorModal.vue'
 import type { Major, Professor } from '~/model'
 
 definePageMeta({
@@ -72,6 +76,12 @@ const isDraggingPdf = ref(false)
 const isUploading = ref(false)
 const uploadStatus = ref<'success' | 'error' | null>(null)
 const errorMsg = ref('')
+
+watch(errorMsg, (val) => {
+  if (val) {
+    useToast().error(val)
+  }
+})
 
 const nowYr = new Date().getFullYear()
 const defaultBuddhistYear = nowYr > 2400 ? nowYr : nowYr + 543
@@ -131,23 +141,12 @@ const removeMemberField = (index: number) => {
 }
 
 // Portfolio image handling
-const MAX_BANNER_BYTES = 5 * 1024 * 1024 // 5 MB (matches /api/uploads/sign)
-const MAX_PDF_BYTES = 25 * 1024 * 1024 // 25 MB (matches /api/uploads/sign)
-const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp']
-const ALLOWED_IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp']
-
 const addPortfolioFiles = (files: FileList | File[]) => {
   const fileArray = Array.from(files)
   for (const file of fileArray) {
-    const ext = (file.name.split('.').pop() || '').toLowerCase()
-    const isValidMime = file.type ? ALLOWED_IMAGE_MIMES.includes(file.type.toLowerCase()) : true
-    if (!isValidMime || !ALLOWED_IMAGE_EXTS.includes(ext)) {
-      errorMsg.value = 'กรุณาเลือกไฟล์รูปภาพนามสกุล .jpg, .png หรือ .webp เท่านั้น'
-      uploadStatus.value = 'error'
-      continue
-    }
-    if (file.size <= 0 || file.size > MAX_BANNER_BYTES) {
-      errorMsg.value = 'ขนาดไฟล์รูปภาพหน้าปกต้องไม่เกิน 5 MB'
+    const err = validateImageFile(file, 'หน้าปก')
+    if (err) {
+      errorMsg.value = err
       uploadStatus.value = 'error'
       continue
     }
@@ -201,7 +200,12 @@ const openCropForPortfolio = (index: number) => {
   reader.readAsDataURL(item.file)
 }
 
-const onBannerCropped = (payload: { file: File; previewUrl: string }) => {
+const onBannerCropped = (file: File, previewUrl: string) => {
+  if (!file || !previewUrl) {
+    showCropperModal.value = false
+    cropTargetIndex.value = null
+    return
+  }
   if (cropTargetIndex.value !== null && portfolioImages.value[cropTargetIndex.value]) {
     const oldItem = portfolioImages.value[cropTargetIndex.value]
     if (oldItem.previewUrl.startsWith('blob:')) {
@@ -209,8 +213,8 @@ const onBannerCropped = (payload: { file: File; previewUrl: string }) => {
     }
     portfolioImages.value[cropTargetIndex.value] = {
       ...oldItem,
-      file: payload.file,
-      previewUrl: payload.previewUrl
+      file,
+      previewUrl
     }
   }
   showCropperModal.value = false
@@ -219,13 +223,9 @@ const onBannerCropped = (payload: { file: File; previewUrl: string }) => {
 
 // PDF handling
 const setPdfFile = (file: File) => {
-  if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-    errorMsg.value = 'กรุณาเลือกไฟล์เอกสารนามสกุล .PDF เท่านั้น'
-    uploadStatus.value = 'error'
-    return
-  }
-  if (file.size <= 0 || file.size > MAX_PDF_BYTES) {
-    errorMsg.value = 'ขนาดไฟล์เอกสาร PDF ต้องไม่เกิน 25 MB'
+  const err = validatePdfFile(file)
+  if (err) {
+    errorMsg.value = err
     uploadStatus.value = 'error'
     return
   }
@@ -317,9 +317,31 @@ const handleUpload = async () => {
   try {
     const primaryBannerFile = portfolioImages.value[0]?.file || null
 
+    let uploadedPortfolioItems: SavedPortfolioItem[] = []
+    if (portfolioPosts.value.length > 0) {
+      uploadedPortfolioItems = await Promise.all(
+        portfolioPosts.value.map(async (post) => {
+          const url = await sheetService.uploadBanner(post.file)
+          return {
+            url,
+            caption: post.caption,
+            orientation: post.orientation
+          }
+        })
+      )
+    }
+
+    let uploadedPosterUrl = ''
+    if (posterFile.value) {
+      uploadedPosterUrl = await sheetService.uploadBanner(posterFile.value)
+    }
+
+    const finalDescription =
+      appendPortfolioToDescription(buildDescriptionPayload(), uploadedPortfolioItems, uploadedPosterUrl) ?? undefined
+
     await uploadAndCreateSheet({
       sheet_name: formData.value.title_th.trim(),
-      description: buildDescriptionPayload(),
+      description: finalDescription,
       idprofessor: formData.value.idprofessor || null,
       idmajor: formData.value.idmajor,
       idacc,
@@ -336,7 +358,6 @@ const handleUpload = async () => {
   } catch (err: any) {
     console.error('Upload error:', err)
     errorMsg.value = err?.data?.statusMessage || err?.statusMessage || err?.message || 'เกิดข้อผิดพลาดในการบันทึกข้อมูลโครงการ'
-    useToast().error(errorMsg.value)
     uploadStatus.value = 'error'
   } finally {
     isUploading.value = false
@@ -364,25 +385,74 @@ const portfolioDraftCaption = ref('')
 const portfolioDraftFile = ref<File | null>(null)
 const portfolioDraftPreviewUrl = ref('')
 const portfolioPostInputRef = ref<HTMLInputElement | null>(null)
+const showPortfolioEditor = ref(false)
+
+// Optional Poster State (for home & catalog POSTER card)
+const posterInputRef = ref<HTMLInputElement | null>(null)
+const posterFile = ref<File | null>(null)
+const posterPreviewUrl = ref('')
+const showPosterEditor = ref(false)
+
+const onPosterFileSelected = (e: Event) => {
+  const target = e.target as HTMLInputElement
+  const file = target.files?.[0]
+  target.value = ''
+  if (!file) return
+  const err = validateImageFile(file, 'โปสเตอร์')
+  if (err) {
+    errorMsg.value = err
+    uploadStatus.value = 'error'
+    return
+  }
+  errorMsg.value = ''
+  posterFile.value = file
+  posterPreviewUrl.value = URL.createObjectURL(file)
+}
+
+const onPosterEdited = (payload: { file: File; previewUrl: string; orientation: 'portrait' | 'landscape' }) => {
+  showPosterEditor.value = false
+  if (payload.file.size > MAX_IMAGE_BYTES) {
+    errorMsg.value = `ไฟล์โปสเตอร์หลังปรับขนาดมีขนาด ${formatFileSize(payload.file.size)} เกินกำหนด (สูงสุด 5 MB)`
+    return
+  }
+  errorMsg.value = ''
+  posterFile.value = payload.file
+  posterPreviewUrl.value = payload.previewUrl
+}
+
+const clearPoster = () => {
+  posterFile.value = null
+  posterPreviewUrl.value = ''
+}
+
+const onPortfolioImageEdited = (payload: {
+  file: File
+  previewUrl: string
+  orientation: 'portrait' | 'landscape'
+}) => {
+  showPortfolioEditor.value = false
+  if (payload.file.size > MAX_IMAGE_BYTES) {
+    errorMsg.value = `ไฟล์รูปภาพหลังปรับขนาดมีขนาด ${formatFileSize(payload.file.size)} เกินกำหนด (สูงสุด 5 MB)`
+    return
+  }
+  errorMsg.value = ''
+  portfolioDraftFile.value = payload.file
+  portfolioDraftPreviewUrl.value = payload.previewUrl
+  portfolioDraftOrientation.value = payload.orientation
+}
 
 const onPortfolioPostFileSelected = (e: Event) => {
   const target = e.target as HTMLInputElement
   const file = target.files?.[0]
   if (!file) return
-  const ext = (file.name.split('.').pop() || '').toLowerCase()
-  const isValidMime = file.type ? ALLOWED_IMAGE_MIMES.includes(file.type.toLowerCase()) : true
-  if (!isValidMime || !ALLOWED_IMAGE_EXTS.includes(ext)) {
-    errorMsg.value = 'กรุณาเลือกไฟล์รูปภาพนามสกุล .jpg, .png หรือ .webp เท่านั้น'
+  const err = validateImageFile(file, 'รูปภาพผลงาน')
+  if (err) {
+    errorMsg.value = err
     uploadStatus.value = 'error'
     target.value = ''
     return
   }
-  if (file.size <= 0 || file.size > MAX_BANNER_BYTES) {
-    errorMsg.value = 'ขนาดไฟล์รูปภาพต้องไม่เกิน 5 MB'
-    uploadStatus.value = 'error'
-    target.value = ''
-    return
-  }
+  errorMsg.value = ''
   portfolioDraftFile.value = file
   portfolioDraftPreviewUrl.value = URL.createObjectURL(file)
   target.value = ''
@@ -653,6 +723,9 @@ useHead({
                       alt="Cover Preview"
                       class="w-full h-full object-cover"
                     />
+                    <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-extrabold shadow-sm">
+                      ภาพหน้าปก / โปสเตอร์หลัก
+                    </span>
                     <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-[10px] font-bold text-slate-950 shadow-xs">
                       หน้าปก 16:9
                     </span>
@@ -837,11 +910,14 @@ useHead({
                     ]"
                   >
                     <template v-if="!portfolioDraftPreviewUrl">
-                      <div class="flex items-center gap-3 text-slate-500">
-                        <div class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center">
-                          <Plus class="w-4 h-4 text-slate-600" />
+                      <div class="flex flex-col items-center gap-1.5 text-slate-500 text-center">
+                        <div class="flex items-center gap-3">
+                          <div class="w-9 h-9 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center">
+                            <Plus class="w-4 h-4 text-slate-600" />
+                          </div>
+                          <span class="text-xs sm:text-sm font-semibold">เพิ่มรูปภาพผลงาน</span>
                         </div>
-                        <span class="text-xs sm:text-sm font-semibold">เพิ่มรูปภาพผลงาน</span>
+                        <span class="text-[11px] text-slate-400">รองรับไฟล์ .JPG, .PNG, .WEBP ขนาดไม่เกิน 5 MB</span>
                       </div>
                     </template>
 
@@ -857,6 +933,15 @@ useHead({
                           alt="Portfolio draft preview"
                           class="w-full h-full object-cover"
                         />
+                        <button
+                          type="button"
+                          @click.stop="showPortfolioEditor = true"
+                          class="absolute bottom-2 left-2 px-2.5 py-1 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white text-[11px] font-bold flex items-center gap-1 shadow-md transition cursor-pointer backdrop-blur-xs"
+                          title="หมุนและปรับขนาดรูปภาพ"
+                        >
+                          <Crop class="w-3 h-3 text-amber-400" />
+                          <span>หมุน / ปรับขนาด</span>
+                        </button>
                         <button
                           type="button"
                           @click.stop="portfolioDraftFile = null; portfolioDraftPreviewUrl = ''"
@@ -889,28 +974,28 @@ useHead({
                 </div>
 
                 <!-- Posted Portfolio Items -->
-                <div v-if="portfolioPosts.length > 0" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div v-if="portfolioPosts.length > 0" class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 items-start">
                   <div
                     v-for="(post, idx) in portfolioPosts"
                     :key="post.id"
-                    class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs flex flex-col"
+                    class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs flex flex-col max-w-[220px]"
                   >
-                    <div class="relative bg-slate-900" :class="post.orientation === 'portrait' ? 'aspect-[3/4]' : 'aspect-video'">
+                    <div class="relative bg-slate-900" :class="post.orientation === 'portrait' ? 'aspect-[3/4] max-h-52' : 'aspect-video'">
                       <img :src="post.previewUrl" class="w-full h-full object-cover" />
                       <button
                         type="button"
                         @click="removePortfolioPost(idx)"
-                        class="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white flex items-center justify-center shadow cursor-pointer"
+                        class="absolute top-2 right-2 w-6 h-6 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white flex items-center justify-center shadow cursor-pointer"
                         title="ลบโพสต์"
                       >
-                        <X class="w-3.5 h-3.5" />
+                        <X class="w-3 h-3" />
                       </button>
                     </div>
-                    <div class="p-3.5 space-y-1">
+                    <div class="p-2.5 space-y-1">
                       <span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-[10px] font-bold text-slate-600">
                         {{ post.orientation === 'portrait' ? 'แนวตั้ง' : 'แนวนอน' }}
                       </span>
-                      <p v-if="post.caption" class="text-xs text-slate-700 leading-relaxed">
+                      <p v-if="post.caption" class="text-[11px] text-slate-700 leading-relaxed line-clamp-2">
                         {{ post.caption }}
                       </p>
                     </div>
@@ -986,6 +1071,79 @@ useHead({
                   {{ (selectedPdfFile.size / 1024 / 1024).toFixed(1) }} MB • อัปโหลดแล้ว
                 </p>
               </div>
+
+              <!-- Optional Poster Management -->
+              <div class="pt-4 mt-4 border-t border-slate-200/80 space-y-2.5">
+                <label class="block text-xs sm:text-sm font-bold text-slate-800">
+                  โปสเตอร์แสดงหน้าแรก (ไม่บังคับ)
+                </label>
+                <input
+                  ref="posterInputRef"
+                  type="file"
+                  class="hidden"
+                  accept="image/jpeg,image/png,image/webp"
+                  @change="onPosterFileSelected"
+                />
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 flex flex-col items-center text-center gap-2.5">
+                  <div
+                    v-if="posterPreviewUrl"
+                    class="relative w-32 aspect-[3/4] rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-2xs"
+                  >
+                    <img
+                      :src="posterPreviewUrl"
+                      alt="Poster preview"
+                      class="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div
+                    v-else
+                    class="w-11 h-11 rounded-full bg-white border border-slate-200 shadow-2xs flex items-center justify-center text-slate-400"
+                  >
+                    <ImageIcon class="w-5 h-5" />
+                  </div>
+                  <span
+                    :class="[
+                      'px-2.5 py-0.5 rounded-full text-[10px] font-bold border',
+                      posterPreviewUrl
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                    ]"
+                  >
+                    {{ posterPreviewUrl ? 'กำลังใช้โปสเตอร์ที่อัปโหลดเอง' : 'กำลังใช้ปกเล่มโครงงานอัตโนมัติ (ไม่บังคับอัปโหลด)' }}
+                  </span>
+                  <p class="text-[11px] text-slate-400 leading-tight">
+                    รองรับ .JPG, .PNG, .WEBP ไม่เกิน 5 MB
+                  </p>
+                  <div class="flex flex-wrap items-center justify-center gap-1.5 w-full">
+                    <button
+                      type="button"
+                      @click="posterInputRef?.click()"
+                      class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-amber-400 text-xs font-bold text-slate-700 transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+                    >
+                      <ImageIcon class="w-3.5 h-3.5" />
+                      <span>{{ posterPreviewUrl ? 'เปลี่ยนโปสเตอร์' : 'อัปโหลดโปสเตอร์' }}</span>
+                    </button>
+                    <button
+                      v-if="posterPreviewUrl"
+                      type="button"
+                      @click="showPosterEditor = true"
+                      class="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+                    >
+                      <Crop class="w-3.5 h-3.5 text-amber-400" />
+                      <span>หมุน / ปรับขนาด</span>
+                    </button>
+                    <button
+                      v-if="posterPreviewUrl"
+                      type="button"
+                      @click="clearPoster"
+                      class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-transparent text-xs font-bold transition cursor-pointer flex items-center gap-1"
+                    >
+                      <X class="w-3.5 h-3.5" />
+                      <span>ใช้ปกอัตโนมัติ</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1026,6 +1184,24 @@ useHead({
       :image-src="rawCropDataUrl"
       @crop="onBannerCropped"
       @cancel="showCropperModal = false"
+    />
+
+    <!-- Portfolio Image Rotate & Resize Modal -->
+    <ImageEditorModal
+      v-if="showPortfolioEditor && portfolioDraftPreviewUrl"
+      :image-src="portfolioDraftPreviewUrl"
+      :initial-orientation="portfolioDraftOrientation"
+      @save="onPortfolioImageEdited"
+      @cancel="showPortfolioEditor = false"
+    />
+
+    <!-- Poster Rotate & Resize Modal -->
+    <ImageEditorModal
+      v-if="showPosterEditor && posterPreviewUrl"
+      :image-src="posterPreviewUrl"
+      initial-orientation="portrait"
+      @save="onPosterEdited"
+      @cancel="showPosterEditor = false"
     />
   </div>
 </template>

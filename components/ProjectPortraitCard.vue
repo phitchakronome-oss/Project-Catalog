@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { FileText, Sparkles } from 'lucide-vue-next'
 import ThesisCover from '~/components/ThesisCover.vue'
 import { useLanguage } from '~/composables/useLanguage'
+import { parsePortfolioFromDescription } from '~/utils/portfolioMeta'
 import type { Sheet } from '~/model'
 
 const { currentLang } = useLanguage()
@@ -19,35 +20,37 @@ const props = withDefaults(
   }
 )
 
-const authorName = computed(() => {
-  const acc = props.sheet?.Account
-  if (acc?.name || acc?.surname) {
-    return `${acc.name || ''} ${acc.surname || ''}`.trim()
-  }
-  return currentLang.value === 'en' ? 'Science & Tech Student' : 'นักศึกษาคณะวิทยาศาสตร์ฯ'
-})
+const posterImageSrc = computed(() => {
+  // 1. Dedicated poster URL from description tag [POSTER_URL]
+  const parsed = parsePortfolioFromDescription(props.sheet?.description)
+  if (parsed.posterUrl) return parsed.posterUrl
 
-const hasCoverImage = computed(() => {
+  // 2. Custom uploaded cover/poster image in sheet_cover
   const cover = props.sheet?.sheet_cover?.trim() || ''
-  return Boolean(
+  if (
     cover &&
-      !cover.startsWith('preset:') &&
-      (cover.startsWith('http://') ||
-        cover.startsWith('https://') ||
-        cover.startsWith('data:image/') ||
-        cover.startsWith('/'))
-  )
+    !cover.startsWith('preset:') &&
+    (cover.startsWith('http://') ||
+      cover.startsWith('https://') ||
+      cover.startsWith('data:image/') ||
+      cover.startsWith('/'))
+  ) {
+    return cover
+  }
+
+  // 3. First portfolio image (if any)
+  if (parsed.items.length > 0 && parsed.items[0]?.url) {
+    return parsed.items[0].url
+  }
+
+  return ''
 })
 
-// Only render as POSTER when the user actually uploaded a custom cover image
-const isPoster = computed(() => hasCoverImage.value)
+// Render as POSTER when there is an uploaded poster, custom cover, or portfolio image
+const isPoster = computed(() => Boolean(posterImageSrc.value))
 
 const posterBadgeBg = computed(() => {
   return props.posterColor === 'purple' ? 'bg-[#582C83]' : 'bg-amber-500'
-})
-
-const posterImageSrc = computed(() => {
-  return props.sheet?.sheet_cover || ''
 })
 
 const barcodeNumber = computed(() => {
@@ -89,7 +92,7 @@ const barcodeNumber = computed(() => {
       <!-- Case 2: เล่มโครงงาน (Hardcover Thesis) -->
       <template v-else>
         <div class="w-full h-full relative">
-          <ThesisCover :sheet="sheet" size="sm" />
+          <ThesisCover :sheet="sheet" size="sm" :force-book-style="true" />
 
           <!-- Top-Left เล่มโครงงาน Badge -->
           <div class="absolute top-2.5 left-2.5 z-10">
@@ -114,7 +117,7 @@ const barcodeNumber = computed(() => {
       <div class="absolute inset-0 rounded-2xl sm:rounded-3xl ring-1 ring-inset ring-black/5 pointer-events-none" />
     </div>
 
-    <!-- Details Below Card (Title & Author) -->
+    <!-- Details Below Card (Title only) -->
     <div class="pt-2.5 flex-1 flex flex-col justify-start">
       <h3
         class="font-heading font-bold text-xs sm:text-[13px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug line-clamp-2"
@@ -122,9 +125,6 @@ const barcodeNumber = computed(() => {
       >
         {{ sheet.sheet_name }}
       </h3>
-      <p class="text-[11px] text-slate-400 font-normal mt-0.5 truncate">
-        {{ authorName }}
-      </p>
     </div>
   </NuxtLink>
 </template>

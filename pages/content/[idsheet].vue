@@ -28,6 +28,7 @@ import {
   resolveBannerForSheet
 } from '~/utils/projectBanners'
 import { getLocalizedMajorName, getLocalizedProfessorName } from '~/utils/academicConstants'
+import { parsePortfolioFromDescription, appendPortfolioToDescription } from '~/utils/portfolioMeta'
 
 const route = useRoute()
 const idsheet = computed(() => route.params.idsheet as string)
@@ -35,6 +36,7 @@ const idsheet = computed(() => route.params.idsheet as string)
 const { currentSheet: sheet, loading, fetchSheetDetail, updateSheetBanner, deleteSheet } = useSheets()
 const { currentUser, checkAuth } = useAuth()
 const { currentLang } = useLanguage()
+const hasLoadedDetail = ref<boolean>(false)
 
 // Active tab matching Figma: 'abstract' | 'picture'
 const activeTab = ref<'abstract' | 'picture'>('abstract')
@@ -139,30 +141,69 @@ const departmentName = computed(() => {
   )
 })
 
+const parsedProjectMeta = computed(() => {
+  const { cleanDescription } = parsePortfolioFromDescription(sheet.value?.description)
+  if (!cleanDescription) {
+    return {
+      titleEn: '',
+      year: '',
+      authors: [] as string[],
+      abstractBody: ''
+    }
+  }
+
+  let titleEn = ''
+  let year = ''
+  let authors: string[] = []
+  const bodyLines: string[] = []
+
+  for (const line of cleanDescription.split('\n')) {
+    const trimmed = line.trim()
+    if (trimmed.startsWith('ชื่อโครงการภาษาอังกฤษ:')) {
+      titleEn = trimmed.replace('ชื่อโครงการภาษาอังกฤษ:', '').trim()
+    } else if (trimmed.startsWith('ปีการศึกษา:')) {
+      year = trimmed.replace('ปีการศึกษา:', '').trim()
+    } else if (trimmed.startsWith('ผู้จัดทำโครงการ:')) {
+      authors = trimmed
+        .replace('ผู้จัดทำโครงการ:', '')
+        .split(',')
+        .map((s) => cleanText(s))
+        .filter(Boolean)
+    } else {
+      bodyLines.push(line)
+    }
+  }
+
+  return {
+    titleEn,
+    year,
+    authors,
+    abstractBody: bodyLines.join('\n').trim()
+  }
+})
+
+const displayAuthors = computed(() => {
+  if (parsedProjectMeta.value.authors.length > 0) {
+    return parsedProjectMeta.value.authors
+  }
+  return [authorName.value]
+})
+
 const formattedDescription = computed(() => {
-  const desc = sheet.value?.description || ''
-  if (!desc) {
+  const body = parsedProjectMeta.value.abstractBody
+  if (!body) {
     return currentLang.value === 'en'
       ? 'No abstract description provided for this project. Please open the original PDF document on the right to view the full report.'
       : 'ไม่มีคำอธิบายบทคัดย่อเพิ่มเติมสำหรับเอกสารโครงงานนี้ สามารถเปิดดูรายละเอียดและเนื้อหาฉบับเต็มได้จากปุ่ม PDF ด้านขวามือ'
   }
-  if (currentLang.value !== 'en') return desc
-  return desc
-    .split('\n')
-    .map((line) => {
-      const trimmed = line.trim()
-      if (trimmed.startsWith('ชื่อโครงการภาษาอังกฤษ:')) {
-        return line.replace('ชื่อโครงการภาษาอังกฤษ:', 'English Title:')
-      }
-      if (trimmed.startsWith('ปีการศึกษา:')) {
-        return line.replace('ปีการศึกษา:', 'Academic Year:')
-      }
-      if (trimmed.startsWith('ผู้จัดทำโครงการ:')) {
-        return line.replace('ผู้จัดทำโครงการ:', 'Authors:')
-      }
-      return line
-    })
-    .join('\n')
+  return body
+})
+
+const abstractParagraphs = computed(() => {
+  return formattedDescription.value
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
 })
 
 const buddhistYear = computed(() => {
@@ -174,16 +215,32 @@ const buddhistYear = computed(() => {
 })
 
 const galleryImages = computed(() => {
+  const { items: portfolioItems } = parsePortfolioFromDescription(sheet.value?.description)
+  const defaultAlt =
+    sheet.value?.sheet_name ||
+    (currentLang.value === 'en' ? 'Project Featured Image' : 'ภาพประกอบโครงงาน')
+
+  const images: Array<{
+    src: string
+    alt: string
+    caption?: string
+    orientation?: 'portrait' | 'landscape'
+  }> = portfolioItems.map((item) => ({
+    src: item.url,
+    alt: item.caption || defaultAlt,
+    caption: item.caption || '',
+    orientation: item.orientation
+  }))
+
   const banner = resolveBannerForSheet(sheet.value)
-  if (!banner.isCustom || !banner.imageUrl) {
-    return []
-  }
-  return [
-    {
+  if (banner.isCustom && banner.imageUrl && !images.some((img) => img.src === banner.imageUrl)) {
+    images.push({
       src: banner.imageUrl,
-      alt: sheet.value?.sheet_name || (currentLang.value === 'en' ? 'Project Featured Image' : 'ภาพประกอบโครงงาน')
-    }
-  ]
+      alt: defaultAlt
+    })
+  }
+
+  return images
 })
 
 const triggerBannerFileSelect = () => {
@@ -208,19 +265,20 @@ const onBannerFileSelected = (e: Event) => {
   target.value = ''
 }
 
-const onBannerCropped = async (payload: { file: File; previewUrl: string }) => {
+const onBannerCropped = async (file: File, _previewUrl?: string) => {
   showCropperModal.value = false
-  if (!sheet.value?.idsheet || !canEditSheet.value) return
+  if (!sheet.value?.idsheet || !canEditSheet.value || !file) return
 
   isSavingBanner.value = true
   try {
-    await updateSheetBanner(sheet.value.idsheet, payload.file, null)
+    await updateSheetBanner(sheet.value.idsheet, file, null)
     bannerSavedNotice.value = true
     setTimeout(() => {
       bannerSavedNotice.value = false
     }, 3000)
   } catch (err) {
     console.error('Failed to update banner:', err)
+    useToast().error(currentLang.value === 'en' ? 'Failed to update banner' : 'ไม่สามารถอัปเดตแบนเนอร์ได้')
   } finally {
     isSavingBanner.value = false
   }
@@ -280,12 +338,20 @@ const handleShareLink = async () => {
   }
 }
 
-onMounted(async () => {
-  await checkAuth()
-  if (idsheet.value) {
-    await Promise.all([fetchSheetDetail(idsheet.value), loadFavoriteStatus()])
+const loadDetailPage = async () => {
+  hasLoadedDetail.value = false
+  try {
+    await Promise.all([
+      checkAuth(),
+      idsheet.value ? fetchSheetDetail(idsheet.value) : Promise.resolve(null),
+      idsheet.value ? loadFavoriteStatus() : Promise.resolve()
+    ])
+  } finally {
+    hasLoadedDetail.value = true
   }
-})
+}
+
+onMounted(loadDetailPage)
 
 useHead({
   title: computed(() =>
@@ -298,9 +364,13 @@ useHead({
 
 <template>
   <div class="min-h-screen bg-white font-sans pb-24 text-slate-900">
-    <!-- Loading State -->
-    <div v-if="loading" class="bg-[#F4F4F5] border-b border-slate-200 animate-pulse">
+    <!-- Loading State (shown during initial SSR/hydration and while fetching) -->
+    <div v-if="loading || !hasLoadedDetail" class="bg-[#F4F4F5] border-b border-slate-200 animate-pulse">
       <div class="max-w-6xl mx-auto px-4 sm:px-8 py-10">
+        <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-5">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping" />
+          <span>{{ currentLang === 'en' ? 'Loading project details...' : 'กำลังโหลดข้อมูลโครงงาน...' }}</span>
+        </div>
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div class="lg:col-span-6 space-y-4">
             <div class="h-9 bg-slate-200 rounded-xl w-4/5" />
@@ -365,13 +435,21 @@ useHead({
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             <!-- LEFT (PC) / SECOND (Mobile): Title, Authors, Faculty Metadata -->
             <div class="lg:col-span-6 space-y-5 order-2 lg:order-1">
-              <h1 class="font-heading text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-slate-900 leading-snug tracking-tight">
-                {{ sheet.sheet_name || (currentLang === 'en' ? 'Science and Technology Project' : 'โครงงานวิทยาศาสตร์และเทคโนโลยี') }}
-              </h1>
+              <div class="space-y-1.5">
+                <h1 class="font-heading text-2xl sm:text-3xl lg:text-[32px] font-extrabold text-slate-900 leading-snug tracking-tight">
+                  {{ sheet.sheet_name || (currentLang === 'en' ? 'Science and Technology Project' : 'โครงงานวิทยาศาสตร์และเทคโนโลยี') }}
+                </h1>
+                <p
+                  v-if="parsedProjectMeta.titleEn"
+                  class="text-sm sm:text-base font-semibold text-slate-500 leading-snug"
+                >
+                  {{ parsedProjectMeta.titleEn }}
+                </p>
+              </div>
 
               <!-- Author(s) -->
               <div class="text-sm text-slate-500 space-y-1 font-medium">
-                <p>{{ authorName }}</p>
+                <p v-for="(author, idx) in displayAuthors" :key="idx">{{ author }}</p>
               </div>
 
               <!-- Structured Metadata -->
@@ -394,7 +472,7 @@ useHead({
                 </p>
                 <p>
                   <span class="text-slate-500">{{ currentLang === 'en' ? 'Academic Year :' : 'ปีการศึกษา :' }}</span>
-                  <span class="text-slate-600 font-medium ml-1">{{ buddhistYear }}</span>
+                  <span class="text-slate-600 font-medium ml-1">{{ parsedProjectMeta.year || buddhistYear }}</span>
                 </p>
               </div>
             </div>
@@ -530,8 +608,14 @@ useHead({
                 {{ currentLang === 'en' ? 'Abstract' : 'บทคัดย่อ' }}
               </h2>
 
-              <div class="text-sm sm:text-[15px] text-slate-700 leading-[1.9] whitespace-pre-line">
-                {{ formattedDescription }}
+              <div class="space-y-4 text-sm sm:text-[15px] text-slate-700 leading-[1.95] whitespace-pre-line">
+                <p
+                  v-for="(para, idx) in abstractParagraphs"
+                  :key="idx"
+                  :class="parsedProjectMeta.abstractBody ? 'indent-6 sm:indent-8 text-justify sm:text-left' : 'text-slate-500'"
+                >
+                  {{ para }}
+                </p>
               </div>
             </div>
 
@@ -557,27 +641,41 @@ useHead({
                 </p>
               </div>
 
-              <!-- Uploaded Pictures Grid -->
+              <!-- Uploaded Pictures (Masonry so landscape cards never stretch to match portrait height) -->
               <div
                 v-else
                 :class="[
-                  'grid gap-4',
-                  galleryImages.length === 1 ? 'grid-cols-1 max-w-2xl mx-auto' : 'grid-cols-1 sm:grid-cols-2'
+                  galleryImages.length === 1
+                    ? 'max-w-md mx-auto'
+                    : 'columns-1 sm:columns-2 gap-4'
                 ]"
               >
-                <button
+                <div
                   v-for="(img, idx) in galleryImages"
                   :key="idx"
-                  type="button"
-                  @click="lightboxImage = img"
-                  class="group relative rounded-2xl overflow-hidden aspect-[16/10] w-full bg-slate-100 shadow-xs hover:shadow-md transition cursor-pointer"
+                  class="break-inside-avoid mb-4 rounded-2xl overflow-hidden bg-white border border-slate-200/80 shadow-xs hover:shadow-md transition flex flex-col"
                 >
-                  <img
-                    :src="img.src"
-                    :alt="img.alt"
-                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                </button>
+                  <button
+                    type="button"
+                    @click="lightboxImage = img"
+                    :class="[
+                      'group relative w-full bg-slate-100 overflow-hidden cursor-pointer',
+                      img.orientation === 'portrait' ? 'aspect-[4/5]' : 'aspect-[16/10]'
+                    ]"
+                  >
+                    <img
+                      :src="img.src"
+                      :alt="img.alt"
+                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+                  </button>
+                  <p
+                    v-if="img.caption"
+                    class="px-4 py-3 text-xs sm:text-sm text-slate-700 leading-relaxed bg-white border-t border-slate-100"
+                  >
+                    {{ img.caption }}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -589,9 +687,9 @@ useHead({
                 {{ currentLang === 'en' ? 'Project' : 'เล่มโครงงาน' }}
               </h2>
 
-              <!-- Realistic Thesis Cover -->
+              <!-- Realistic Thesis Cover (Always keeps classic hardcover book style) -->
               <div class="group rounded-2xl overflow-hidden shadow-md">
-                <ThesisCover :sheet="sheet" size="lg" />
+                <ThesisCover :sheet="sheet" size="lg" :force-book-style="true" />
               </div>
 
               <!-- Project Title Caption Below Cover -->

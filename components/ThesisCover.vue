@@ -6,19 +6,36 @@ const props = withDefaults(
   defineProps<{
     sheet: Sheet
     size?: 'sm' | 'lg'
+    forceBookStyle?: boolean
   }>(),
   {
-    size: 'lg'
+    size: 'lg',
+    forceBookStyle: false
   }
 )
 
-const authorName = computed(() => {
+const authorsList = computed<string[]>(() => {
+  const desc = props.sheet?.description || ''
+  for (const rawLine of desc.split('\n')) {
+    const line = rawLine.trim()
+    if (line.startsWith('ผู้จัดทำโครงการ:')) {
+      const rawMembers = line.replace('ผู้จัดทำโครงการ:', '').trim()
+      const parsed = rawMembers
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      if (parsed.length > 0) return parsed
+    }
+  }
   const acc = props.sheet?.Account
   if (acc?.name || acc?.surname) {
-    return `${acc.name || ''} ${acc.surname || ''}`.trim()
+    const full = `${acc.name || ''} ${acc.surname || ''}`.trim()
+    if (full) return [full]
   }
-  return 'นักศึกษาคณะวิทยาศาสตร์ฯ'
+  return ['นักศึกษาคณะวิทยาศาสตร์ฯ']
 })
+
+const authorName = computed(() => authorsList.value.join(', '))
 
 const majorName = computed(() => {
   return props.sheet?.Major?.major_name || 'สาขาวิชาวิทยาการคอมพิวเตอร์'
@@ -43,6 +60,7 @@ const callCode = computed(() => {
 })
 
 const hasCustomCover = computed(() => {
+  if (props.forceBookStyle) return false
   const cover = props.sheet?.sheet_cover?.trim() || ''
   return Boolean(
     cover &&
@@ -142,15 +160,25 @@ const hasCustomCover = computed(() => {
             </span>
           </div>
 
-          <!-- Author Name -->
-          <div :class="size === 'sm' ? 'pt-0.5' : 'pt-1.5'">
+          <!-- Author Name(s) - Each author on their own line -->
+          <div :class="[size === 'sm' ? 'pt-0.5 space-y-0.5' : 'pt-1.5 space-y-1', 'w-full flex flex-col items-center']">
             <p
+              v-for="(author, idx) in authorsList.slice(0, 5)"
+              :key="idx"
               :class="[
-                'font-semibold text-[#EAD09D] line-clamp-1',
-                size === 'sm' ? 'text-[6.5px]' : 'text-[9.5px]'
+                'font-semibold text-[#EAD09D] tracking-normal leading-tight truncate max-w-[95%]',
+                size === 'sm'
+                  ? (authorsList.length > 2 ? 'text-[5.5px]' : 'text-[6.5px]')
+                  : (authorsList.length > 2 ? 'text-[8.5px]' : 'text-[9.5px]')
               ]"
             >
-              {{ authorName }}
+              {{ author }}
+            </p>
+            <p
+              v-if="authorsList.length > 5"
+              :class="size === 'sm' ? 'text-[5px] text-[#EAD09D]/75' : 'text-[7.5px] text-[#EAD09D]/75'"
+            >
+              และคณะ
             </p>
           </div>
         </div>

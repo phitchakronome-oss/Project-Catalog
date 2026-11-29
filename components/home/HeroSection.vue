@@ -36,6 +36,12 @@ const heroSearchRef = ref<HTMLElement | null>(null)
 const heroTagsRef = ref<HTMLElement | null>(null)
 const heroStatsRef = ref<HTMLElement | null>(null)
 const isClientMounted = ref<boolean>(false)
+const isDesktop = ref<boolean>(false)
+
+let desktopMediaQuery: MediaQueryList | null = null
+const updateDesktopMatch = (e?: MediaQueryListEvent) => {
+  isDesktop.value = e ? e.matches : Boolean(desktopMediaQuery?.matches)
+}
 
 const quickSearchTags = computed(() => [
   { label: t('hero.tag.cs'), to: '/project?major=M01' },
@@ -110,6 +116,9 @@ const handleClickOutside = (e: MouseEvent) => {
 onMounted(() => {
   if (import.meta.client) {
     isClientMounted.value = true
+    desktopMediaQuery = window.matchMedia('(min-width: 768px)')
+    updateDesktopMatch()
+    desktopMediaQuery.addEventListener('change', updateDesktopMatch)
     document.addEventListener('click', handleClickOutside)
 
     const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
@@ -148,6 +157,7 @@ onMounted(() => {
 onUnmounted(() => {
   if (import.meta.client) {
     document.removeEventListener('click', handleClickOutside)
+    desktopMediaQuery?.removeEventListener('change', updateDesktopMatch)
   }
   if (debounceTimer) clearTimeout(debounceTimer)
 })
@@ -164,10 +174,10 @@ onUnmounted(() => {
       />
     </div>
 
-    <!-- Layer 2: Official RMUTP Science & Tech Video Background -->
+    <!-- Layer 2: Official RMUTP Science & Tech Video Background (Desktop only) -->
     <div
-      v-if="isClientMounted"
-      class="absolute inset-0 overflow-hidden pointer-events-none z-10 transform-gpu will-change-transform"
+      v-if="isClientMounted && isDesktop"
+      class="hidden md:block absolute inset-0 overflow-hidden pointer-events-none z-10 transform-gpu will-change-transform"
     >
       <iframe
         class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[177.78vh] min-w-full min-h-[56.25vw] h-[56.25vw] max-w-none pointer-events-none scale-110"

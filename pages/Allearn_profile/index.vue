@@ -23,7 +23,10 @@ import EditProjectModal from '~/components/EditProjectModal.vue'
 import ManageCollaboratorsModal from '~/components/ManageCollaboratorsModal.vue'
 import BannerCropperModal from '~/components/BannerCropperModal.vue'
 import SheetGrid from '~/components/SheetGrid.vue'
+import { resolveBannerForSheet } from '~/utils/projectBanners'
 import type { Account, Sheet } from '~/model'
+
+const hasCustomPoster = (sheet: Sheet) => resolveBannerForSheet(sheet).isCustom
 
 definePageMeta({
   middleware: 'auth'
@@ -338,13 +341,25 @@ useHead({
               @click="triggerPosterSelect(sheet)"
               title="คลิกเพื่ออัปโหลดหรือเปลี่ยนโปสเตอร์"
             >
+              <!-- Saving Overlay -->
+              <div
+                v-if="isSavingPoster && targetSheetForPoster?.idsheet === sheet.idsheet"
+                class="absolute inset-0 z-20 bg-slate-950/70 backdrop-blur-[1px] flex flex-col items-center justify-center text-white text-center p-2"
+              >
+                <div class="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin mb-1.5" />
+                <span class="text-[11px] font-bold">กำลังอัปโหลด...</span>
+              </div>
+
               <!-- Case A: Sheet already has custom banner/cover -->
-              <template v-if="sheet.sheet_cover">
+              <template v-if="hasCustomPoster(sheet)">
                 <img
-                  :src="sheet.sheet_cover"
+                  :src="sheet.sheet_cover!"
                   alt="Poster"
                   class="w-full h-full object-cover transition group-hover:scale-105"
                 />
+                <span class="absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md bg-amber-500 text-white text-[10px] font-extrabold shadow-xs">
+                  โปสเตอร์
+                </span>
                 <div class="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-center p-2 backdrop-blur-[1px]">
                   <Camera class="w-5 h-5 text-amber-400 mb-1" />
                   <span class="text-[11px] font-bold">เปลี่ยนโปสเตอร์</span>
@@ -361,7 +376,7 @@ useHead({
                     อัปโหลดโปสเตอร์
                   </span>
                   <span class="text-[10px] text-slate-400 mt-1 uppercase font-medium">
-                    PNG, JPG, PDF
+                    PNG, JPG, WEBP
                   </span>
                 </div>
               </template>
@@ -399,17 +414,7 @@ useHead({
                   <span>แก้ไขข้อมูล</span>
                 </button>
 
-                <!-- Button 2: อัปเดตไฟล์ฉบับแก้ไข -->
-                <button
-                  type="button"
-                  @click="openEditProject(sheet)"
-                  class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-medium text-xs sm:text-sm transition shadow-2xs cursor-pointer flex items-center gap-1.5"
-                >
-                  <Upload class="w-3.5 h-3.5" />
-                  <span>อัปเดตไฟล์ฉบับแก้ไข</span>
-                </button>
-
-                <!-- Button 3: จัดการสิทธิ์ผู้ร่วมโครงงาน -->
+                <!-- Button 2: จัดการสิทธิ์ผู้ร่วมโครงงาน -->
                 <button
                   type="button"
                   @click="openManageCollaborators(sheet)"
