@@ -4,6 +4,7 @@ import { FileText, Sparkles } from 'lucide-vue-next'
 import ThesisCover from '~/components/ThesisCover.vue'
 import { useLanguage } from '~/composables/useLanguage'
 import { parsePortfolioFromDescription } from '~/utils/portfolioMeta'
+import { shortMajorName } from '~/utils/projectFormatters'
 import type { Sheet } from '~/model'
 
 const { currentLang } = useLanguage()
@@ -19,6 +20,10 @@ const props = withDefaults(
     posterColor: 'amber'
   }
 )
+
+const majorLabel = computed(() => {
+  return shortMajorName(props.sheet?.Major?.major_name, currentLang.value)
+})
 
 const posterImageSrc = computed(() => {
   // 1. Dedicated poster URL from description tag [POSTER_URL]
@@ -117,7 +122,7 @@ const barcodeNumber = computed(() => {
       <div class="absolute inset-0 rounded-2xl sm:rounded-3xl ring-1 ring-inset ring-black/5 pointer-events-none" />
     </div>
 
-    <!-- Details Below Card (Title only) -->
+    <!-- Details Below Card (Title + Major) -->
     <div class="pt-2.5 flex-1 flex flex-col justify-start">
       <h3
         class="font-heading font-bold text-xs sm:text-[13px] text-slate-900 group-hover:text-amber-600 transition-colors leading-snug line-clamp-2"
@@ -125,6 +130,9 @@ const barcodeNumber = computed(() => {
       >
         {{ sheet.sheet_name }}
       </h3>
+      <p class="text-[11px] text-slate-500 font-medium mt-1 line-clamp-1">
+        {{ majorLabel }}
+      </p>
     </div>
   </NuxtLink>
 </template>
