@@ -789,62 +789,49 @@ useHead({
       <nav
         v-if="!loading && totalPages > 1"
         aria-label="Pagination"
-        class="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white rounded-2xl border border-slate-200/80 px-4 sm:px-6 py-3.5 shadow-sm"
+        class="mt-10 flex items-center justify-center gap-1.5 sm:gap-2"
       >
-        <p class="text-xs font-semibold text-slate-500">
-          <span v-if="currentLang === 'en'">
-            Page <strong class="text-slate-900 font-extrabold">{{ currentPage }}</strong> of {{ totalPages }}
-            ({{ filteredProjects.length }} projects)
-          </span>
-          <span v-else>
-            หน้า <strong class="text-slate-900 font-extrabold">{{ currentPage }}</strong> จาก {{ totalPages }}
-            (ทั้งหมด {{ filteredProjects.length }} รายการ)
-          </span>
-        </p>
+        <button
+          type="button"
+          :disabled="currentPage <= 1"
+          @click="goToPage(currentPage - 1)"
+          class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center transition shadow-2xs cursor-pointer text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Previous page"
+        >
+          <ChevronLeft class="w-3.5 h-3.5" />
+        </button>
 
-        <div class="flex items-center gap-1.5 flex-wrap justify-center">
-          <button
-            type="button"
-            :disabled="currentPage <= 1"
-            @click="goToPage(currentPage - 1)"
-            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+        <template v-for="(p, idx) in visiblePages" :key="`pg-${idx}-${p}`">
+          <span
+            v-if="p === 'ellipsis'"
+            class="text-slate-400 text-xs px-1 select-none"
           >
-            <ChevronLeft class="w-4 h-4" />
-            <span class="hidden sm:inline">{{ currentLang === 'en' ? 'Prev' : 'ก่อนหน้า' }}</span>
-          </button>
-
-          <template v-for="(p, idx) in visiblePages" :key="`pg-${idx}-${p}`">
-            <span
-              v-if="p === 'ellipsis'"
-              class="px-2 py-1 text-xs font-bold text-slate-400 select-none"
-            >
-              ...
-            </span>
-            <button
-              v-else
-              type="button"
-              @click="goToPage(p)"
-              :class="[
-                'min-w-[34px] h-[34px] px-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer',
-                p === currentPage
-                  ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/25'
-                  : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
-              ]"
-            >
-              {{ p }}
-            </button>
-          </template>
-
+            ...
+          </span>
           <button
+            v-else
             type="button"
-            :disabled="currentPage >= totalPages"
-            @click="goToPage(currentPage + 1)"
-            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+            @click="goToPage(p)"
+            :class="[
+              'w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center transition cursor-pointer',
+              p === currentPage
+                ? 'bg-amber-400 text-slate-900 shadow-xs'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            ]"
           >
-            <span class="hidden sm:inline">{{ currentLang === 'en' ? 'Next' : 'ถัดไป' }}</span>
-            <ChevronRight class="w-4 h-4" />
+            {{ p }}
           </button>
-        </div>
+        </template>
+
+        <button
+          type="button"
+          :disabled="currentPage >= totalPages"
+          @click="goToPage(currentPage + 1)"
+          class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center transition shadow-2xs cursor-pointer text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+          aria-label="Next page"
+        >
+          <ChevronRight class="w-3.5 h-3.5" />
+        </button>
       </nav>
     </main>
   </div>
