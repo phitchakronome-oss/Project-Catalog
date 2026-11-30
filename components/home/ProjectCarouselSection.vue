@@ -153,56 +153,5 @@ const goToPage = (page: number) => {
       </Swiper>
     </div>
 
-    <!-- Pagination Bar -->
-    <div v-if="totalPages > 1" class="flex items-center justify-center gap-1.5 sm:gap-2 mt-8 sm:mt-10">
-      <button
-        type="button"
-        @click="prevSlide"
-        class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center transition shadow-2xs cursor-pointer text-xs"
-        aria-label="Previous page"
-      >
-        <ChevronLeft class="w-3.5 h-3.5" />
-      </button>
-
-      <button
-        v-for="p in Math.min(4, totalPages)"
-        :key="`page-${p}`"
-        type="button"
-        @click="goToPage(p)"
-        :class="[
-          'w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center transition cursor-pointer',
-          currentPage === p
-            ? 'bg-amber-400 text-slate-900 shadow-xs'
-            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-        ]"
-      >
-        {{ p }}
-      </button>
-
-      <template v-if="totalPages > 4">
-        <span class="text-slate-400 text-xs px-1 select-none">...</span>
-        <button
-          type="button"
-          @click="goToPage(totalPages)"
-          :class="[
-            'w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center transition cursor-pointer',
-            currentPage === totalPages
-              ? 'bg-amber-400 text-slate-900 shadow-xs'
-              : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-          ]"
-        >
-          {{ totalPages }}
-        </button>
-      </template>
-
-      <button
-        type="button"
-        @click="nextSlide"
-        class="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 flex items-center justify-center transition shadow-2xs cursor-pointer text-xs"
-        aria-label="Next page"
-      >
-        <ChevronRight class="w-3.5 h-3.5" />
-      </button>
-    </div>
   </section>
 </template>
