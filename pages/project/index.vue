@@ -17,6 +17,7 @@ import {
   StretchHorizontal,
   Upload,
   SlidersHorizontal,
+  ChevronLeft,
   ChevronRight,
   ExternalLink,
   User as UserIcon,
@@ -53,6 +54,8 @@ const selectedAdvisor = ref<string>((route.query.advisor as string) || '')
 const selectedYear = ref<string>((route.query.year as string) || '')
 const sortBy = ref<'latest' | 'popular' | 'name'>('latest')
 const viewMode = ref<'detailed' | 'grid'>('detailed')
+const PAGE_SIZE = 12
+const currentPage = ref<number>(1)
 
 watch(
   () => route.query.q,
@@ -80,7 +83,7 @@ const fetchCatalogData = async () => {
   loading.value = true
   try {
     const [rawSheets, academicData, profList] = await Promise.all([
-      sheetService.getRecommended(200),
+      sheetService.getRecommended(1000),
       academicService.getAll(),
       professorService.getAllWithDetails()
     ])
@@ -180,6 +183,62 @@ const filteredProjects = computed<Sheet[]>(() => {
     const tB = b.created_at ? new Date(b.created_at).getTime() : 0
     return tB - tA
   })
+})
+
+const totalPages = computed<number>(() => {
+  return Math.max(1, Math.ceil(filteredProjects.value.length / PAGE_SIZE))
+})
+
+const paginatedProjects = computed<Sheet[]>(() => {
+  const safePage = Math.min(Math.max(1, currentPage.value), totalPages.value)
+  const start = (safePage - 1) * PAGE_SIZE
+  return filteredProjects.value.slice(start, start + PAGE_SIZE)
+})
+
+const pageRangeText = computed<{ start: number; end: number }>(() => {
+  const total = filteredProjects.value.length
+  if (total === 0) return { start: 0, end: 0 }
+  const safePage = Math.min(Math.max(1, currentPage.value), totalPages.value)
+  const start = (safePage - 1) * PAGE_SIZE + 1
+  const end = Math.min(safePage * PAGE_SIZE, total)
+  return { start, end }
+})
+
+const visiblePages = computed<(number | 'ellipsis')[]>(() => {
+  const total = totalPages.value
+  const current = currentPage.value
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  const pages: (number | 'ellipsis')[] = [1]
+  if (current > 3) pages.push('ellipsis')
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+  for (let i = start; i <= end; i++) {
+    pages.push(i)
+  }
+  if (current < total - 2) pages.push('ellipsis')
+  pages.push(total)
+  return pages
+})
+
+const goToPage = (page: number) => {
+  const next = Math.min(Math.max(1, page), totalPages.value)
+  if (next === currentPage.value) return
+  currentPage.value = next
+  if (import.meta.client) {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+watch([searchQuery, selectedMajor, selectedAdvisor, selectedYear, sortBy], () => {
+  currentPage.value = 1
+})
+
+watch(totalPages, (newTotal) => {
+  if (currentPage.value > newTotal) {
+    currentPage.value = newTotal
+  }
 })
 
 const hasActiveFilters = computed<boolean>(() => {
@@ -398,8 +457,18 @@ useHead({
         <div class="mt-4 pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-semibold text-slate-500">
-              <span v-if="currentLang === 'en'">Showing <strong class="text-slate-900 font-extrabold">{{ filteredProjects.length }}</strong> of {{ allProjects.length }} projects</span>
-              <span v-else>แสดง <strong class="text-slate-900 font-extrabold">{{ filteredProjects.length }}</strong> จาก {{ allProjects.length }} รายการ</span>
+              <template v-if="totalPages > 1 && filteredProjects.length > 0">
+                <span v-if="currentLang === 'en'">
+                  Showing <strong class="text-slate-900 font-extrabold">{{ pageRangeText.start }}–{{ pageRangeText.end }}</strong> of {{ filteredProjects.length }} projects
+                </span>
+                <span v-else>
+                  แสดง <strong class="text-slate-900 font-extrabold">{{ pageRangeText.start }}–{{ pageRangeText.end }}</strong> จาก {{ filteredProjects.length }} รายการ
+                </span>
+              </template>
+              <template v-else>
+                <span v-if="currentLang === 'en'">Showing <strong class="text-slate-900 font-extrabold">{{ filteredProjects.length }}</strong> of {{ allProjects.length }} projects</span>
+                <span v-else>แสดง <strong class="text-slate-900 font-extrabold">{{ filteredProjects.length }}</strong> จาก {{ allProjects.length }} รายการ</span>
+              </template>
             </span>
 
             <span
@@ -550,7 +619,7 @@ useHead({
         class="grid grid-cols-1 lg:grid-cols-2 gap-7"
       >
         <article
-          v-for="(item, idx) in filteredProjects"
+          v-for="(item, idx) in paginatedProjects"
           :key="item.idsheet || `det-${idx}`"
           @click="openProject(item)"
           class="group relative rounded-[28px] overflow-hidden shadow-[0_12px_36px_rgba(15,23,42,0.08)] hover:shadow-[0_24px_52px_rgba(15,23,42,0.16)] hover:-translate-y-1.5 transition-all duration-500 cursor-pointer min-h-[300px] sm:min-h-[340px] flex flex-col justify-between p-4 sm:p-6 border border-slate-200/60"
@@ -658,7 +727,7 @@ useHead({
         class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
       >
         <article
-          v-for="(item, idx) in filteredProjects"
+          v-for="(item, idx) in paginatedProjects"
           :key="item.idsheet || `port-${idx}`"
           @click="openProject(item)"
           class="group bg-white rounded-[26px] border border-slate-200/85 overflow-hidden shadow-[0_8px_28px_rgba(15,23,42,0.045)] hover:shadow-[0_22px_44px_rgba(15,23,42,0.11)] hover:border-amber-300/80 hover:-translate-y-1.5 transition-all duration-300 flex flex-col h-full cursor-pointer"
@@ -715,6 +784,68 @@ useHead({
           </div>
         </article>
       </div>
+
+      <!-- ================= 7. PAGINATION ================= -->
+      <nav
+        v-if="!loading && totalPages > 1"
+        aria-label="Pagination"
+        class="mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white rounded-2xl border border-slate-200/80 px-4 sm:px-6 py-3.5 shadow-sm"
+      >
+        <p class="text-xs font-semibold text-slate-500">
+          <span v-if="currentLang === 'en'">
+            Page <strong class="text-slate-900 font-extrabold">{{ currentPage }}</strong> of {{ totalPages }}
+            ({{ filteredProjects.length }} projects)
+          </span>
+          <span v-else>
+            หน้า <strong class="text-slate-900 font-extrabold">{{ currentPage }}</strong> จาก {{ totalPages }}
+            (ทั้งหมด {{ filteredProjects.length }} รายการ)
+          </span>
+        </p>
+
+        <div class="flex items-center gap-1.5 flex-wrap justify-center">
+          <button
+            type="button"
+            :disabled="currentPage <= 1"
+            @click="goToPage(currentPage - 1)"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+          >
+            <ChevronLeft class="w-4 h-4" />
+            <span class="hidden sm:inline">{{ currentLang === 'en' ? 'Prev' : 'ก่อนหน้า' }}</span>
+          </button>
+
+          <template v-for="(p, idx) in visiblePages" :key="`pg-${idx}-${p}`">
+            <span
+              v-if="p === 'ellipsis'"
+              class="px-2 py-1 text-xs font-bold text-slate-400 select-none"
+            >
+              ...
+            </span>
+            <button
+              v-else
+              type="button"
+              @click="goToPage(p)"
+              :class="[
+                'min-w-[34px] h-[34px] px-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer',
+                p === currentPage
+                  ? 'bg-amber-500 text-white shadow-sm shadow-amber-500/25'
+                  : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
+              ]"
+            >
+              {{ p }}
+            </button>
+          </template>
+
+          <button
+            type="button"
+            :disabled="currentPage >= totalPages"
+            @click="goToPage(currentPage + 1)"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+          >
+            <span class="hidden sm:inline">{{ currentLang === 'en' ? 'Next' : 'ถัดไป' }}</span>
+            <ChevronRight class="w-4 h-4" />
+          </button>
+        </div>
+      </nav>
     </main>
   </div>
 </template>

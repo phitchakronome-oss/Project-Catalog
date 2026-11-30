@@ -23,10 +23,14 @@ import EditProjectModal from '~/components/EditProjectModal.vue'
 import ManageCollaboratorsModal from '~/components/ManageCollaboratorsModal.vue'
 import BannerCropperModal from '~/components/BannerCropperModal.vue'
 import SheetGrid from '~/components/SheetGrid.vue'
-import { resolveBannerForSheet } from '~/utils/projectBanners'
+import { parsePortfolioFromDescription, appendPortfolioToDescription } from '~/utils/portfolioMeta'
 import type { Account, Sheet } from '~/model'
 
-const hasCustomPoster = (sheet: Sheet) => resolveBannerForSheet(sheet).isCustom
+const getPosterUrl = (sheet: Sheet): string => {
+  return parsePortfolioFromDescription(sheet?.description).posterUrl
+}
+
+const hasCustomPoster = (sheet: Sheet) => Boolean(getPosterUrl(sheet))
 
 definePageMeta({
   middleware: 'auth'
@@ -173,13 +177,16 @@ const onPosterFileSelected = (e: Event) => {
   target.value = ''
 }
 
-const onPosterCropped = async (payload: { file: File; previewUrl: string }) => {
+const onPosterCropped = async (file: File, _previewUrl?: string) => {
   showPosterCropperModal.value = false
-  if (!targetSheetForPoster.value?.idsheet) return
+  if (!targetSheetForPoster.value?.idsheet || !file) return
 
   isSavingPoster.value = true
   try {
-    await updateSheetBanner(targetSheetForPoster.value.idsheet, payload.file, null)
+    const uploadedUrl = await sheetService.uploadBanner(file)
+    const parsed = parsePortfolioFromDescription(targetSheetForPoster.value.description)
+    const nextDescription = appendPortfolioToDescription(targetSheetForPoster.value.description, parsed.items, uploadedUrl)
+    await sheetService.update(targetSheetForPoster.value.idsheet, { description: nextDescription })
     useToast().success('อัปเดตโปสเตอร์โครงงานเรียบร้อยแล้ว')
     if (idAcc.value) {
       await fetchData(idAcc.value)
@@ -350,10 +357,10 @@ useHead({
                 <span class="text-[11px] font-bold">กำลังอัปโหลด...</span>
               </div>
 
-              <!-- Case A: Sheet already has custom banner/cover -->
+              <!-- Case A: Sheet has dedicated poster -->
               <template v-if="hasCustomPoster(sheet)">
                 <img
-                  :src="sheet.sheet_cover!"
+                  :src="getPosterUrl(sheet)"
                   alt="Poster"
                   class="w-full h-full object-cover transition group-hover:scale-105"
                 />
@@ -396,7 +403,7 @@ useHead({
                 <!-- Project Department / Advisor Info -->
                 <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4">
                   {{
-                    sheet.description ||
+                    parsePortfolioFromDescription(sheet.description).cleanDescription ||
                     `โครงงานสาขาวิชา${sheet.Major?.major_name || 'วิทยาการคอมพิวเตอร์'} อาจารย์ที่ปรึกษา: ${sheet.Professor ? `${sheet.Professor.name || ''} ${sheet.Professor.surname || ''}`.trim() : 'อาจารย์ประจำสาขา'}`
                   }}
                 </p>

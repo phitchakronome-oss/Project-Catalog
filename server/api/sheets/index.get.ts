@@ -49,7 +49,7 @@ export default defineEventHandler(async (event) => {
   }
 
   if (query.limit) {
-    const lim = Math.min(200, Math.max(1, Number(query.limit) || 24))
+    const lim = Math.min(1000, Math.max(1, Number(query.limit) || 24))
     req = req.limit(lim)
   }
 
