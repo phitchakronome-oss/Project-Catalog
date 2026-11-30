@@ -728,10 +728,10 @@ useHead({
                   <Upload class="w-5 h-5" />
                 </div>
                 <p class="text-sm font-bold text-slate-800">
-                  เพิ่มภาพโปสเตอร์โครงงาน (แนวตั้ง 3:4)
+                  เพิ่มภาพแบนเนอร์โครงงาน (แนวนอน)
                 </p>
                 <p class="text-xs text-slate-500 mt-1 mb-4">
-                  รองรับไฟล์ PNG, JPG, WEBP แนะนำสัดส่วน 3:4 (900 × 1200 px)
+                  รองรับไฟล์ PNG, JPG, WEBP แนะนำสัดส่วน 16:9 (1200 × 630 px)
                 </p>
                 <button
                   type="button"
@@ -745,14 +745,14 @@ useHead({
               <!-- Preview State -->
               <template v-else>
                 <div class="w-full space-y-3">
-                  <div class="relative aspect-[3/4] max-w-[210px] mx-auto w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs group">
+                  <div class="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs group">
                     <img
                       :src="portfolioImages[0].previewUrl"
-                      alt="Poster Preview"
+                      alt="Banner Preview"
                       class="w-full h-full object-cover"
                     />
                     <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-extrabold shadow-sm">
-                      โปสเตอร์หลัก 3:4
+                      แบนเนอร์หลัก 16:9
                     </span>
                     <div class="absolute top-2.5 right-2.5 flex gap-1.5">
                       <button
@@ -761,7 +761,7 @@ useHead({
                         class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-amber-500 text-white hover:text-slate-950 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
                       >
                         <Crop class="w-3 h-3" />
-                        <span>ครอป 3:4</span>
+                        <span>ครอป 16:9</span>
                       </button>
                       <button
                         type="button"
@@ -1130,12 +1130,10 @@ useHead({
       </form>
     </div>
 
-    <!-- 3:4 Portrait Poster Cropper Modal -->
+    <!-- 16:9 Banner Cropper Modal -->
     <BannerCropperModal
       v-if="showCropperModal && rawCropDataUrl"
       :image-src="rawCropDataUrl"
-      :output-width="900"
-      :output-height="1200"
       @crop="onBannerCropped"
       @cancel="showCropperModal = false"
     />

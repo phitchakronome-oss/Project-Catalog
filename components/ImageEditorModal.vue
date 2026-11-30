@@ -36,7 +36,9 @@ const emit = defineEmits<{
   (e: 'cancel'): void
 }>()
 
-const aspectPreset = ref<ImageAspectPreset>('free')
+const aspectPreset = ref<ImageAspectPreset>(
+  props.initialOrientation === 'portrait' ? 'portrait' : 'free'
+)
 const imageLoaded = ref(false)
 const naturalWidth = ref(0)
 const naturalHeight = ref(0)

@@ -239,9 +239,9 @@ const hasCustomBanner = computed(() => {
 })
 
 const bannerStatusLabel = computed(() => {
-  if (newBannerPreviewUrl.value) return 'ภาพโปสเตอร์ใหม่ (รอการบันทึก)'
-  if (props.sheet?.sheet_cover && !isBannerDeleted.value) return 'กำลังใช้ภาพโปสเตอร์ที่อัปโหลดเอง'
-  return 'กำลังใช้โปสเตอร์อัตโนมัติของสาขา'
+  if (newBannerPreviewUrl.value) return 'ภาพแบนเนอร์ใหม่ (รอการบันทึก)'
+  if (props.sheet?.sheet_cover && !isBannerDeleted.value) return 'กำลังใช้ภาพแบนเนอร์ที่อัปโหลดเอง'
+  return 'กำลังใช้แบนเนอร์อัตโนมัติของสาขา'
 })
 
 // Current PDF status
@@ -808,7 +808,7 @@ const handleClose = () => {
                 </div>
               </div>
 
-              <!-- RIGHT COLUMN: Portrait Poster Image Dropzone (3:4) -->
+              <!-- RIGHT COLUMN: Horizontal Banner Image Dropzone (16:9) -->
               <div class="lg:col-span-6">
                 <input
                   ref="bannerInputRef"
@@ -822,7 +822,7 @@ const handleClose = () => {
                   class="relative w-full min-h-[290px] rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 hover:border-slate-300 transition-all flex flex-col items-center justify-center p-4 sm:p-5 text-center overflow-hidden"
                 >
                   <div class="w-full space-y-3">
-                    <div class="relative aspect-[3/4] max-w-[210px] mx-auto w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs">
+                    <div class="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs">
                       <ProjectBanner
                         :sheet="bannerPreviewSheet"
                         :custom-preview-url="newBannerPreviewUrl"
@@ -841,7 +841,7 @@ const handleClose = () => {
                     </div>
 
                     <p class="text-[11px] text-slate-500">
-                      รองรับไฟล์ PNG, JPG, WEBP ขนาดไม่เกิน 5 MB (แนะนำแนวตั้ง 3:4 • 900 × 1200 px)
+                      รองรับไฟล์ PNG, JPG, WEBP ขนาดไม่เกิน 5 MB (แนะนำแนวนอน 16:9 • 1200 × 630 px)
                     </p>
 
                     <div class="flex flex-wrap items-center justify-center gap-2">
@@ -852,7 +852,7 @@ const handleClose = () => {
                       >
                         <RefreshCw v-if="hasCustomBanner" class="w-3.5 h-3.5" />
                         <Upload v-else class="w-3.5 h-3.5" />
-                        <span>{{ hasCustomBanner ? 'เปลี่ยนภาพโปสเตอร์' : 'อัปโหลดภาพโปสเตอร์ใหม่' }}</span>
+                        <span>{{ hasCustomBanner ? 'เปลี่ยนแบนเนอร์' : 'อัปโหลดแบนเนอร์ใหม่' }}</span>
                       </button>
                       <button
                         v-if="hasCustomBanner"
@@ -861,7 +861,7 @@ const handleClose = () => {
                         class="px-4 py-1.5 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-transparent text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
                       >
                         <Trash2 class="w-3.5 h-3.5" />
-                        <span>ใช้โปสเตอร์อัตโนมัติ</span>
+                        <span>ใช้แบนเนอร์อัตโนมัติ</span>
                       </button>
                     </div>
                   </div>
@@ -1221,12 +1221,10 @@ const handleClose = () => {
       </div>
     </Transition>
 
-    <!-- 3:4 Portrait Poster Cropper Modal -->
+    <!-- 16:9 Banner Cropper Modal -->
     <BannerCropperModal
       v-if="showCropperModal && rawBannerDataUrl"
       :image-src="rawBannerDataUrl"
-      :output-width="900"
-      :output-height="1200"
       @crop="onBannerCropped"
       @cancel="showCropperModal = false"
     />
