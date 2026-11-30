@@ -554,10 +554,12 @@ useHead({
       </div>
     </Transition>
 
-    <!-- Poster Cropper Modal -->
+    <!-- Portrait Poster Cropper Modal (3:4) -->
     <BannerCropperModal
       v-if="showPosterCropperModal && rawCropDataUrl"
       :image-src="rawCropDataUrl"
+      :output-width="900"
+      :output-height="1200"
       @crop="onPosterCropped"
       @cancel="showPosterCropperModal = false"
     />

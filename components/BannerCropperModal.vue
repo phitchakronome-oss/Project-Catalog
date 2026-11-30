@@ -20,9 +20,16 @@ const emit = defineEmits<{
   (e: 'cancel'): void
 }>()
 
-// Viewport dimensions (1200:630 aspect ratio => 480 x 252 px)
-const viewWidth = 480
-const viewHeight = 252
+const isPortrait = computed(() => props.outputHeight > props.outputWidth)
+
+// Viewport dimensions (480x252 for 16:9 banner, or 240x320 for 3:4 portrait poster)
+const viewWidth = computed(() => (isPortrait.value ? 240 : 480))
+const viewHeight = computed(() => {
+  if (!isPortrait.value) return 252
+  const w = props.outputWidth || 900
+  const h = props.outputHeight || 1200
+  return Math.round(240 * (h / w))
+})
 
 const imageLoaded = ref(false)
 const naturalWidth = ref(0)
@@ -41,13 +48,13 @@ const dragStartY = ref(0)
 const initialPosX = ref(0)
 const initialPosY = ref(0)
 
-// Base scale so image always covers the 480x252 banner frame
+// Base scale so image always covers the cropper frame
 const baseScale = computed(() => {
   if (!naturalWidth.value || !naturalHeight.value) return 1
   const isRotated = rotation.value % 180 !== 0
   const w = isRotated ? naturalHeight.value : naturalWidth.value
   const h = isRotated ? naturalWidth.value : naturalHeight.value
-  return Math.max(viewWidth / w, viewHeight / h)
+  return Math.max(viewWidth.value / w, viewHeight.value / h)
 })
 
 const currentScale = computed(() => baseScale.value * zoom.value)
@@ -73,8 +80,8 @@ const resetTransform = () => {
 }
 
 const centerImage = () => {
-  posX.value = (viewWidth - renderedWidth.value) / 2
-  posY.value = (viewHeight - renderedHeight.value) / 2
+  posX.value = (viewWidth.value - renderedWidth.value) / 2
+  posY.value = (viewHeight.value - renderedHeight.value) / 2
 }
 
 watch(zoom, () => {
@@ -84,21 +91,23 @@ watch(zoom, () => {
 const clampPosition = () => {
   const w = renderedWidth.value
   const h = renderedHeight.value
-  const minX = viewWidth - w
+  const vw = viewWidth.value
+  const vh = viewHeight.value
+  const minX = vw - w
   const maxX = 0
-  const minY = viewHeight - h
+  const minY = vh - h
   const maxY = 0
 
-  if (w >= viewWidth) {
+  if (w >= vw) {
     posX.value = Math.min(Math.max(posX.value, minX), maxX)
   } else {
-    posX.value = (viewWidth - w) / 2
+    posX.value = (vw - w) / 2
   }
 
-  if (h >= viewHeight) {
+  if (h >= vh) {
     posY.value = Math.min(Math.max(posY.value, minY), maxY)
   } else {
-    posY.value = (viewHeight - h) / 2
+    posY.value = (vh - h) / 2
   }
 }
 
@@ -158,8 +167,8 @@ const confirmCrop = () => {
     ctx.fillStyle = '#0F172A'
     ctx.fillRect(0, 0, outW, outH)
 
-    const ratioX = outW / viewWidth
-    const ratioY = outH / viewHeight
+    const ratioX = outW / viewWidth.value
+    const ratioY = outH / viewHeight.value
 
     const centerX = (posX.value + renderedWidth.value / 2) * ratioX
     const centerY = (posY.value + renderedHeight.value / 2) * ratioY
@@ -213,13 +222,15 @@ watch(
         <div>
           <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-bold mb-1.5">
             <Sparkles class="w-3 h-3 text-amber-500" />
-            <span>ขนาดที่กำหนด: {{ outputWidth }} × {{ outputHeight }} px (16:9)</span>
+            <span>
+              ขนาดที่กำหนด: {{ outputWidth }} × {{ outputHeight }} px ({{ isPortrait ? 'แนวตั้ง 3:4' : '16:9' }})
+            </span>
           </div>
           <h3 class="text-lg sm:text-xl font-black text-slate-900">
-            จัดกรอบภาพแบนเนอร์พื้นหลังโปรเจกต์
+            {{ isPortrait ? 'จัดกรอบภาพโปสเตอร์โครงงาน (แนวตั้ง)' : 'จัดกรอบภาพแบนเนอร์พื้นหลังโปรเจกต์' }}
           </h3>
           <p class="text-xs text-slate-500 mt-0.5">
-            ลากเพื่อจัดตำแหน่งและซูมภาพแบนเนอร์ที่จะใช้เป็นพื้นหลังของการ์ดและหน้าโปรเจกต์
+            {{ isPortrait ? 'ลากเพื่อจัดตำแหน่ง ซูม และหมุนภาพโปสเตอร์ที่จะใช้แสดงบนการ์ด' : 'ลากเพื่อจัดตำแหน่งและซูมภาพแบนเนอร์ที่จะใช้เป็นพื้นหลังของการ์ดและหน้าโปรเจกต์' }}
           </p>
         </div>
 
@@ -265,10 +276,10 @@ watch(
               <!-- Simulated Bottom Gradient Preview -->
               <div class="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-slate-950/70 to-transparent flex items-end justify-between px-4 pb-2.5">
                 <span class="text-[10px] font-bold text-white/80">
-                  ตำแหน่งแสดงชื่อโปรเจกต์และป้ายกำกับบนแบนเนอร์
+                  {{ isPortrait ? 'ภาพโปสเตอร์แสดงบนการ์ด' : 'ตำแหน่งแสดงชื่อโปรเจกต์และป้ายกำกับบนแบนเนอร์' }}
                 </span>
                 <span class="text-[10px] font-mono text-amber-300 font-bold">
-                  16:9 Banner
+                  {{ isPortrait ? '3:4 Poster' : '16:9 Banner' }}
                 </span>
               </div>
             </div>
@@ -359,7 +370,7 @@ watch(
           class="flex-1 py-3 rounded-xl font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 transition text-xs sm:text-sm shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Check class="w-4 h-4" />
-          <span>ใช้ภาพแบนเนอร์นี้</span>
+          <span>{{ isPortrait ? 'ใช้ภาพโปสเตอร์นี้' : 'ใช้ภาพแบนเนอร์นี้' }}</span>
         </button>
       </div>
     </div>
