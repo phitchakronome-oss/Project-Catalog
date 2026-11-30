@@ -56,6 +56,22 @@ export function parsePortfolioFromDescription(desc?: string | null): {
   }
 }
 
+export function normalizeProjectUrl(raw?: string | null): string {
+  const trimmed = (raw || '').trim()
+  if (!trimmed) return ''
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) && !/^https?:\/\//i.test(trimmed)) {
+    return ''
+  }
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  try {
+    const parsed = new URL(withScheme)
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return ''
+    return parsed.href
+  } catch {
+    return ''
+  }
+}
+
 export function appendPortfolioToDescription(
   baseDesc: string | null | undefined,
   items: SavedPortfolioItem[],

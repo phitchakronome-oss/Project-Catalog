@@ -18,7 +18,8 @@ import {
   Building2,
   Trash2,
   Pencil,
-  Users
+  Users,
+  Link2
 } from 'lucide-vue-next'
 import { useSheets } from '~/composables/useSheets'
 import { useAuth } from '~/composables/useAuth'
@@ -28,7 +29,7 @@ import {
   resolveBannerForSheet
 } from '~/utils/projectBanners'
 import { getLocalizedMajorName, getLocalizedProfessorName } from '~/utils/academicConstants'
-import { parsePortfolioFromDescription, appendPortfolioToDescription } from '~/utils/portfolioMeta'
+import { parsePortfolioFromDescription, appendPortfolioToDescription, normalizeProjectUrl } from '~/utils/portfolioMeta'
 
 const route = useRoute()
 const idsheet = computed(() => route.params.idsheet as string)
@@ -148,6 +149,7 @@ const parsedProjectMeta = computed(() => {
       titleEn: '',
       year: '',
       authors: [] as string[],
+      projectUrl: '',
       abstractBody: ''
     }
   }
@@ -155,6 +157,7 @@ const parsedProjectMeta = computed(() => {
   let titleEn = ''
   let year = ''
   let authors: string[] = []
+  let projectUrl = ''
   const bodyLines: string[] = []
 
   for (const line of cleanDescription.split('\n')) {
@@ -169,6 +172,8 @@ const parsedProjectMeta = computed(() => {
         .split(',')
         .map((s) => cleanText(s))
         .filter(Boolean)
+    } else if (trimmed.startsWith('ลิงก์ผลงาน:')) {
+      projectUrl = normalizeProjectUrl(trimmed.replace('ลิงก์ผลงาน:', '').trim())
     } else {
       bodyLines.push(line)
     }
@@ -178,6 +183,7 @@ const parsedProjectMeta = computed(() => {
     titleEn,
     year,
     authors,
+    projectUrl,
     abstractBody: bodyLines.join('\n').trim()
   }
 })
@@ -474,6 +480,19 @@ useHead({
                   <span class="text-slate-500">{{ currentLang === 'en' ? 'Academic Year :' : 'ปีการศึกษา :' }}</span>
                   <span class="text-slate-600 font-medium ml-1">{{ parsedProjectMeta.year || buddhistYear }}</span>
                 </p>
+                <div v-if="parsedProjectMeta.projectUrl" class="pt-1.5">
+                  <a
+                    :href="parsedProjectMeta.projectUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/80 text-amber-800 text-xs font-bold transition max-w-full"
+                  >
+                    <Link2 class="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                    <span class="shrink-0">{{ currentLang === 'en' ? 'Project Link :' : 'ลิงก์ผลงาน :' }}</span>
+                    <span class="truncate underline decoration-amber-400/70 underline-offset-2">{{ parsedProjectMeta.projectUrl }}</span>
+                    <ArrowUpRight class="w-3.5 h-3.5 shrink-0" />
+                  </a>
+                </div>
               </div>
             </div>
 

@@ -11,14 +11,15 @@ import {
   X,
   Crop,
   ChevronDown,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Link2
 } from 'lucide-vue-next'
 import { useAcademic } from '~/composables/useAcademic'
 import { useProfessors } from '~/composables/useProfessors'
 import { useSheets } from '~/composables/useSheets'
 import { useAuth } from '~/composables/useAuth'
 import { sheetService } from '~/services'
-import { appendPortfolioToDescription, type SavedPortfolioItem } from '~/utils/portfolioMeta'
+import { appendPortfolioToDescription, normalizeProjectUrl, type SavedPortfolioItem } from '~/utils/portfolioMeta'
 import { MAX_IMAGE_BYTES, formatFileSize, validateImageFile, validatePdfFile } from '~/utils/fileValidation'
 import ImageEditorModal from '~/components/ImageEditorModal.vue'
 import type { Major, Professor } from '~/model'
@@ -55,6 +56,7 @@ const formData = ref({
   title_en: '',
   idmajor: '',
   idprofessor: '',
+  project_url: '',
   abstract: ''
 })
 
@@ -254,6 +256,7 @@ const buildDescriptionPayload = (): string | undefined => {
   const enTitle = formData.value.title_en.trim()
   const yearVal = academicYear.value.trim()
   const validMembers = members.value.map((m) => m.trim()).filter(Boolean)
+  const normalizedUrl = normalizeProjectUrl(formData.value.project_url)
   const abstractText = formData.value.abstract.trim()
 
   if (enTitle) {
@@ -264,6 +267,9 @@ const buildDescriptionPayload = (): string | undefined => {
   }
   if (validMembers.length > 0) {
     parts.push(`ผู้จัดทำโครงการ: ${validMembers.join(', ')}`)
+  }
+  if (normalizedUrl) {
+    parts.push(`ลิงก์ผลงาน: ${normalizedUrl}`)
   }
   if (abstractText) {
     if (parts.length > 0) parts.push('')
@@ -308,6 +314,11 @@ const handleUpload = async () => {
   }
   if (!selectedPdfFile.value) {
     errorMsg.value = 'กรุณาอัปโหลดเอกสารโครงงาน (PDF)'
+    uploadStatus.value = 'error'
+    return
+  }
+  if (formData.value.project_url.trim() && !normalizeProjectUrl(formData.value.project_url)) {
+    errorMsg.value = 'รูปแบบลิงก์ผลงานไม่ถูกต้อง (เช่น https://github.com/username/repo)'
     uploadStatus.value = 'error'
     return
   }
@@ -668,6 +679,23 @@ useHead({
                 </p>
               </div>
             </div>
+
+            <!-- ลิงก์ผลงาน (ไม่บังคับ) -->
+            <div class="space-y-1.5">
+              <label class="block text-xs font-bold text-slate-700">
+                ลิงก์ผลงาน / GitHub / เว็บไซต์ <span class="text-slate-400 font-normal">(ไม่บังคับ)</span>
+              </label>
+              <div class="relative">
+                <Link2 class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  v-model="formData.project_url"
+                  type="url"
+                  :disabled="isUploading"
+                  placeholder="เช่น https://github.com/username/project หรือลิงก์เว็บไซต์"
+                  class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
+                />
+              </div>
+            </div>
           </div>
 
           <!-- RIGHT COLUMN: Horizontal Cover Image Dropzone -->
@@ -700,10 +728,10 @@ useHead({
                   <Upload class="w-5 h-5" />
                 </div>
                 <p class="text-sm font-bold text-slate-800">
-                  เพิ่มรูปภาพหน้าปกโครงงาน (แนวนอน)
+                  เพิ่มภาพโปสเตอร์โครงงาน (แนวตั้ง 3:4)
                 </p>
                 <p class="text-xs text-slate-500 mt-1 mb-4">
-                  รองรับไฟล์ PNG, JPG แนะนำสัดส่วน 16:9 (1280 × 720 px)
+                  รองรับไฟล์ PNG, JPG, WEBP แนะนำสัดส่วน 3:4 (900 × 1200 px)
                 </p>
                 <button
                   type="button"
@@ -717,17 +745,14 @@ useHead({
               <!-- Preview State -->
               <template v-else>
                 <div class="w-full space-y-3">
-                  <div class="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs group">
+                  <div class="relative aspect-[3/4] max-w-[210px] mx-auto w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs group">
                     <img
                       :src="portfolioImages[0].previewUrl"
-                      alt="Cover Preview"
+                      alt="Poster Preview"
                       class="w-full h-full object-cover"
                     />
                     <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-extrabold shadow-sm">
-                      ภาพหน้าปก / โปสเตอร์หลัก
-                    </span>
-                    <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-[10px] font-bold text-slate-950 shadow-xs">
-                      หน้าปก 16:9
+                      โปสเตอร์หลัก 3:4
                     </span>
                     <div class="absolute top-2.5 right-2.5 flex gap-1.5">
                       <button
@@ -736,7 +761,7 @@ useHead({
                         class="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-amber-500 text-white hover:text-slate-950 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
                       >
                         <Crop class="w-3 h-3" />
-                        <span>ครอป 16:9</span>
+                        <span>ครอป 3:4</span>
                       </button>
                       <button
                         type="button"
@@ -1105,10 +1130,12 @@ useHead({
       </form>
     </div>
 
-    <!-- Optional 16:9 Banner Cropper Modal for Cover Image -->
+    <!-- 3:4 Portrait Poster Cropper Modal -->
     <BannerCropperModal
       v-if="showCropperModal && rawCropDataUrl"
       :image-src="rawCropDataUrl"
+      :output-width="900"
+      :output-height="1200"
       @crop="onBannerCropped"
       @cancel="showCropperModal = false"
     />

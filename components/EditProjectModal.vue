@@ -21,13 +21,14 @@ import {
   RefreshCw,
   Eye,
   Sliders,
-  AlertTriangle
+  AlertTriangle,
+  Link2
 } from 'lucide-vue-next'
 import { sheetService } from '~/services'
 import { useAcademic } from '~/composables/useAcademic'
 import { useProfessors } from '~/composables/useProfessors'
 import { FACULTY_MAJORS } from '~/utils/academicConstants'
-import { parsePortfolioFromDescription, appendPortfolioToDescription, type SavedPortfolioItem } from '~/utils/portfolioMeta'
+import { parsePortfolioFromDescription, appendPortfolioToDescription, normalizeProjectUrl, type SavedPortfolioItem } from '~/utils/portfolioMeta'
 import { MAX_IMAGE_BYTES, formatFileSize, validateImageFile, validatePdfFile } from '~/utils/fileValidation'
 import BannerCropperModal from '~/components/BannerCropperModal.vue'
 import ImageEditorModal from '~/components/ImageEditorModal.vue'
@@ -139,6 +140,7 @@ const academicYear = ref('')
 const selectedMajor = ref<string | number>('')
 const selectedProfessor = ref<string | number>('')
 const members = ref<string[]>([''])
+const projectUrl = ref('')
 const abstractText = ref('')
 
 // Academic Year Suggestions
@@ -237,9 +239,9 @@ const hasCustomBanner = computed(() => {
 })
 
 const bannerStatusLabel = computed(() => {
-  if (newBannerPreviewUrl.value) return 'รูปหน้าปกใหม่ (รอการบันทึก)'
-  if (props.sheet?.sheet_cover && !isBannerDeleted.value) return 'กำลังใช้รูปหน้าปกที่อัปโหลดเอง'
-  return 'กำลังใช้รูปหน้าปกอัตโนมัติของสาขา'
+  if (newBannerPreviewUrl.value) return 'ภาพโปสเตอร์ใหม่ (รอการบันทึก)'
+  if (props.sheet?.sheet_cover && !isBannerDeleted.value) return 'กำลังใช้ภาพโปสเตอร์ที่อัปโหลดเอง'
+  return 'กำลังใช้โปสเตอร์อัตโนมัติของสาขา'
 })
 
 // Current PDF status
@@ -268,14 +270,17 @@ const parseDescriptionPayload = (desc?: string | null) => {
       title_en: '',
       year: '',
       members: [''],
+      projectUrl: '',
       abstract: '',
-      portfolioItems
+      portfolioItems,
+      posterUrl: parsePortfolioFromDescription(desc).posterUrl
     }
   }
 
   let extractedEn = ''
   let extractedYear = ''
   let extractedMembers: string[] = []
+  let extractedProjectUrl = ''
   const remainingLines: string[] = []
 
   const lines = cleanDescription.split('\n')
@@ -291,6 +296,8 @@ const parseDescriptionPayload = (desc?: string | null) => {
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean)
+    } else if (line.startsWith('ลิงก์ผลงาน:')) {
+      extractedProjectUrl = line.replace('ลิงก์ผลงาน:', '').trim()
     } else {
       remainingLines.push(lines[i])
     }
@@ -310,6 +317,7 @@ const parseDescriptionPayload = (desc?: string | null) => {
     title_en: extractedEn,
     year: extractedYear,
     members: extractedMembers,
+    projectUrl: extractedProjectUrl,
     abstract: remainingLines.join('\n').trim(),
     portfolioItems,
     posterUrl: parsePortfolioFromDescription(desc).posterUrl
@@ -327,6 +335,7 @@ const syncFormFromSheet = () => {
   titleEn.value = parsed.title_en
   academicYear.value = parsed.year || String(defaultBuddhistYear)
   members.value = parsed.members.length > 0 ? [...parsed.members] : ['']
+  projectUrl.value = parsed.projectUrl || ''
   abstractText.value = parsed.abstract
 
   portfolioPosts.value = parsed.portfolioItems.map((item, idx) => ({
@@ -492,6 +501,7 @@ const buildDescriptionPayload = (): string | null => {
   const en = titleEn.value.trim()
   const yr = academicYear.value.trim()
   const validMembers = members.value.map((m) => m.trim()).filter(Boolean)
+  const normalizedUrl = normalizeProjectUrl(projectUrl.value)
   const abs = abstractText.value.trim()
 
   if (en) {
@@ -502,6 +512,9 @@ const buildDescriptionPayload = (): string | null => {
   }
   if (validMembers.length > 0) {
     parts.push(`ผู้จัดทำโครงการ: ${validMembers.join(', ')}`)
+  }
+  if (normalizedUrl) {
+    parts.push(`ลิงก์ผลงาน: ${normalizedUrl}`)
   }
   if (abs) {
     if (parts.length > 0) parts.push('')
@@ -518,6 +531,10 @@ const handleSave = async () => {
   if (!cleanTitleTh) {
     activeTab.value = 'abstract'
     errorMsg.value = 'กรุณาระบุชื่อโครงงานภาษาไทย'
+    return
+  }
+  if (projectUrl.value.trim() && !normalizeProjectUrl(projectUrl.value)) {
+    errorMsg.value = 'รูปแบบลิงก์ผลงานไม่ถูกต้อง (เช่น https://github.com/username/repo)'
     return
   }
 
@@ -773,9 +790,25 @@ const handleClose = () => {
                     </p>
                   </div>
                 </div>
+
+                <!-- ลิงก์ผลงาน (ไม่บังคับ) -->
+                <div class="space-y-1.5">
+                  <label class="block text-xs font-bold text-slate-700">
+                    ลิงก์ผลงาน / GitHub / เว็บไซต์ <span class="text-slate-400 font-normal">(ไม่บังคับ)</span>
+                  </label>
+                  <div class="relative">
+                    <Link2 class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      v-model="projectUrl"
+                      type="url"
+                      placeholder="เช่น https://github.com/username/project หรือลิงก์เว็บไซต์"
+                      class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 placeholder:text-slate-400 transition"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <!-- RIGHT COLUMN: Horizontal Cover Image Dropzone -->
+              <!-- RIGHT COLUMN: Portrait Poster Image Dropzone (3:4) -->
               <div class="lg:col-span-6">
                 <input
                   ref="bannerInputRef"
@@ -789,7 +822,7 @@ const handleClose = () => {
                   class="relative w-full min-h-[290px] rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/40 hover:border-slate-300 transition-all flex flex-col items-center justify-center p-4 sm:p-5 text-center overflow-hidden"
                 >
                   <div class="w-full space-y-3">
-                    <div class="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs">
+                    <div class="relative aspect-[3/4] max-w-[210px] mx-auto w-full rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs">
                       <ProjectBanner
                         :sheet="bannerPreviewSheet"
                         :custom-preview-url="newBannerPreviewUrl"
@@ -808,7 +841,7 @@ const handleClose = () => {
                     </div>
 
                     <p class="text-[11px] text-slate-500">
-                      รองรับไฟล์ PNG, JPG, WEBP ขนาดไม่เกิน 5 MB (แนะนำ 16:9 • 1280 × 720 px)
+                      รองรับไฟล์ PNG, JPG, WEBP ขนาดไม่เกิน 5 MB (แนะนำแนวตั้ง 3:4 • 900 × 1200 px)
                     </p>
 
                     <div class="flex flex-wrap items-center justify-center gap-2">
@@ -819,7 +852,7 @@ const handleClose = () => {
                       >
                         <RefreshCw v-if="hasCustomBanner" class="w-3.5 h-3.5" />
                         <Upload v-else class="w-3.5 h-3.5" />
-                        <span>{{ hasCustomBanner ? 'เปลี่ยนรูปภาพ' : 'อัปโหลดรูปหน้าปกใหม่' }}</span>
+                        <span>{{ hasCustomBanner ? 'เปลี่ยนภาพโปสเตอร์' : 'อัปโหลดภาพโปสเตอร์ใหม่' }}</span>
                       </button>
                       <button
                         v-if="hasCustomBanner"
@@ -828,7 +861,7 @@ const handleClose = () => {
                         class="px-4 py-1.5 rounded-full bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-200 hover:border-transparent text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
                       >
                         <Trash2 class="w-3.5 h-3.5" />
-                        <span>ใช้หน้าปกอัตโนมัติ</span>
+                        <span>ใช้โปสเตอร์อัตโนมัติ</span>
                       </button>
                     </div>
                   </div>
@@ -1188,10 +1221,12 @@ const handleClose = () => {
       </div>
     </Transition>
 
-    <!-- 16:9 Banner Cropper Modal for Image Edits -->
+    <!-- 3:4 Portrait Poster Cropper Modal -->
     <BannerCropperModal
       v-if="showCropperModal && rawBannerDataUrl"
       :image-src="rawBannerDataUrl"
+      :output-width="900"
+      :output-height="1200"
       @crop="onBannerCropped"
       @cancel="showCropperModal = false"
     />
