@@ -108,25 +108,25 @@ const toggleSidebar = () => {
 
 <template>
   <nav class="fixed w-full top-0 bg-white/95 backdrop-blur-md z-[100] border-b border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-    <div class="w-full px-4 sm:px-6 h-[57px] flex justify-between items-center gap-3 lg:gap-6">
+    <div class="w-full px-3 sm:px-6 h-[57px] flex justify-between items-center gap-2 sm:gap-3 lg:gap-6">
       <!-- LEFT: Hamburger & Brand Logo -->
-      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0">
+      <div class="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 md:flex-initial">
         <button
           type="button"
           @click="toggleSidebar"
-          class="p-2 rounded-lg text-slate-600 hover:text-amber-600 hover:bg-amber-50/80 transition active:scale-95 cursor-pointer shrink-0"
+          class="p-1.5 sm:p-2 rounded-lg text-slate-600 hover:text-amber-600 hover:bg-amber-50/80 transition active:scale-95 cursor-pointer shrink-0"
           :title="isSidebarOpen ? 'ซ่อนเมนูด้านข้าง' : 'แสดงเมนูด้านข้าง'"
           aria-label="Toggle menu"
         >
           <Menu class="w-5 h-5" />
         </button>
 
-        <NuxtLink to="/" class="flex items-center gap-2.5 group shrink-0">
-          <div class="w-9 h-9 rounded-full overflow-hidden ring-2 ring-amber-400 shadow-sm shrink-0 bg-white">
+        <NuxtLink to="/" class="flex items-center gap-2 sm:gap-2.5 group min-w-0">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden ring-2 ring-amber-400 shadow-sm shrink-0 bg-white">
             <img src="/images/logosci.jpg" alt="Science and Technology Logo" class="w-full h-full object-cover" />
           </div>
           <div class="flex flex-col min-w-0">
-            <span class="font-bold text-xs sm:text-sm tracking-tight text-amber-500 leading-snug truncate">
+            <span class="font-bold text-[11px] sm:text-sm tracking-tight text-amber-500 leading-snug truncate">
               {{ t('nav.brand.title') }}
             </span>
             <span class="text-[11px] font-medium text-slate-700 leading-none hidden sm:block truncate">
@@ -214,13 +214,13 @@ const toggleSidebar = () => {
         <div class="hidden lg:block h-5 w-px bg-slate-200 shrink-0" />
 
         <!-- Utility Controls: Language, Admin, Profile -->
-        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <!-- Language Dropdown -->
           <div ref="langMenuRef" class="relative shrink-0">
             <button
               type="button"
               @click="isLangMenuOpen = !isLangMenuOpen; isProfileMenuOpen = false"
-              class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition cursor-pointer select-none"
+              class="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-semibold transition cursor-pointer select-none"
               :title="t('nav.switchLang')"
             >
               <Globe class="w-4 h-4 text-slate-500" />
@@ -266,7 +266,7 @@ const toggleSidebar = () => {
           <NuxtLink
             v-if="isAdmin"
             to="/admin"
-            class="px-3 py-1.5 bg-gradient-to-r from-[#582C83] to-purple-800 hover:from-purple-800 hover:to-[#582C83] text-amber-300 rounded-lg text-xs font-extrabold transition shadow-sm flex items-center gap-1.5 cursor-pointer"
+            class="px-2 sm:px-3 py-1.5 bg-gradient-to-r from-[#582C83] to-purple-800 hover:from-purple-800 hover:to-[#582C83] text-amber-300 rounded-lg text-xs font-extrabold transition shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
             title="เข้าสู่หน้าจัดการระบบ (Admin Panel)"
           >
             <ShieldCheck class="w-3.5 h-3.5 text-amber-400" />
@@ -274,12 +274,12 @@ const toggleSidebar = () => {
           </NuxtLink>
 
           <!-- User Profile Avatar Dropdown -->
-          <div ref="profileMenuRef" class="relative">
+          <div ref="profileMenuRef" class="relative shrink-0">
             <button
               v-if="isAuthenticated"
               type="button"
               @click="isProfileMenuOpen = !isProfileMenuOpen; isLangMenuOpen = false"
-              class="relative w-9 h-9 rounded-full bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center overflow-hidden ring-2 ring-amber-400/70 transition shadow-sm cursor-pointer shrink-0"
+              class="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-amber-500 hover:bg-amber-600 text-white flex items-center justify-center overflow-hidden ring-2 ring-amber-400/70 transition shadow-sm cursor-pointer shrink-0"
               :title="displayName"
             >
               <img
