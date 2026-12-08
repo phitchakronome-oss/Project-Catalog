@@ -39,7 +39,8 @@ export default defineNuxtConfig({
     '/Allearn_profile': { ssr: true },
     '/Allearn_uploadui': { ssr: true },
     '/admin': { ssr: true },
-    '/verify-email': { ssr: true }
+    '/verify-email': { ssr: true },
+    '/latex-studio': { ssr: true }
   },
   runtimeConfig: {
     geminiApiKey: process.env.GEMINI_API_KEY || '',

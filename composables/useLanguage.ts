@@ -22,6 +22,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'sidebar.project': 'คลังโครงงาน (Project)',
     'sidebar.advisor': 'อาจารย์ที่ปรึกษา (Advisor)',
     'sidebar.pdfprint': 'จัดทำคำร้อง (PDF Print)',
+    'sidebar.latexStudio': 'สร้างเล่มโครงงาน (LaTeX)',
     'sidebar.upload': 'อัปโหลดผลงาน',
     'sidebar.contact': 'ติดต่อคณะ (Contact)',
 
@@ -145,6 +146,7 @@ const translations: Record<Lang, Record<string, string>> = {
     'sidebar.project': 'Projects',
     'sidebar.advisor': 'Advisors',
     'sidebar.pdfprint': 'Generate Form (PDF Print)',
+    'sidebar.latexStudio': 'LaTeX Thesis Studio',
     'sidebar.upload': 'Upload Work',
     'sidebar.contact': 'Contact Us',
 

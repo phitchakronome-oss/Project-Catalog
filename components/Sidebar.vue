@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue'
-import { LayoutGrid, Home, FolderKanban, GraduationCap, Upload, Phone, FileCheck2 } from 'lucide-vue-next'
+import { LayoutGrid, Home, FolderKanban, GraduationCap, Upload, Phone, FileCheck2, FileCode2 } from 'lucide-vue-next'
 import { useLanguage } from '~/composables/useLanguage'
 
 const route = useRoute()
@@ -118,6 +118,21 @@ watch(
           <FileCheck2 class="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
           <span>{{ t('sidebar.pdfprint') }}</span>
         </a>
+
+        <!-- RMUTP LaTeX Thesis Studio -->
+        <NuxtLink
+          to="/latex-studio"
+          @click="closeSidebarOnMobile"
+          :class="[
+            'flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-sm transition-all group',
+            route.path.startsWith('/latex-studio')
+              ? 'bg-amber-50 text-amber-600 shadow-xs'
+              : 'text-amber-600/85 hover:text-amber-600 hover:bg-amber-50/60'
+          ]"
+        >
+          <FileCode2 class="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
+          <span>{{ t('sidebar.latexStudio') }}</span>
+        </NuxtLink>
 
         <!-- Upload -->
         <NuxtLink
