@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { FileText, Sparkles } from 'lucide-vue-next'
+import { Heart } from 'lucide-vue-next'
 import ThesisCover from '~/components/ThesisCover.vue'
 import { useLanguage } from '~/composables/useLanguage'
 import { parsePortfolioFromDescription } from '~/utils/portfolioMeta'
@@ -14,10 +14,14 @@ const props = withDefaults(
     sheet: Sheet
     index?: number
     posterColor?: 'amber' | 'purple'
+    rank?: number
+    showLikesBadge?: boolean
   }>(),
   {
     index: 0,
-    posterColor: 'amber'
+    posterColor: 'amber',
+    rank: undefined,
+    showLikesBadge: false
   }
 )
 
@@ -81,15 +85,31 @@ const barcodeNumber = computed(() => {
           class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
-        <!-- Top-Left POSTER Badge -->
+        <!-- Top-Left Badge (TOP 1-3 or POSTER) -->
         <div class="absolute top-2.5 left-2.5 z-10">
           <span
+            v-if="rank && rank <= 3"
+            class="inline-block px-2 py-0.5 rounded-md bg-red-600 text-white font-extrabold text-[9px] sm:text-[10px] tracking-wider uppercase shadow-sm"
+          >
+            TOP {{ rank }}
+          </span>
+          <span
+            v-else
             :class="[
               'inline-block px-2.5 py-0.5 rounded-md text-white font-extrabold text-[9px] sm:text-[10px] tracking-wider uppercase shadow-xs',
               posterBadgeBg
             ]"
           >
             POSTER
+          </span>
+        </div>
+
+        <!-- Bottom-Left Heart Count Pill (when showLikesBadge is enabled) -->
+        <div v-if="showLikesBadge" class="absolute bottom-2.5 left-2.5 z-10">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/75 backdrop-blur-xs text-white text-[10px] font-bold shadow-xs">
+            <Heart class="w-3 h-3 text-rose-400 fill-rose-400" />
+            <span>{{ (sheet.favCount || 0).toLocaleString() }}</span>
+            <span class="text-slate-300 font-medium">{{ currentLang === 'en' ? 'likes' : 'ถูกใจ' }}</span>
           </span>
         </div>
       </template>
@@ -99,17 +119,31 @@ const barcodeNumber = computed(() => {
         <div class="w-full h-full relative">
           <ThesisCover :sheet="sheet" size="sm" :force-book-style="true" />
 
-          <!-- Top-Left เล่มโครงงาน Badge -->
+          <!-- Top-Left Badge (TOP 1-3 or เล่มโครงงาน) -->
           <div class="absolute top-2.5 left-2.5 z-10">
             <span
+              v-if="rank && rank <= 3"
+              class="inline-block px-2 py-0.5 rounded-md bg-red-600 text-white font-extrabold text-[9px] sm:text-[10px] tracking-wider uppercase shadow-sm"
+            >
+              TOP {{ rank }}
+            </span>
+            <span
+              v-else
               class="inline-block px-2.5 py-0.5 rounded-md bg-slate-950/60 backdrop-blur-md text-white/95 font-semibold text-[9px] sm:text-[10px] shadow-xs"
             >
               {{ currentLang === 'en' ? 'Thesis' : 'เล่มโครงงาน' }}
             </span>
           </div>
 
-          <!-- Bottom-Left Barcode Sticker Tag (Matching mockup) -->
-          <div class="absolute bottom-2.5 left-2.5 z-10 bg-white/95 rounded px-1.5 py-0.5 shadow-xs flex items-center gap-1 border border-slate-200/60">
+          <!-- Bottom-Left Heart Count Pill (if showLikesBadge) or Barcode Sticker Tag -->
+          <div v-if="showLikesBadge" class="absolute bottom-2.5 left-2.5 z-10">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-950/75 backdrop-blur-xs text-white text-[10px] font-bold shadow-xs">
+              <Heart class="w-3 h-3 text-rose-400 fill-rose-400" />
+              <span>{{ (sheet.favCount || 0).toLocaleString() }}</span>
+              <span class="text-slate-300 font-medium">{{ currentLang === 'en' ? 'likes' : 'ถูกใจ' }}</span>
+            </span>
+          </div>
+          <div v-else class="absolute bottom-2.5 left-2.5 z-10 bg-white/95 rounded px-1.5 py-0.5 shadow-xs flex items-center gap-1 border border-slate-200/60">
             <div class="w-4 h-2.5 bg-slate-800 flex items-center justify-center text-[6px] text-white font-mono">
               ||||
             </div>

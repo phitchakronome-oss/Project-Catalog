@@ -10,7 +10,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#FAFAF9] font-sans text-slate-900 antialiased flex flex-col justify-between">
+  <div class="min-h-screen bg-[#f7f4ee] font-sans text-slate-900 antialiased flex flex-col justify-between">
     <Navbar />
     <ToastContainer />
     <div class="pt-[57px] flex-1 flex flex-col">

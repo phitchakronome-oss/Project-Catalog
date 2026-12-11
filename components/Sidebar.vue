@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { watch } from 'vue'
-import { LayoutGrid, Home, FolderKanban, GraduationCap, Upload, Phone, FileCheck2, FileCode2 } from 'lucide-vue-next'
 import { useLanguage } from '~/composables/useLanguage'
 
 const route = useRoute()
 const isSidebarOpen = useState<boolean>('sidebar_open', () => false)
-const { t } = useLanguage()
+const { t, currentLang } = useLanguage()
+const { role, roleMeta, groups } = useRole()
 
 const closeSidebarOnMobile = () => {
   if (import.meta.client && window.innerWidth < 768) {
@@ -13,18 +13,22 @@ const closeSidebarOnMobile = () => {
   }
 }
 
-// Automatically close sidebar on mobile when navigation route changes
-watch(
-  () => route.fullPath,
-  () => {
-    closeSidebarOnMobile()
-  }
-)
+const isActive = (item: { to: string; match?: 'exact' | 'prefix' }) =>
+  item.match === 'exact' ? route.path === item.to : route.path.startsWith(item.to)
+
+const NuxtLinkComp = resolveComponent('NuxtLink')
+const roleDot: Record<string, string> = {
+  guest: 'bg-stone-500',
+  student: 'bg-sky-400',
+  professor: 'bg-emerald-400',
+  admin: 'bg-amber-400'
+}
+
+watch(() => route.fullPath, closeSidebarOnMobile)
 </script>
 
 <template>
   <div>
-    <!-- Mobile Backdrop Overlay: Clicking outside on mobile closes sidebar -->
     <Transition
       enter-active-class="transition-opacity duration-300 ease-out"
       enter-from-class="opacity-0"
@@ -36,133 +40,59 @@ watch(
       <div
         v-if="isSidebarOpen"
         @click="isSidebarOpen = false"
-        class="fixed inset-0 top-[57px] bg-black/50 backdrop-blur-[2px] z-40 md:hidden"
+        class="fixed inset-0 top-[57px] bg-black/50 z-40 md:hidden"
         aria-hidden="true"
       />
     </Transition>
 
-    <!-- Sidebar Aside: Off-canvas drawer on mobile, inline sticky sidebar on PC -->
     <aside
       :class="[
-        'bg-white border-r border-slate-200/80 transition-all duration-300 ease-in-out select-none flex flex-col overflow-y-auto overflow-x-hidden',
-        'fixed top-[57px] bottom-0 left-0 z-50 shadow-2xl md:shadow-none',
+        'bg-[#17140f] text-stone-300 transition-all duration-300 ease-in-out select-none flex flex-col overflow-y-auto overflow-x-hidden',
+        'fixed top-[57px] bottom-0 left-0 z-50 md:shadow-none',
         'md:sticky md:top-[57px] md:h-[calc(100vh-57px)] md:self-start md:z-30 md:translate-x-0',
         isSidebarOpen
-          ? 'w-60 translate-x-0'
-          : 'w-0 -translate-x-full md:translate-x-0 md:w-0 border-r-0 pointer-events-none md:pointer-events-auto'
+          ? 'w-64 translate-x-0'
+          : 'w-0 -translate-x-full md:translate-x-0 md:w-0 pointer-events-none md:pointer-events-auto'
       ]"
     >
-      <div class="p-4 space-y-1 whitespace-nowrap w-60">
-        <!-- MENU Header -->
-        <div class="flex items-center gap-2 px-3 py-2 mb-1 text-slate-400">
-          <LayoutGrid class="w-4 h-4 shrink-0" />
-          <span class="text-xs font-extrabold tracking-wider uppercase">MENU</span>
+      <div class="w-64 whitespace-nowrap flex flex-col h-full">
+        <!-- Role identity: tells the user which workspace they are in -->
+        <div class="px-5 pt-5 pb-4 border-b border-white/10">
+          <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-stone-500">Workspace</p>
+          <div class="mt-1.5 flex items-center gap-2">
+            <span :class="['w-2 h-2 rounded-full', roleDot[role]]" />
+            <span class="font-heading text-[15px] font-semibold text-stone-50">
+              {{ currentLang === 'th' ? roleMeta.th : roleMeta.en }}
+            </span>
+          </div>
         </div>
 
-        <!-- Home -->
-        <NuxtLink
-          to="/"
-          @click="closeSidebarOnMobile"
-          :class="[
-            'flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-sm transition-all',
-            route.path === '/'
-              ? 'bg-amber-50 text-amber-600 shadow-xs'
-              : 'text-amber-600/85 hover:text-amber-600 hover:bg-amber-50/60'
-          ]"
-        >
-          <Home class="w-4 h-4 shrink-0" />
-          <span>{{ t('sidebar.home') }}</span>
-        </NuxtLink>
+        <nav class="flex-1 py-3">
+          <div v-for="group in groups" :key="group.labelEn" :class="['mb-4', group.items.every(i => i.inNavbar) ? 'md:hidden' : '']">
+            <p class="px-5 pb-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-stone-500">
+              {{ currentLang === 'th' ? group.label : group.labelEn }}
+            </p>
+            <template v-for="item in group.items" :key="item.to + item.key">
+              <component
+                :is="item.external ? 'a' : NuxtLinkComp"
+                v-bind="item.external ? { href: item.to } : { to: item.to }"
+                @click="closeSidebarOnMobile"
+                :class="[
+                  'relative items-center gap-3 pl-5 pr-4 py-2 text-[13.5px] transition-colors',
+                  item.inNavbar ? 'flex md:hidden' : 'flex',
+                  isActive(item)
+                    ? 'text-white bg-white/[0.06] font-medium before:absolute before:left-0 before:top-1 before:bottom-1 before:w-[3px] before:bg-amber-400'
+                    : 'text-stone-400 hover:text-stone-100 hover:bg-white/[0.04]'
+                ]"
+              >
+                <component :is="item.icon" class="w-4 h-4 shrink-0" />
+                <span>{{ t(item.key) }}</span>
+              </component>
+            </template>
+          </div>
+        </nav>
 
-        <!-- All projects -->
-        <NuxtLink
-          to="/project"
-          @click="closeSidebarOnMobile"
-          :class="[
-            'flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-sm transition-all',
-            route.path.startsWith('/project')
-              ? 'bg-amber-50 text-amber-600 shadow-xs'
-              : 'text-amber-600/85 hover:text-amber-600 hover:bg-amber-50/60'
-          ]"
-        >
-          <FolderKanban class="w-4 h-4 shrink-0" />
-          <span>{{ t('sidebar.project') }}</span>
-        </NuxtLink>
-
-        <!-- Advisors -->
-        <NuxtLink
-          to="/Allearn_professor"
-          @click="closeSidebarOnMobile"
-          :class="[
-            'flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-sm transition-all',
-            route.path.startsWith('/Allearn_professor')
-              ? 'bg-amber-50 text-amber-600 shadow-xs'
-              : 'text-amber-600/85 hover:text-amber-600 hover:bg-amber-50/60'
-          ]"
-        >
-          <GraduationCap class="w-4 h-4 shrink-0" />
-          <span>{{ t('sidebar.advisor') }}</span>
-        </NuxtLink>
-
-        <!-- PDF Print / คำร้องโครงงาน -->
-        <a
-          href="/pdfprint/index.html"
-          @click="closeSidebarOnMobile"
-          :class="[
-            'flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-sm transition-all group',
-            route.path.startsWith('/pdfprint')
-              ? 'bg-amber-50 text-amber-600 shadow-xs'
-              : 'text-amber-600/85 hover:text-amber-600 hover:bg-amber-50/60'
-          ]"
-        >
-          <FileCheck2 class="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
-          <span>{{ t('sidebar.pdfprint') }}</span>
-        </a>
-
-        <!-- RMUTP LaTeX Thesis Studio -->
-        <NuxtLink
-          to="/latex-studio"
-          @click="closeSidebarOnMobile"
-          :class="[
-            'flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-sm transition-all group',
-            route.path.startsWith('/latex-studio')
-              ? 'bg-amber-50 text-amber-600 shadow-xs'
-              : 'text-amber-600/85 hover:text-amber-600 hover:bg-amber-50/60'
-          ]"
-        >
-          <FileCode2 class="w-4 h-4 shrink-0 group-hover:scale-110 transition-transform" />
-          <span>{{ t('sidebar.latexStudio') }}</span>
-        </NuxtLink>
-
-        <!-- Upload -->
-        <NuxtLink
-          to="/Allearn_uploadui"
-          @click="closeSidebarOnMobile"
-          :class="[
-            'flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-sm transition-all',
-            route.path.startsWith('/Allearn_uploadui')
-              ? 'bg-amber-50 text-amber-600 shadow-xs'
-              : 'text-amber-600/85 hover:text-amber-600 hover:bg-amber-50/60'
-          ]"
-        >
-          <Upload class="w-4 h-4 shrink-0" />
-          <span>{{ t('sidebar.upload') }}</span>
-        </NuxtLink>
-
-        <!-- Contact -->
-        <NuxtLink
-          to="/contact"
-          @click="closeSidebarOnMobile"
-          :class="[
-            'flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-sm transition-all',
-            route.path.startsWith('/contact')
-              ? 'bg-amber-50 text-amber-600 shadow-xs'
-              : 'text-amber-600/85 hover:text-amber-600 hover:bg-amber-50/60'
-          ]"
-        >
-          <Phone class="w-4 h-4 shrink-0" />
-          <span>{{ t('sidebar.contact') }}</span>
-        </NuxtLink>
+        <p class="px-5 py-3 border-t border-white/10 font-mono text-[10px] text-stone-600">RMUTP · Faculty of Science</p>
       </div>
     </aside>
   </div>

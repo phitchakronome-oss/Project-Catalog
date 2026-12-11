@@ -80,7 +80,13 @@ useHead({
       :student-count="studentCount"
     />
 
-    <!-- 2. New Updates (โครงงานใหม่) -->
+    <!-- 2. Top 10 Popular Projects (จัดอันดับตามจำนวนกดหัวใจ) -->
+    <HomeTopTenRankingSection
+      :projects="popularProjects"
+      :loading="loadingProjects"
+    />
+
+    <!-- 3. New Updates (โครงงานใหม่) -->
     <HomeNewUpdatesSection
       :projects="newUpdates"
       :loading="loadingProjects"

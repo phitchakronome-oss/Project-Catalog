@@ -42,9 +42,9 @@ export default <Partial<Config>>{
         }
       },
       fontFamily: {
-        sans: ['"IBM Plex Sans Thai"', 'sans-serif'],
-        heading: ['Prompt', '"IBM Plex Sans Thai"', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', 'monospace']
+        sans: ['Anuphan', 'sans-serif'],
+        heading: ['"Bai Jamjuree"', 'Anuphan', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'monospace']
       }
     }
   }

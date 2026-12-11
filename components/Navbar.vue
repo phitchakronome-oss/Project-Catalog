@@ -107,7 +107,7 @@ const toggleSidebar = () => {
 </script>
 
 <template>
-  <nav class="fixed w-full top-0 bg-white/95 backdrop-blur-md z-[100] border-b border-slate-200/80 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+  <nav class="fixed w-full top-0 bg-[#f7f4ee]/95 backdrop-blur z-[100] border-b border-[#e3ddd0]">
     <div class="w-full px-3 sm:px-6 h-[57px] flex justify-between items-center gap-2 sm:gap-3 lg:gap-6">
       <!-- LEFT: Hamburger & Brand Logo -->
       <div class="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 md:flex-initial">
@@ -266,7 +266,7 @@ const toggleSidebar = () => {
           <NuxtLink
             v-if="isAdmin"
             to="/admin"
-            class="px-2 sm:px-3 py-1.5 bg-gradient-to-r from-[#582C83] to-purple-800 hover:from-purple-800 hover:to-[#582C83] text-amber-300 rounded-lg text-xs font-extrabold transition shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
+            class="px-2 sm:px-3 py-1.5 bg-[#17140f] hover:bg-black text-amber-300 rounded-md text-xs font-extrabold transition shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0"
             title="เข้าสู่หน้าจัดการระบบ (Admin Panel)"
           >
             <ShieldCheck class="w-3.5 h-3.5 text-amber-400" />

@@ -25,6 +25,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'sidebar.latexStudio': 'สร้างเล่มโครงงาน (LaTeX)',
     'sidebar.upload': 'อัปโหลดผลงาน',
     'sidebar.contact': 'ติดต่อคณะ (Contact)',
+    'sidebar.profile': 'โปรไฟล์ของฉัน',
+    'sidebar.admin': 'แผงควบคุมระบบ',
 
     // Hero
     'hero.badge': 'คณะวิทยาศาสตร์และเทคโนโลยี • มทร.พระนคร',
@@ -149,6 +151,8 @@ const translations: Record<Lang, Record<string, string>> = {
     'sidebar.latexStudio': 'LaTeX Thesis Studio',
     'sidebar.upload': 'Upload Work',
     'sidebar.contact': 'Contact Us',
+    'sidebar.profile': 'My profile',
+    'sidebar.admin': 'Admin console',
 
     // Hero
     'hero.badge': 'FACULTY OF SCIENCE & TECHNOLOGY • RMUTP',

@@ -22,7 +22,8 @@ import {
   Eye,
   Sliders,
   AlertTriangle,
-  Link2
+  Link2,
+  ChevronDown
 } from 'lucide-vue-next'
 import { sheetService } from '~/services'
 import { useAcademic } from '~/composables/useAcademic'
@@ -748,43 +749,52 @@ const handleClose = () => {
                 <!-- สาขาวิชา -->
                 <div class="space-y-1.5">
                   <label class="block text-xs font-bold text-slate-700">สาขาวิชา</label>
-                  <select
-                    v-model="selectedMajor"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
-                  >
-                    <option value="">เลือกสาขาวิชา</option>
-                    <option v-for="m in displayMajors" :key="m.idmajor" :value="m.idmajor">
-                      {{ m.major_name }}
-                    </option>
-                  </select>
+                  <div class="relative">
+                    <select
+                      v-model="selectedMajor"
+                      class="w-full appearance-none pl-3.5 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
+                    >
+                      <option value="">เลือกสาขาวิชา</option>
+                      <option v-for="m in displayMajors" :key="m.idmajor" :value="m.idmajor">
+                        {{ m.major_name }}
+                      </option>
+                    </select>
+                    <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  </div>
                 </div>
 
                 <!-- อาจารย์ที่ปรึกษาโครงงาน / ปีการศึกษาที่เข้าเรียน -->
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                   <div class="sm:col-span-7 space-y-1.5">
                     <label class="block text-xs font-bold text-slate-700">อาจารย์ที่ปรึกษาโครงงาน</label>
-                    <select
-                      v-model="selectedProfessor"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
-                    >
-                      <option value="">เลือกอาจารย์ที่ปรึกษา</option>
-                      <option v-for="p in professorsList" :key="p.id" :value="p.id">
-                        {{ p.name }}
-                      </option>
-                    </select>
+                    <div class="relative">
+                      <select
+                        v-model="selectedProfessor"
+                        class="w-full appearance-none pl-3.5 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
+                      >
+                        <option value="">เลือกอาจารย์ที่ปรึกษา</option>
+                        <option v-for="p in professorsList" :key="p.id" :value="p.id">
+                          {{ p.name }}
+                        </option>
+                      </select>
+                      <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
                   </div>
 
                   <div class="sm:col-span-5 space-y-1.5">
                     <label class="block text-xs font-bold text-slate-700">ปีการศึกษาที่เข้าเรียน</label>
-                    <select
-                      v-model="academicYear"
-                      class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
-                    >
-                      <option value="">เลือกปีที่เข้าเรียน</option>
-                      <option v-for="yr in academicYearSuggestions" :key="yr" :value="yr">
-                        {{ yr }}
-                      </option>
-                    </select>
+                    <div class="relative">
+                      <select
+                        v-model="academicYear"
+                        class="w-full appearance-none pl-3.5 pr-10 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none text-sm text-slate-800 transition cursor-pointer"
+                      >
+                        <option value="">เลือกปีที่เข้าเรียน</option>
+                        <option v-for="yr in academicYearSuggestions" :key="yr" :value="yr">
+                          {{ yr }}
+                        </option>
+                      </select>
+                      <ChevronDown class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    </div>
                     <p class="text-[11px] text-slate-400 leading-tight">
                       ระบุปี พ.ศ. ที่เข้าศึกษา (เช่น รหัส 66 เลือก 2566)
                     </p>

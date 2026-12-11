@@ -43,7 +43,7 @@ export async function sendOtpEmail(to: string, code: string, purpose: OtpPurpose
 
   const copy = PURPOSE_TEXT[purpose]
   const html = `
-    <div style="font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px; background: #ffffff;">
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px; background: #ffffff;">
       <div style="text-align: center; margin-bottom: 16px;">
         <span style="display: inline-block; padding: 6px 14px; background: #0f766e; color: #ffffff; border-radius: 999px; font-weight: 700; font-size: 13px;">RMUTP.SCI</span>
       </div>
@@ -97,7 +97,7 @@ export async function sendCollaboratorInviteEmail(params: {
 
   const roleText = params.role === 'editor' ? 'แก้ไขและดูแลโครงงานได้' : 'ดูข้อมูลโครงงานได้'
   const html = `
-    <div style="font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px; background: #ffffff;">
+    <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px; background: #ffffff;">
       <div style="text-align: center; margin-bottom: 16px;">
         <span style="display: inline-block; padding: 6px 14px; background: #582C83; color: #ffffff; border-radius: 999px; font-weight: 700; font-size: 13px;">RMUTP.SCI</span>
       </div>
