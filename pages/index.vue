@@ -92,11 +92,6 @@ useHead({
       :loading="loadingProjects"
     />
 
-    <!-- 3. Most Popular (โครงงานแนะนำ) -->
-    <HomePopularProjectsSection
-      :projects="popularProjects"
-      :loading="loadingProjects"
-    />
 
     <!-- 4 & 5. Quick Access Cards + About Faculty Banner -->
     <HomeQuickAccessAndBanner
